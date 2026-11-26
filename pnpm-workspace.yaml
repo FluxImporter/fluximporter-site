@@ -1,0 +1,6 @@
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - workerd
+# No package version younger than 14 days (in minutes) is resolved, transitive ones included.
+minimumReleaseAge: 20160
