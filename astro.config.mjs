@@ -9,7 +9,7 @@ const fonts =
 const count = (text) => ({ text, variant: /** @type {const} */ ("default"), class: "fx-count" });
 
 export default defineConfig({
-	site: "https://fluximporter.com",
+	site: "https://www.fluximporter.com",
 	integrations: [
 		starlight({
 			title: "Flux Importer",

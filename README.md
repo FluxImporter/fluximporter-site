@@ -17,8 +17,9 @@ pnpm preview        # the build under wrangler dev
 ## Deploy
 
 Every push to `main` deploys: Cloudflare Workers Builds runs `pnpm run build`, then
-`npx wrangler deploy`, on the Worker `fluximporter-website`, which serves fluximporter.com and
-www.fluximporter.com (custom domains in `wrangler.jsonc`). Build logs are in the Cloudflare
+`npx wrangler deploy`, on the Worker `fluximporter-website`. The site's address is
+https://www.fluximporter.com; fluximporter.com redirects there with a 301 (a Redirect Rule on the
+Cloudflare zone). Both are custom domains in `wrangler.jsonc`. Build logs are in the Cloudflare
 dashboard under Workers & Pages → fluximporter-website → Deployments.
 
 To deploy by hand: `pnpm deploy` (needs `npx wrangler login`).

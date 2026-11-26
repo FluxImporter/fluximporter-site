@@ -3,7 +3,9 @@
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "fluximporter-website",
 	"compatibility_date": "2026-11-01",
-	// Custom domains: Cloudflare creates the DNS records and certificates for both.
+	// Custom domains: Cloudflare creates the DNS records and certificates for both. The site's
+	// address is www (astro.config.mjs `site`); a zone Redirect Rule sends fluximporter.com/* to
+	// https://www.fluximporter.com/* with a 301 before the Worker runs.
 	"routes": [
 		{ "pattern": "fluximporter.com", "custom_domain": true },
 		{ "pattern": "www.fluximporter.com", "custom_domain": true }
