@@ -16,12 +16,12 @@ pnpm preview        # the build under wrangler dev
 
 ## Deploy
 
-```sh
-pnpm deploy         # astro build, then wrangler deploy
-```
+Every push to `main` deploys: Cloudflare Workers Builds runs `pnpm run build`, then
+`npx wrangler deploy`, on the Worker `fluximporter-website`, which serves fluximporter.com and
+www.fluximporter.com (custom domains in `wrangler.jsonc`). Build logs are in the Cloudflare
+dashboard under Workers & Pages → fluximporter-website → Deployments.
 
-The Worker is `fluximporter-website`. Wrangler needs a login (`npx wrangler login`) or a
-`CLOUDFLARE_API_TOKEN` with Workers edit rights.
+To deploy by hand: `pnpm deploy` (needs `npx wrangler login`).
 
 ## Content
 

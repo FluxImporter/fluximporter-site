@@ -3,6 +3,11 @@
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "fluximporter-website",
 	"compatibility_date": "2026-11-01",
+	// Custom domains: Cloudflare creates the DNS records and certificates for both.
+	"routes": [
+		{ "pattern": "fluximporter.com", "custom_domain": true },
+		{ "pattern": "www.fluximporter.com", "custom_domain": true }
+	],
 	"assets": {
 		"directory": "./dist",
 		"not_found_handling": "404-page"
