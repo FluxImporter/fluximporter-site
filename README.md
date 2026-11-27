@@ -28,7 +28,7 @@ To deploy by hand: `pnpm deploy` (needs `npx wrangler login`).
 
 - Docs pages: `src/content/docs/` (Markdown and MDX).
 - API reference data: `src/data/api.ts`, written by hand from the plugin's route schemas
-  (`packages/flux-import/src/plugin/routes.ts` in the plugin repo).
+  (`packages/flux-import/src/plugin/routes.ts` in FluxImporter/emdash).
 - Admin screenshots: `src/assets/admin/*-{light,dark}.png`, shown by
   `src/components/docs/AdminScreenshot.astro` in the reader's theme.
 - Design tokens and styles: `src/styles/flux.css` and `src/styles/site.css`, from the design
