@@ -1,7 +1,7 @@
 ---
 title: jobs/create
-description: Create an import job from an uploaded file and a template.
-lede: Create an import job from an uploaded file and a template.
+description: Create an import job, or a dry run, from an uploaded file or a URL source and a template.
+lede: Create an import job, or a dry run, from an uploaded file or a URL source and a template.
 ---
 
 import ApiRoute from "../../../../../../components/api/ApiRoute.astro";
@@ -12,24 +12,26 @@ import { jobsCreate } from "../../../../../../data/api";
 
 <ApiRoute route={jobsCreate} />
 
+The route checks the template against the data and the collection, then saves a job with the status `created`. It writes no entries itself: drive the job with [`jobs/next`](/emdash/reference/api/jobs/#jobsnext) until it finishes. Authentication and the response envelope are described on the [jobs](/emdash/reference/api/jobs/#before-you-call-the-api) page.
+
+Give the data as an `uploadId`, from the [upload route](/emdash/reference/api/jobs/#upload-a-file) or [`sources/paste`](/emdash/reference/api/sources/#sourcespaste), or as the `sourceId` of a URL source. With a `sourceId` the source is fetched first.
+
 ## Request body
 
 <ApiFields route={jobsCreate} />
+
+The body can be at most 2 MiB.
 
 ## Examples
 
 <ApiExamples route={jobsCreate} />
 
+The answer is the whole job row, which also holds the template, the upload ID and the cursor. When a real run from a `sourceId` finds the feed and the template unchanged since the source's last import, no job is created and the answer is `{ "skipped": "unchanged", "sourceId": "…", "uploadId": "…" }`. Pass `force: true` to import anyway.
+
 ## Errors
 
 <ApiErrors route={jobsCreate} />
 
-<div class="fx-api-agent">
+## Not an agent tool
 
-## Also available as agent tool
-
-AI agents can call this route as `[tool]` over MCP. Shown only on routes that have one; for example, `jobs/plan` is `dry_run`.
-
-[Agent tools reference](/emdash/reference/agent-tools/)
-
-</div>
+`jobs/create` is not an MCP tool. Agents create jobs with `fluximporter__dry_run` (the [`jobs/plan`](/emdash/reference/api/jobs/#jobsplan) route) and `fluximporter__start_import` ([`jobs/start`](/emdash/reference/api/jobs/#jobsstart)), which only take saved templates and always keep a journal. See [Agent tools](/emdash/reference/agent-tools/).

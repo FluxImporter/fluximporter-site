@@ -8,6 +8,9 @@ interface Props {
 	route: ApiRouteData;
 }
 const { route } = Astro.props;
+const hasPlaceholders = route.fields.some(
+	(f) => f.placeholder || (f.fields ?? []).some((k) => k.placeholder),
+);
 ---
 
 <div class="fx-api-fields not-content">
@@ -23,7 +26,7 @@ const { route } = Astro.props;
 			</tbody>
 		</table>
 	</div>
-	<p class="note">Nested rows open in place. Rows marked [EXAMPLE CHILD ROW] are placeholders.</p>
+	{hasPlaceholders && <p class="note">Rows marked [EXAMPLE CHILD ROW] are placeholders.</p>}
 </div>
 
 <style>

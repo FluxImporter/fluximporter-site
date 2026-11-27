@@ -1,43 +1,69 @@
 ---
-// Permissions table with a filter (Permissions.dc.html). The first three rows are real; rows 4 to
-// 10 are the mockup's placeholders and stay placeholders until the copy is written.
+// Permissions table with a filter (Permissions.dc.html). The capabilities and their reasons are
+// the ones @fluximporter/emdash 0.8.0 declares (src/plugin/definition.ts) and its README gives.
 interface Row {
 	cap: string;
 	why: string;
 	used: { label: string; href?: string }[];
-	placeholder?: boolean;
 }
 
-const real: Row[] = [
+const imports = { label: "Imports", href: "/emdash/guides/wizard/" };
+const rows: Row[] = [
+	{
+		cap: "content:read",
+		why: "An import reads existing entries to match each record to the entry it updates.",
+		used: [imports, { label: "Record rules", href: "/emdash/guides/record-rules/" }],
+	},
 	{
 		cap: "content:write",
-		why: "Creates and updates entries.",
-		used: [
-			{ label: "Imports", href: "/emdash/guides/wizard/" },
-			{ label: "Rollback", href: "/emdash/guides/rollback/" },
-		],
+		why: "An import creates and updates entries. Entries that left the source can be moved to the trash or unpublished, when you choose that.",
+		used: [imports, { label: "Missing entries", href: "/emdash/guides/missing-entries/" }],
+	},
+	{
+		cap: "content:publish",
+		why: "An import can publish the entries it writes, or schedule them, when you choose to.",
+		used: [imports],
+	},
+	{
+		cap: "content:restore",
+		why: "A rollback restores entries an import moved to the trash.",
+		used: [{ label: "Rollback", href: "/emdash/guides/rollback/" }],
+	},
+	{
+		cap: "schema:read",
+		why: "The wizard lists your collections and fields to map columns to.",
+		used: [{ label: "The import wizard", href: "/emdash/guides/wizard/" }],
+	},
+	{
+		cap: "taxonomies:write",
+		why: "An import looks up categories and tags by name, and creates the ones that don't exist yet.",
+		used: [{ label: "Taxonomies", href: "/emdash/guides/taxonomies/" }],
+	},
+	{
+		cap: "bylines:read",
+		why: "An import looks up existing bylines by name to credit entries. It never creates bylines.",
+		used: [imports],
 	},
 	{
 		cap: "media:write",
-		why: "Downloads images named in a feed.",
-		used: [{ label: "Media fields", href: "/emdash/guides/media/" }],
+		why: "An import uploads the images and files that image and file fields point to.",
+		used: [{ label: "Media", href: "/emdash/guides/media/" }],
+	},
+	{
+		cap: "users:read",
+		why: "Before each scheduled run, it checks that the Administrator who last turned the schedule on still exists and can import.",
+		used: [{ label: "Schedules", href: "/emdash/guides/schedules/" }],
 	},
 	{
 		cap: "network:request:unrestricted",
-		why: "Fetches URL feeds and calls the AI provider you choose.",
+		why: "It fetches URLs an Administrator enters: URL sources, the media your records point to, and the suggestion provider. Their hosts aren't known in advance, so they can't be listed. Private and loopback addresses are refused.",
 		used: [
 			{ label: "URL sources", href: "/emdash/guides/url-sources/" },
+			{ label: "Media", href: "/emdash/guides/media/" },
 			{ label: "AI mapping", href: "/emdash/guides/ai-mapping/" },
 		],
 	},
 ];
-const placeholders: Row[] = Array.from({ length: 7 }, (_, i) => ({
-	cap: `[capability ${i + 4}]`,
-	why: "[Why Flux Importer needs it]",
-	used: [{ label: "[Feature]" }],
-	placeholder: true,
-}));
-const rows = [...real, ...placeholders];
 const countText = (n: number) => `${n} of ${rows.length} capabilities`;
 ---
 
@@ -62,7 +88,6 @@ const countText = (n: number) => `${n} of ${rows.length} capabilities`;
 			<tbody>
 				{rows.map((r, i) => (
 					<tr
-						class:list={{ placeholder: r.placeholder }}
 						style={`animation-delay: ${(0.04 * i).toFixed(2)}s`}
 						data-search={`${r.cap} ${r.why} ${r.used.map((u) => u.label).join(" ")}`.toLowerCase()}
 					>
@@ -81,7 +106,6 @@ const countText = (n: number) => `${n} of ${rows.length} capabilities`;
 			</tbody>
 		</table>
 	</div>
-	<p class="note">Rows 4 to 10 are placeholders to show the table at full length.</p>
 </fx-capability-table>
 
 <script>
@@ -165,8 +189,7 @@ const countText = (n: number) => `${n} of ${rows.length} capabilities`;
 		opacity: 1;
 	}
 
-	.count,
-	.note {
+	.count {
 		margin: 0;
 		font-size: 14px;
 		line-height: 20px;
@@ -232,18 +255,6 @@ const countText = (n: number) => `${n} of ${rows.length} capabilities`;
 
 	:global(:root[data-theme="light"]) code {
 		background: #0f2233;
-	}
-
-	.placeholder td,
-	.placeholder .why {
-		color: var(--fx-text-3);
-	}
-
-	.placeholder code,
-	:global(:root[data-theme="light"]) .placeholder code {
-		background: transparent;
-		border-color: var(--fx-line-strong);
-		color: var(--fx-text-3);
 	}
 
 	.pills {

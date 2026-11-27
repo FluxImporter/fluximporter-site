@@ -1,10 +1,37 @@
 ---
 title: Permissions
-description: The EmDash capabilities Flux Importer asks for, and why.
-lede: EmDash plugins declare the capabilities they need up front. These are the ones Flux Importer asks for, and why.
-tableOfContents: false
+description: Who can use Flux Importer, the EmDash capabilities it declares, and why.
+lede: EmDash plugins declare the capabilities they need up front. These are the ones Flux Importer declares, why it needs each one, and who can use it.
+tableOfContents:
+  maxHeadingLevel: 2
 ---
 
 import CapabilityTable from "../../../components/docs/CapabilityTable.astro";
 
+## Who can use the importer
+
+Every Flux Importer page and API route needs EmDash's `import:execute` permission. Only Administrators have it. Anyone else who reaches the importer sees "Only administrators can import." and nothing else.
+
+- **Scheduled imports** are tied to the Administrator who last turned the schedule on: who created it, resumed it or changed what it runs. Before each run, the importer checks that this user still exists and still holds `import:execute`. If not, the schedule pauses. The entries a scheduled run writes aren't attributed to any user. See [Schedules](/emdash/guides/schedules/).
+- **AI agents** reach the importer through your site's MCP server. A token needs the `mcp:tools:fluximporter` (or `mcp:tools`) scope, and the user behind it still needs `import:execute`. See [Imports from AI agents](/emdash/guides/agents/).
+- **Settings** are on the plugin's card on EmDash's Plugins page. EmDash requires `plugins:manage` to read or change them. See [Configuration and settings](/emdash/configuration/).
+
+## Capabilities it declares
+
 <CapabilityTable />
+
+The importer also changes collection schemas, in two ways. The first real import into a collection adds one field, `flux_source_id`, which links each entry to its record in the source. And the wizard can create the fields you map to, when you confirm them. Plugins can't declare a capability for schema changes, so this is listed here instead. Neither changes the type of a field that already exists.
+
+## A native plugin: what the capabilities mean
+
+Flux Importer is a **native** plugin. It runs in your site's own process, like any npm package you add to your Astro config, not in a sandboxed Worker isolate.
+
+For a sandboxed plugin, capabilities are a boundary: EmDash refuses any call the plugin didn't declare. For a native plugin they are a disclosure. They tell Administrators what the importer does, and EmDash shows them on the Plugins page, but they don't limit what its code can do. For example, the importer writes entries through EmDash's own runtime, not through the capability-gated plugin API.
+
+So install Flux Importer only if you trust the publisher, as you would any dependency. The package is MIT-licensed, so you can read its code before you install it.
+
+Within that process, the importer adds its own limits:
+
+- URL fetches go through a guard that refuses private and loopback addresses. The `allowPrivateNetwork` option lifts that only in development; production builds ignore it.
+- Secrets (the AI provider's key and URL source credentials) are stored encrypted with `EMDASH_ENCRYPTION_KEY`, and the admin never shows them again.
+- Mapping suggestions never send IDs, source URLs, credentials or user details to the provider.

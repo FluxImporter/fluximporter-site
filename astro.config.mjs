@@ -72,10 +72,11 @@ export default defineConfig({
 					items: [
 						{
 							label: "API routes",
-							badge: count("44"),
+							badge: count("45"),
 							collapsed: true,
 							items: [
 								{ label: "jobs", link: "/emdash/reference/api/jobs/" },
+								{ label: "jobs/create", link: "/emdash/reference/api/jobs/create/" },
 								{ label: "templates", link: "/emdash/reference/api/templates/" },
 								{ label: "sources", link: "/emdash/reference/api/sources/" },
 								{ label: "schedules", link: "/emdash/reference/api/schedules/" },
