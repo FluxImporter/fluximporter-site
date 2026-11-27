@@ -1,6 +1,5 @@
 /** Links used across the site. */
 
-// TODO: the plugin repo is private until the M8b release; confirm the public URL before launch.
 export const GITHUB_URL = "https://github.com/FluxImporter/emdash";
 
 // TODO: the package is not on npm yet (M8b); this page 404s until it is published.
