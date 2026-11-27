@@ -16,7 +16,7 @@ export default defineConfig({
 			// TODO: this repo is private, so readers can't follow these links; make it public or
 			// remove editLink before launch.
 			editLink: {
-				baseUrl: "https://github.com/danlapteacru/fluximporter-site/edit/main/",
+				baseUrl: "https://github.com/FluxImporter/fluximporter-site/edit/main/",
 			},
 			lastUpdated: true,
 			routeMiddleware: "./src/starlightRouteData.ts",
