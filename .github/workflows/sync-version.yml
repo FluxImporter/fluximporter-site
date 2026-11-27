@@ -1,0 +1,51 @@
+name: Sync release version
+
+# Keeps the plugin version the site shows (src/data/release.json) equal to the latest
+# @fluximporter/emdash on npm. A change is committed to main, which Cloudflare Workers Builds
+# then deploys. Runs every 6 hours; after a release, run it by hand to update the site at once:
+#   gh workflow run sync-version.yml --repo FluxImporter/fluximporter-site
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-version
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync the plugin version from npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compare with npm
+        id: compare
+        run: |
+          latest=$(curl -fsS https://registry.npmjs.org/@fluximporter%2femdash | jq -r '."dist-tags".latest')
+          current=$(jq -r .version src/data/release.json)
+          if ! printf '%s' "$latest" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Unexpected latest version from npm: $latest"
+            exit 1
+          fi
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "npm latest $latest, site shows $current"
+
+      - name: Update the site
+        if: steps.compare.outputs.latest != steps.compare.outputs.current
+        env:
+          LATEST: ${{ steps.compare.outputs.latest }}
+        run: |
+          printf '{ "version": "%s" }\n' "$LATEST" > src/data/release.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/release.json
+          git commit -m "Show Flux Importer $LATEST"
+          git push
