@@ -1,8 +1,8 @@
 // Data for the API route reference pages (ApiPage.dc.html). One object per route; the MDX page
 // passes it to the components in src/components/api/. Until the reference is generated from the
-// plugin's route schemas, these are written by hand from packages/flux-import/src/plugin/routes.ts.
+// plugin's route schemas, these are written by hand from packages/emdash/src/plugin/routes.ts.
 
-export const API_BASE = "/_emdash/api/plugins/flux-import/";
+export const API_BASE = "/_emdash/api/plugins/fluximporter/";
 
 export interface ApiField {
 	name: string;
@@ -82,7 +82,7 @@ export const jobsCreate: ApiRouteData = {
 			label: "curl",
 			lang: "sh",
 			code: [
-				'curl -X POST "https://example.com/_emdash/api/plugins/flux-import/jobs/create" \\',
+				'curl -X POST "https://example.com/_emdash/api/plugins/fluximporter/jobs/create" \\',
 				'  -H "Content-Type: application/json" \\',
 				'  -H "X-EmDash-Request: 1" \\',
 				'  -b "$ADMIN_SESSION" \\',
@@ -94,7 +94,7 @@ export const jobsCreate: ApiRouteData = {
 			lang: "js",
 			code: [
 				"const res = await fetch(",
-				'  "/_emdash/api/plugins/flux-import/jobs/create",',
+				'  "/_emdash/api/plugins/fluximporter/jobs/create",',
 				"  {",
 				'    method: "POST",',
 				"    headers: {",

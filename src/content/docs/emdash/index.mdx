@@ -43,31 +43,36 @@ import JobsDark from "../../../assets/admin/jobs-dark.png";
 
 2. ### Register the plugin
 
-   Add `fluxImporter()` to the EmDash integration.
+   Add `fluxImporter()` to EmDash's plugins, and `fluxImporterRoutes()` to Astro's integrations. The second one adds the upload route, so large files don't hit EmDash's 8 MiB limit on plugin requests.
 
-   ```js title="astro.config.mjs" {5,14}
+   ```js title="astro.config.mjs" {6,16,18}
    import { defineConfig } from "astro/config";
    import cloudflare from "@astrojs/cloudflare";
+   import react from "@astrojs/react";
    import emdash from "emdash/astro";
    import { d1, r2 } from "@emdash-cms/cloudflare";
-   import fluxImporter from "@fluximporter/emdash";
+   import { fluxImporter, fluxImporterRoutes } from "@fluximporter/emdash";
 
    export default defineConfig({
      output: "server",
      adapter: cloudflare(),
      integrations: [
+       react(),
        emdash({
          database: d1({ binding: "DB" }),
-         storage: r2({ binding: "MEDIA" }), // TODO: confirm binding
-         plugins: [fluxImporter()], // TODO: confirm key
+         storage: r2({ binding: "MEDIA" }),
+         plugins: [fluxImporter()],
        }),
+       fluxImporterRoutes(),
      ],
    });
    ```
 
+   On Node, use EmDash's `sqlite()` and `local()` storage instead of D1 and R2. Nothing else changes.
+
 3. ### Open the importer
 
-   Start your site, sign in to the admin at `/_emdash/admin` and open **Flux Importer**. The wizard starts with your first file.
+   Start your site, sign in to the admin at `/_emdash/admin` and open **Imports** in the sidebar. **New import** starts the wizard with your first file.
 
 </Steps>
 </div>
