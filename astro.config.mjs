@@ -1,4 +1,5 @@
 // @ts-check
+import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 
@@ -11,6 +12,9 @@ const count = (text) => ({ text, variant: /** @type {const} */ ("default"), clas
 export default defineConfig({
 	site: "https://www.fluximporter.com",
 	integrations: [
+		// Added here so the checkout thanks page can be left out of the sitemap (Starlight only adds its
+		// own sitemap when none is configured).
+		sitemap({ filter: (page) => new URL(page).pathname !== "/pricing/thanks/" }),
 		starlight({
 			title: "Flux Importer",
 			editLink: {
@@ -46,6 +50,7 @@ export default defineConfig({
 						{ label: "Your first import", link: "/emdash/first-import/" },
 						{ label: "Configuration and settings", link: "/emdash/configuration/" },
 						{ label: "Permissions", link: "/emdash/permissions/" },
+						{ label: "Flux Importer Pro", link: "/emdash/pro/" },
 					],
 				},
 				{
