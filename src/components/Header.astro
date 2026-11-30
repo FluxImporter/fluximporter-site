@@ -1,34 +1,63 @@
 ---
-// Site header (Header.dc.html): logo, search, Docs / Reference / GitHub, theme switch.
-// On the home page (variant "home") the content is centred at 1200px and has no search.
+// Site header (Header.dc.html): logo, search, Docs / Integrations / Pricing / Services / GitHub,
+// theme switch. On the home page (variant "home") the content is centred at 1200px and has no
+// search. Below 72rem the links move into a "Menu" disclosure; on docs pages below 50rem they
+// are in Starlight's menu instead (MobileMenuFooter).
 import GitHubIcon from "./GitHubIcon.astro";
 import Search from "@astrojs/starlight/components/Search.astro";
-import { DOCS_URL, GITHUB_URL, REFERENCE_URL } from "../site";
+import { GITHUB_URL, NAV } from "../site";
 import Logo from "./Logo.astro";
 import ThemeSelect from "./ThemeSelect.astro";
 
 const route = Astro.locals.starlightRoute;
+// Splash pages (home, marketing pages, 404) have no sidebar, so no Starlight menu button.
+const splash = route.entry.data.template === "splash";
 // The home page gets the centred header; the 404 (also a splash page) keeps the docs one.
-const home = route.entry.data.template === "splash" && Astro.url.pathname === "/";
+const home = splash && Astro.url.pathname === "/";
 const path = Astro.url.pathname;
-const inReference = path.startsWith("/emdash/reference/");
-const inDocs = !inReference && path.startsWith("/emdash/");
+const current = (match: string) => (path.startsWith(match) ? "page" : undefined);
 ---
 
-<div class:list={["fx-header", { home }]}>
+<div class:list={["fx-header", { home, splash }]}>
 	<a class="brand" href="/" aria-label="fluximporter home"><Logo animated /></a>
 	{!home && <div class="search"><Search /></div>}
 	<nav class="main-nav" aria-label="Main">
-		<a href={DOCS_URL} aria-current={inDocs ? "page" : undefined}>Docs</a>
-		<a href={REFERENCE_URL} aria-current={inReference ? "page" : undefined}>Reference</a>
+		{NAV.map((n) => <a href={n.href} aria-current={current(n.match)}>{n.label}</a>)}
 		<a href={GITHUB_URL}>
 			<GitHubIcon />
 			GitHub
 		</a>
 		<ThemeSelect />
 	</nav>
+	<details class="site-menu">
+		<summary>Menu</summary>
+		<nav aria-label="Main">
+			{NAV.map((n) => <a href={n.href} aria-current={current(n.match)}>{n.label}</a>)}
+			<a href={GITHUB_URL}>
+				<GitHubIcon />
+				GitHub
+			</a>
+			<div class="menu-theme"><ThemeSelect /></div>
+		</nav>
+	</details>
 	{home && <div class="search home-search"><Search /></div>}
 </div>
+
+<script>
+	// The menu closes on Escape (returning focus to its button) and on a click outside it.
+	for (const menu of document.querySelectorAll<HTMLDetailsElement>(".site-menu")) {
+		const summary = menu.querySelector("summary");
+		menu.addEventListener("keydown", (event) => {
+			if (event.key === "Escape" && menu.open) {
+				menu.open = false;
+				summary?.focus();
+			}
+		});
+		document.addEventListener("click", (event) => {
+			if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
+		});
+	}
+</script>
 
 <style>
 	.fx-header {
@@ -59,12 +88,13 @@ const inDocs = !inReference && path.startsWith("/emdash/");
 
 	.main-nav {
 		margin-inline-start: auto;
-		display: none;
+		display: flex;
 		align-items: center;
 		gap: 4px;
 	}
 
-	.main-nav > a {
+	.main-nav > a,
+	.site-menu nav > a {
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
@@ -83,11 +113,88 @@ const inDocs = !inReference && path.startsWith("/emdash/");
 	}
 
 	.main-nav > a[aria-current="page"] {
-		box-shadow: inset 0 -2px 0 #ffd23f;
+		box-shadow: inset 0 -2px 0 var(--fx-accent);
 	}
 
 	.main-nav :global(fx-theme-switch) {
 		margin-inline-start: 8px;
+	}
+
+	/* ---- The "Menu" disclosure, below 72rem ---- */
+
+	.site-menu {
+		display: none;
+		position: relative;
+		flex: none;
+	}
+
+	.site-menu summary {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 14px;
+		border: 1px solid var(--fx-line-strong);
+		border-radius: 8px;
+		color: var(--fx-text);
+		font-size: var(--fx-text-sm);
+		font-weight: 600;
+		cursor: pointer;
+		list-style: none;
+	}
+
+	.site-menu summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.site-menu summary::after {
+		content: "";
+		width: 8px;
+		height: 8px;
+		margin-top: -4px;
+		border-inline-end: 2px solid currentColor;
+		border-bottom: 2px solid currentColor;
+		transform: rotate(45deg);
+	}
+
+	.site-menu[open] summary::after {
+		margin-top: 4px;
+		transform: rotate(-135deg);
+	}
+
+	.site-menu nav {
+		position: absolute;
+		inset-inline-end: 0;
+		top: calc(100% + 8px);
+		z-index: 20;
+		min-width: 220px;
+		display: flex;
+		flex-direction: column;
+		padding: 8px;
+		background: var(--fx-bg-1);
+		border: 1px solid var(--fx-line-strong);
+		border-radius: var(--fx-radius-md);
+	}
+
+	.site-menu nav > a {
+		border-radius: 6px;
+	}
+
+	.site-menu nav > a:hover {
+		background: var(--fx-bg-2);
+	}
+
+	.site-menu nav > a[aria-current="page"] {
+		box-shadow: inset 3px 0 0 var(--fx-accent);
+		background: var(--fx-bg-2);
+	}
+
+	/* On phones the theme switch moves into the menu, where there's room for it. */
+	.menu-theme {
+		display: none;
+		margin-top: 8px;
+		padding: 8px 4px 0;
+		border-top: 1px solid var(--fx-line);
 	}
 
 	/* Home: search only as the icon button on small screens (the docs search lives on docs pages). */
@@ -95,9 +202,28 @@ const inDocs = !inReference && path.startsWith("/emdash/");
 		display: none;
 	}
 
-	@media (min-width: 50rem) {
+	@media (max-width: 71.99rem) {
 		.main-nav {
-			display: flex;
+			margin-inline-start: 0;
+			order: 4;
+		}
+
+		.main-nav > a {
+			display: none;
+		}
+
+		.main-nav :global(fx-theme-switch) {
+			margin-inline-start: 0;
+		}
+
+		.site-menu {
+			display: block;
+			margin-inline-start: auto;
+			order: 3;
+		}
+
+		.home .site-menu {
+			margin-inline-start: 0;
 		}
 	}
 
@@ -108,24 +234,35 @@ const inDocs = !inReference && path.startsWith("/emdash/");
 			margin-inline-end: 52px; /* room for Starlight's menu button */
 		}
 
-		/* Home has no sidebar menu: search, then the theme switch on its own. */
-		.home .home-search {
-			display: block;
-			margin-inline-end: 0;
-		}
-
-		.home .main-nav {
-			display: flex;
-			margin-inline-start: 0;
-			order: 3;
-		}
-
-		.home .main-nav > a {
+		/* Docs pages: Starlight's menu has the links and the theme switch (MobileMenuFooter). */
+		.fx-header:not(.splash) .main-nav,
+		.fx-header:not(.splash) .site-menu {
 			display: none;
 		}
 
-		.home .main-nav :global(fx-theme-switch) {
+		/* Splash pages have no Starlight menu button. */
+		.splash .search {
+			margin-inline-end: 0;
+		}
+
+		.splash .site-menu {
 			margin-inline-start: 0;
+		}
+
+		/* Home has no sidebar menu: search, then the menu and the theme switch. */
+		.home .home-search {
+			display: block;
+			margin-inline-start: auto;
+		}
+	}
+
+	@media (max-width: 29.99rem) {
+		.splash .main-nav {
+			display: none;
+		}
+
+		.splash .menu-theme {
+			display: block;
 		}
 	}
 </style>

@@ -1,0 +1,48 @@
+---
+// A status pill: the status is always written out, and the colour only repeats it.
+interface Props {
+	status: "available" | "in-development" | "planned" | "vote";
+}
+const { status } = Astro.props;
+const LABELS = {
+	available: "Available",
+	"in-development": "In development",
+	planned: "Planned",
+	vote: "Vote",
+} as const;
+---
+
+<span class:list={["mk-badge", status]}>{LABELS[status]}</span>
+
+<style>
+	.mk-badge {
+		display: inline-flex;
+		align-items: center;
+		flex: none;
+		font-size: var(--fx-text-xs);
+		line-height: 18px;
+		font-weight: 600;
+		padding: 2px 10px;
+		border-radius: var(--fx-radius-pill);
+		border: 1px solid currentColor;
+		/* The page background: every status colour passes 4.5:1 on it, in both themes. */
+		background: var(--fx-bg);
+		white-space: nowrap;
+	}
+
+	.available {
+		color: var(--fx-success);
+	}
+
+	.in-development {
+		color: var(--fx-warning);
+	}
+
+	.planned {
+		color: var(--fx-info);
+	}
+
+	.vote {
+		color: var(--fx-text-2);
+	}
+</style>

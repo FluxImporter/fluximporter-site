@@ -1,27 +1,41 @@
 ---
-// Foot of the mobile menu: the header's GitHub link and theme switch, which the narrow header hides.
+// Foot of the mobile menu on docs pages: the header's links and theme switch, which the narrow
+// header hides.
 import GitHubIcon from "./GitHubIcon.astro";
-import { GITHUB_URL } from "../site";
+import { GITHUB_URL, NAV } from "../site";
 import ThemeSelect from "./ThemeSelect.astro";
+
+const path = Astro.url.pathname;
 ---
 
 <div class="fx-mobile-footer">
-	<a href={GITHUB_URL}>
-		<GitHubIcon />
-		GitHub
-	</a>
+	<nav aria-label="Main">
+		{NAV.map((n) => (
+			<a href={n.href} aria-current={path.startsWith(n.match) ? "page" : undefined}>{n.label}</a>
+		))}
+		<a href={GITHUB_URL}>
+			<GitHubIcon />
+			GitHub
+		</a>
+	</nav>
 	<ThemeSelect />
 </div>
 
 <style>
 	.fx-mobile-footer {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
+		flex-direction: column;
+		align-items: flex-start;
 		gap: 16px;
 		margin-top: 16px;
 		padding-top: 16px;
 		border-top: 1px solid var(--fx-line);
+	}
+
+	nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 20px;
 	}
 
 	a {
@@ -32,5 +46,12 @@ import ThemeSelect from "./ThemeSelect.astro";
 		color: var(--fx-text);
 		text-decoration: none;
 		font-weight: 500;
+	}
+
+	a[aria-current="page"] {
+		text-decoration: underline;
+		text-decoration-color: var(--fx-accent-line);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
 	}
 </style>

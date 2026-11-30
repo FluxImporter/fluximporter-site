@@ -1,0 +1,6 @@
+# Every crawler, search engine and AI agent is welcome to read the whole site.
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
+
+Sitemap: https://www.fluximporter.com/sitemap-index.xml

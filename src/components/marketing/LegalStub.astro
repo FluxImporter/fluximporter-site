@@ -1,0 +1,34 @@
+---
+// A legal page that hasn't been written: its title and section headings, each with a
+// TODO(owner) body. No legal text is invented here; the owner supplies all of it.
+import Marketing from "./Marketing.astro";
+
+interface Props {
+	title: string;
+	sections: string[];
+}
+const { title, sections } = Astro.props;
+---
+
+<Marketing class="fx-legal" eyebrow="Legal" title={title} lede="This page hasn't been written yet.">
+	<section aria-label={title}>
+		<div class="mk-inner">
+			<slot />
+			{sections.map((heading) => (
+				<div class="part">
+					<h2>{heading}</h2>
+					<p class="mk-todo">TODO(owner): {heading.toLowerCase()}.</p>
+				</div>
+			))}
+		</div>
+	</section>
+</Marketing>
+
+<style>
+	:global(.fx-legal) .part {
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-2);
+		max-width: 70ch;
+	}
+</style>

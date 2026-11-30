@@ -1,0 +1,33 @@
+// /llms.txt (https://llmstxt.org): an index of the site's pages for AI agents, built from the
+// docs collection, so it lists every published page without being kept up to date by hand.
+import type { APIRoute } from "astro";
+import { getCollection } from "astro:content";
+
+// Not useful to an agent: the 404 page, the legal pages (not written yet) and a placeholder.
+const SKIP = new Set(["404", "licence", "privacy", "refund-policy", "security", "terms", "wordpress"]);
+const PRODUCT = new Set(["index", "integrations", "pricing", "services"]);
+
+export const GET: APIRoute = async ({ site }) => {
+	const entries = (await getCollection("docs", (e) => !e.data.draft && !SKIP.has(e.id))).sort((a, b) =>
+		a.id.localeCompare(b.id),
+	);
+	const line = (e: (typeof entries)[number]) => {
+		const url = new URL(e.id === "index" ? "/" : `/${e.id}/`, site);
+		return `- [${e.data.title}](${url})${e.data.description ? `: ${e.data.description}` : ""}`;
+	};
+	const body = [
+		"# Flux Importer",
+		"",
+		"> Flux Importer imports CSV, JSON, XML, XLSX and URL feeds into EmDash collections, with saved templates, dry runs, schedules and rollback. The core plugin is MIT licensed (npm: @fluximporter/emdash).",
+		"",
+		"## Product",
+		"",
+		...entries.filter((e) => PRODUCT.has(e.id)).map(line),
+		"",
+		"## Docs",
+		"",
+		...entries.filter((e) => !PRODUCT.has(e.id)).map(line),
+		"",
+	].join("\n");
+	return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+};
