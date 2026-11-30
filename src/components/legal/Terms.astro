@@ -1,0 +1,168 @@
+---
+// /terms/: the terms for buying and using Flux Pro, and for services. The values come from the
+// owner's decisions in the Flux two-platforms design (FluxImporter/emdash,
+// docs/superpowers/specs/2026-11-30-flux-two-platforms-pro-design.md: "Production site",
+// "Lapsed licence", "Terms", "Tier changes") and the pricing page's data. A lawyer's review
+// before checkout opens is recommended. Update UPDATED whenever the text changes, and email
+// customers 30 days before a change applies to their renewal (see "Changes to these terms").
+import { ENQUIRY_EMAIL } from "../../site";
+import { BUSINESS } from "../../data/business";
+import { PRO } from "../../data/pricing";
+import Money from "../marketing/Money.astro";
+import BusinessDetails from "./BusinessDetails.astro";
+import LegalPage from "./LegalPage.astro";
+
+const UPDATED = { iso: "2026-11-30", text: "30 November 2026" };
+const email = ENQUIRY_EMAIL;
+---
+
+<LegalPage
+	title="Terms"
+	lede="The terms for buying and using Flux Pro, and for the services we sell: who you're dealing with, what a licence covers, renewals, refunds, support and liability."
+	updated={UPDATED}
+>
+	<p class="summary">
+		<strong>In short:</strong> you buy Flux Pro from Paddle, our merchant of record, and get a yearly licence
+		from us. It renews automatically at the renewal price, and you can cancel any time. You can have a full
+		refund within 30 days, which ends the licence. If you stop renewing, Pro keeps working on the sites where
+		it's already active. Flux Pro is in development and not on sale yet; these terms apply from the day it
+		is.
+	</p>
+
+	<h2 id="who-these-terms-are-between">Who these terms are between</h2>
+	<p>
+		These terms are between you and {BUSINESS.legalName} ({BUSINESS.shortName}), a business registered in
+		Romania. "We" and "us" mean the business; "you" means the person or company buying or using Flux Pro or
+		our services.
+	</p>
+	<BusinessDetails />
+	<ul>
+		<li>
+			<strong>Flux Pro purchases are made through Paddle.</strong> Paddle (Paddle.com Market Ltd) is our
+			reseller and the merchant of record for every Flux Pro order: it sells Flux Pro to you, takes payment,
+			charges tax, issues your invoice and handles billing questions, under the{" "}
+			<a class="mk-link" href="https://www.paddle.com/legal/invoiced-consumer-terms">Paddle Buyer Terms</a>.
+		</li>
+		<li>
+			<strong>The licence comes from us.</strong> We make Flux Pro and grant the licence to use it, on the
+			terms on our <a class="mk-link" href="/licence/">Licence</a> page.
+		</li>
+		<li>
+			<strong>Services are sold by us directly.</strong> Setup, migrations, custom connectors and support
+			plans (see <a class="mk-link" href="/services/">Services</a>) are quoted and invoiced by us, not by
+			Paddle. The written quote sets the work, price and timing; these terms apply to anything it doesn't
+			cover.
+		</li>
+	</ul>
+	<p>
+		The free Flux Importer core plugin needs no purchase. It's covered by its MIT licence alone, not by
+		these terms.
+	</p>
+
+	<h2 id="licences-and-plans">Licences and plans</h2>
+	<p>A Flux Pro licence lasts a year and covers a number of production sites, depending on the tier:</p>
+	<ul>
+		<li><strong>Pro Site:</strong> 1 production site.</li>
+		<li><strong>Pro Studio:</strong> up to 5 production sites.</li>
+		<li><strong>Pro Agency:</strong> unlimited production sites.</li>
+	</ul>
+	<p>
+		<strong>What counts as a production site.</strong> A site is counted by its domain, without "www.", so
+		example.com and www.example.com are one site. Local, staging and preview copies don't count: localhost,
+		IP addresses, domains ending in .local, .test, .localhost or .example, hosts starting with staging.,
+		stage., dev. or preview., and preview domains on pages.dev, workers.dev, vercel.app and netlify.app.
+	</p>
+	<p>
+		Activating Pro on a counted domain with your licence key uses one of your licence's sites; deactivating
+		it frees that site for another. Running Flux Relay doesn't use a site. To change tier, email us at{" "}
+		<a class="mk-link" href={`mailto:${email}`}>{email}</a> and we'll make the change in Paddle; your
+		activated sites stay activated.
+	</p>
+	<p>
+		<strong>If your licence lapses</strong> (you cancel, or a renewal isn't paid), Pro keeps working on the
+		sites where it's already activated, and a Flux Relay you already run keeps running. Updates, new Flux
+		Relay versions and support stop, and you can't activate Pro on new sites until you have an active
+		licence again. Buying again after a cancellation is a new first-year purchase.
+	</p>
+
+	<h2 id="payment-and-renewal">Payment and renewal</h2>
+	<p>
+		You pay the first year's price at checkout. A licence is a yearly subscription: Paddle renews it
+		automatically every year at your tier's renewal price, plus VAT where it applies:
+	</p>
+	<ul>
+		{PRO.tiers.map((tier) => (
+			<li>
+				<strong>{tier.name}:</strong> <Money price={tier.firstYear} /> for the first year, then{" "}
+				<Money price={tier.renewal} /> a year.
+			</li>
+		))}
+	</ul>
+	<p>
+		Prices are in US dollars, or the same amounts in euros in the eurozone. Discounts, such as the founder
+		offer, apply to the first year only. Paddle issues an invoice for every charge.
+	</p>
+	<p>
+		<strong>You can cancel any time:</strong> in Paddle's customer portal, through{" "}
+		<a class="mk-link" href="https://www.paddle.net/">paddle.net</a>, or by emailing us. Cancelling stops
+		the next renewal; your licence stays active until the end of the year you've paid for, and then lapses.
+	</p>
+
+	<h2 id="refunds">Refunds</h2>
+	<p>
+		You can have a full refund within 30 days of buying, or within 30 days of a renewal charge, with no
+		questions asked. A refund ends the licence: Pro stops working on your activated sites the next time
+		they check the licence. The{" "}
+		<a class="mk-link" href="/refund-policy/">Refund policy</a> explains how to ask.
+	</p>
+
+	<h2 id="support">Support</h2>
+	<p>
+		While your licence is active, you get support for Flux Pro by email at{" "}
+		<a class="mk-link" href={`mailto:${email}`}>{email}</a>. We send a first reply within 2 business days.
+		Building or running imports for you is a service, quoted separately.
+	</p>
+
+	<h2 id="liability">Liability</h2>
+	<ul>
+		<li>
+			Flux Pro is provided as it is. We work to fix the bugs you report while your licence is active, but we
+			can't promise it's free of errors or suits every source and site. Imports change your site's content,
+			so use the dry run and keep backups.
+		</li>
+		<li>
+			Our total liability to you for anything to do with Flux Pro, our services or these terms is limited
+			to the fees you paid in the 12 months before the claim.
+		</li>
+		<li>
+			We're not liable for indirect or consequential losses, such as lost profits, lost business or lost
+			data.
+		</li>
+		<li>
+			Nothing in these terms limits liability that the law doesn't allow to be limited, such as for death
+			or personal injury caused by negligence, or for fraud, and nothing takes away your rights as a
+			consumer.
+		</li>
+	</ul>
+
+	<h2 id="changes-to-these-terms">Changes to these terms</h2>
+	<p>
+		We may change these terms, for example when we add a product. We'll email customers about a change at
+		least 30 days before it applies to their renewal, and change the date at the top of this page. Until
+		your next renewal, the terms you agreed to keep applying. If you don't accept a change, cancel before
+		your renewal.
+	</p>
+
+	<h2 id="governing-law">Governing law and courts</h2>
+	<p>
+		These terms are governed by Romanian law, and the courts of Iași, Romania, settle any dispute about
+		them. If you're a consumer in the European Union, you keep the protection of the mandatory laws of the
+		country where you live, and you can also bring a claim in its courts.
+	</p>
+
+	<h2 id="contact">Contact</h2>
+	<p>
+		For anything about these terms, your licence or a purchase, email{" "}
+		<a class="mk-link" href={`mailto:${email}`}>{email}</a>, or write to us at {BUSINESS.address}.
+	</p>
+</LegalPage>

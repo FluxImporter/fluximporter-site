@@ -1,0 +1,119 @@
+---
+// The frame of the legal pages (privacy, terms, refund policy, licence): the marketing frame
+// with a "Last updated" line, and one readable column of policy text. The page's content goes
+// in the default slot; its styles are global but scoped to `.fx-legal .policy`, so they reach
+// the slotted markup of every legal page.
+import Marketing from "../marketing/Marketing.astro";
+
+interface Props {
+	title: string;
+	lede: string;
+	/** When the page's text last changed: an ISO date and the same date in words. */
+	updated: { iso: string; text: string };
+}
+const { title, lede, updated } = Astro.props;
+---
+
+<Marketing class="fx-legal" eyebrow="Legal" title={title} lede={lede}>
+	<p slot="hero" class="updated">Last updated <time datetime={updated.iso}>{updated.text}</time></p>
+
+	<section aria-label={title}>
+		<div class="mk-inner policy">
+			<slot />
+		</div>
+	</section>
+</Marketing>
+
+<style is:global>
+	.fx-legal .updated {
+		margin: 0;
+		font-size: 14px;
+		color: var(--fx-text-3);
+	}
+
+	.fx-legal .mk-inner.policy {
+		display: block;
+	}
+
+	.fx-legal .policy > * {
+		max-width: 72ch;
+	}
+
+	.fx-legal .policy h2 {
+		margin: var(--fx-space-7) 0 var(--fx-space-3);
+		scroll-margin-top: calc(var(--sl-nav-height, 64px) + 16px);
+	}
+
+	.fx-legal .policy h3 {
+		margin: var(--fx-space-5) 0 var(--fx-space-2);
+	}
+
+	.fx-legal .policy p,
+	.fx-legal .policy li {
+		color: var(--fx-text-2);
+	}
+
+	.fx-legal .policy p {
+		margin: 0 0 var(--fx-space-3);
+	}
+
+	.fx-legal .policy strong {
+		color: var(--fx-text);
+		font-weight: 600;
+	}
+
+	.fx-legal .policy ul {
+		margin: 0 0 var(--fx-space-3);
+		padding-inline-start: 1.25em;
+		list-style: disc;
+	}
+
+	.fx-legal .policy li {
+		margin-bottom: var(--fx-space-2);
+	}
+
+	.fx-legal .policy li::marker {
+		color: var(--fx-text-3);
+	}
+
+	.fx-legal .policy code {
+		overflow-wrap: anywhere;
+	}
+
+	.fx-legal .policy .business {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: var(--fx-space-2) var(--fx-space-5);
+		margin: 0 0 var(--fx-space-4);
+		padding: var(--fx-space-4) var(--fx-space-5);
+		border: 1px solid var(--fx-line);
+		border-radius: var(--fx-radius-md);
+		font-size: var(--fx-text-sm);
+	}
+
+	.fx-legal .business dt {
+		color: var(--fx-text-3);
+	}
+
+	.fx-legal .business dd {
+		margin: 0;
+		color: var(--fx-text);
+	}
+
+	@media (max-width: 520px) {
+		.fx-legal .policy .business {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.fx-legal .business dd {
+			margin-bottom: var(--fx-space-2);
+		}
+	}
+
+	.fx-legal .policy .summary {
+		padding: var(--fx-space-4) var(--fx-space-5);
+		border-inline-start: 3px solid var(--fx-accent);
+		background: var(--fx-bg-1);
+		border-radius: 0 var(--fx-radius-md) var(--fx-radius-md) 0;
+	}
+</style>

@@ -1,0 +1,87 @@
+---
+// /refund-policy/: how refunds work. The values come from the owner's decisions in the Flux
+// two-platforms design (FluxImporter/emdash,
+// docs/superpowers/specs/2026-11-30-flux-two-platforms-pro-design.md: "Terms", "Runtime
+// gating", "Relay gating") and the pricing page's 30-day promise. Update UPDATED whenever the
+// text changes.
+import { ENQUIRY_EMAIL } from "../../site";
+import LegalPage from "./LegalPage.astro";
+
+const UPDATED = { iso: "2026-11-30", text: "30 November 2026" };
+const email = ENQUIRY_EMAIL;
+---
+
+<LegalPage
+	title="Refund policy"
+	lede="How to get your money back for Flux Pro, and what a refund means for your licence and your sites."
+	updated={UPDATED}
+>
+	<p class="summary">
+		<strong>In short:</strong> within 30 days of buying or renewing Flux Pro, you can have a full refund with
+		no questions asked. Ask Paddle or email us. A refund ends the licence. Flux Pro is in development and not
+		on sale yet; this policy applies from the day it is.
+	</p>
+
+	<h2 id="the-30-day-refund">The 30-day refund</h2>
+	<ul>
+		<li>
+			<strong>First purchase:</strong> within 30 days of buying Flux Pro, you can have a full refund, with
+			no questions asked.
+		</li>
+		<li>
+			<strong>Renewals:</strong> the same applies to each yearly renewal, within 30 days of the renewal
+			charge.
+		</li>
+		<li>
+			<strong>After 30 days</strong> we don't refund the charge, but you can cancel any time to stop the next
+			renewal (see <a class="mk-link" href="/terms/#payment-and-renewal">Payment and renewal</a>). This
+			doesn't affect any rights the law gives you.
+		</li>
+	</ul>
+
+	<h2 id="how-to-ask">How to ask for a refund</h2>
+	<p>
+		Paddle, our merchant of record, sold you Flux Pro, so it makes the refund. You can ask in either of two
+		ways:
+	</p>
+	<ul>
+		<li>
+			<strong>Through Paddle:</strong> go to{" "}
+			<a class="mk-link" href="https://www.paddle.net/">paddle.net</a>, Paddle's help site for buyers, find
+			your order with the email address you bought with, and ask for a refund.
+		</li>
+		<li>
+			<strong>By email:</strong> write to{" "}
+			<a class="mk-link" href={`mailto:${email}`}>{email}</a> from the email address you bought with, or
+			with your order number, and we'll have Paddle refund you.
+		</li>
+	</ul>
+	<p>Paddle sends the money back to the payment method you used.</p>
+
+	<h2 id="after-a-refund">After a refund</h2>
+	<ul>
+		<li>
+			<strong>The licence ends.</strong> A refunded licence is revoked, including after a refunded renewal.
+		</li>
+		<li>
+			<strong>Pro stops on your sites.</strong> Sites where Pro is activated stop using it the next time
+			they check the licence, and Flux Relay stops accepting the key. The free core plugin and the content
+			you've already imported aren't affected.
+		</li>
+		<li>
+			<strong>To use Pro again,</strong> buy a new licence.
+		</li>
+	</ul>
+
+	<h2 id="services">Services</h2>
+	<p>
+		Services (setup, migrations, custom connectors and support plans) are quoted and invoiced by us
+		directly, not through Paddle. Refunds for a service follow the terms in its quote.
+	</p>
+
+	<h2 id="contact">Contact</h2>
+	<p>
+		For anything about a refund, email{" "}
+		<a class="mk-link" href={`mailto:${email}`}>{email}</a>.
+	</p>
+</LegalPage>
