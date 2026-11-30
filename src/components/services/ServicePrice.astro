@@ -1,0 +1,99 @@
+---
+// A package's price: "From $490 / €450", or its options (priority support) one per line.
+// Needs a [data-prices] ancestor for the currency switch.
+import type { Service } from "../../data/services";
+import Money from "../marketing/Money.astro";
+
+interface Props {
+	service: Service;
+	/** "lg" on the package page's header. */
+	size?: "md" | "lg";
+}
+const { service: s, size = "md" } = Astro.props;
+---
+
+{s.prices.length === 0 ? (
+	<p class:list={["price", size]}>
+		<span class="amount quoted">Quoted per project</span>
+	</p>
+) : s.prices.length === 1 && s.prices[0] ? (
+	<p class:list={["price", size]}>
+		{s.from && <span class="from">From</span>}
+		<span class="amount"><Money price={s.prices[0].amount} /></span>
+		{s.prices[0].per && <span class="per">{s.prices[0].per}</span>}
+	</p>
+) : (
+	<ul class:list={["options", size]}>
+		{s.prices.map((p) => (
+			<li>
+				<span class="option-price"><Money price={p.amount} /> {p.per}</span>
+				<span class="option-label">{p.label}</span>
+			</li>
+		))}
+	</ul>
+)}
+
+<style>
+	.price {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px 8px;
+		margin: 0;
+	}
+
+	.from,
+	.per {
+		font-size: 14px;
+		color: var(--fx-text-3);
+	}
+
+	.amount {
+		font-family: var(--fx-font-display);
+		font-size: var(--fx-text-xl);
+		line-height: 36px;
+		font-weight: 600;
+		color: var(--fx-text);
+	}
+
+	.lg .amount {
+		font-size: var(--fx-text-2xl);
+		line-height: 52px;
+	}
+
+	.amount.quoted,
+	.lg .amount.quoted {
+		font-size: var(--fx-text-lg);
+		line-height: 36px;
+	}
+
+	.options {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-3);
+	}
+
+	.options li {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.option-price {
+		font-family: var(--fx-font-display);
+		font-size: var(--fx-text-lg);
+		font-weight: 600;
+		color: var(--fx-text);
+	}
+
+	.lg .option-price {
+		font-size: var(--fx-text-xl);
+	}
+
+	.option-label {
+		font-size: 14px;
+		color: var(--fx-text-2);
+	}
+</style>

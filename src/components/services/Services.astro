@@ -1,19 +1,18 @@
 ---
-// /services/: paid help around Flux Importer, from src/data/services.ts; how an engagement runs;
-// who does the work; and the enquiry form (which also takes connector requests from
-// /integrations/ and /pricing/).
-import { HOW_IT_WORKS, SERVICES } from "../../data/services";
+// /services/: paid help around Flux Importer, from src/data/services.ts. Each package links to
+// its own page (/services/<id>/). Then how an engagement runs, who does the work, and the
+// enquiry form (which also takes connector requests from /integrations/ and /pricing/).
+import { ENQUIRY_TOPICS, SERVICES, fineprint } from "../../data/services";
+import { jsonLd, person, service } from "../../data/structured";
 import CurrencySwitch from "../marketing/CurrencySwitch.astro";
 import EnquiryForm from "../marketing/EnquiryForm.astro";
 import Marketing from "../marketing/Marketing.astro";
-import Money from "../marketing/Money.astro";
+import HowItWorks from "./HowItWorks.astro";
+import Maintainer from "./Maintainer.astro";
+import ServicePrice from "./ServicePrice.astro";
 
-const ENQUIRE = "#enquire";
-const TOPICS = [
-	...SERVICES.map((s) => ({ value: s.id, label: s.name })),
-	{ value: "connector-request", label: "Request or vote for a connector" },
-	{ value: "other", label: "Something else" },
-];
+const site = Astro.site ?? new URL(Astro.url.origin);
+const structured = jsonLd([person(site), ...SERVICES.map((s) => service(site, s))]);
 ---
 
 <Marketing
@@ -22,6 +21,7 @@ const TOPICS = [
 	title="Help from the people who build Flux"
 	lede="Fixed-price setup, migrations and custom connectors, quoted before any work starts."
 >
+	<script type="application/ld+json" is:inline set:html={structured} />
 	<div data-prices>
 		<section aria-labelledby="packages">
 			<div class="mk-inner">
@@ -36,35 +36,25 @@ const TOPICS = [
 				<div class="packages">
 					{SERVICES.map((s) => (
 						<article id={s.id} class="mk-card package" aria-labelledby={`${s.id}-title`}>
-							<h3 id={`${s.id}-title`}>{s.name}</h3>
-							{s.prices.length === 1 && s.prices[0] ? (
-								<p class="price">
-									{s.from && <span class="from">From</span>}
-									<span class="amount"><Money price={s.prices[0].amount} /></span>
-									{s.prices[0].per && <span class="per">{s.prices[0].per}</span>}
-								</p>
-							) : (
-								<ul class="options">
-									{s.prices.map((p) => (
-										<li>
-											<span class="option-price"><Money price={p.amount} /> {p.per}</span>
-											<span class="option-label">{p.label}</span>
-										</li>
-									))}
-								</ul>
-							)}
+							<h3 id={`${s.id}-title`}>
+								<a class="title-link" href={`/services/${s.id}/`}>{s.name}</a>
+							</h3>
+							<ServicePrice service={s} />
 							<p>{s.summary}</p>
 							{s.includes.length > 0 && (
 								<ul class="mk-list">
 									{s.includes.map((i) => <li>{i}</li>)}
 								</ul>
 							)}
-							{(s.duration || s.note) && (
-								<p class="mk-fine">{[s.duration, s.note].filter(Boolean).join(". ").replace(/\.\./g, ".")}</p>
-							)}
-							<a class="mk-btn secondary" href={ENQUIRE} data-source={`services-${s.id}`} data-topic={s.id}>
-								Enquire<span class="sr-only"> about {s.name}</span>
-							</a>
+							{fineprint(s) && <p class="mk-fine">{fineprint(s)}</p>}
+							<div class="actions">
+								<a class="mk-btn secondary" href="#enquire" data-source={`services-${s.id}`} data-topic={s.id}>
+									Enquire<span class="sr-only"> about {s.name}</span>
+								</a>
+								<a class="mk-link" href={`/services/${s.id}/`}>
+									Details<span class="sr-only"> of {s.name}</span>
+								</a>
+							</div>
 						</article>
 					))}
 				</div>
@@ -72,40 +62,9 @@ const TOPICS = [
 		</section>
 	</div>
 
-	<section class="mk-band" aria-labelledby="how">
-		<div class="mk-inner">
-			<h2 id="how">How it works</h2>
-			<ol class="steps">
-				{HOW_IT_WORKS.map((step, i) => (
-					<li>
-						<span class="step-number" aria-hidden="true">{i + 1}</span>
-						<h3>{step.title}</h3>
-						<p>{step.text}</p>
-					</li>
-				))}
-			</ol>
-		</div>
-	</section>
+	<HowItWorks />
 
-	<section aria-labelledby="maintainer">
-		<div class="mk-inner">
-			<h2 id="maintainer">Maintained by</h2>
-			<div class="mk-card maintainer">
-				<div class="photo" role="img" aria-label="Photo to come">
-					<span class="mk-todo">TODO(owner): photo</span>
-				</div>
-				<div class="who">
-					<h3><span class="mk-todo">TODO(owner): name</span></h3>
-					<p>Based in Romania.</p>
-					<ul class="facts">
-						<li><span class="mk-todo">TODO(owner): years of experience</span></li>
-						<li><span class="mk-todo">TODO(owner): GitHub profile link</span></li>
-						<li><span class="mk-todo">TODO(owner): Upwork profile link</span></li>
-					</ul>
-				</div>
-			</div>
-		</div>
-	</section>
+	<Maintainer heading="Maintained by" />
 
 	<EnquiryForm
 		id="enquire"
@@ -113,7 +72,7 @@ const TOPICS = [
 		heading="Tell us what you need"
 		intro="Describe your source, your site and what you'd like done. You'll get a fixed quote back."
 		topicLabel="What is it about?"
-		topics={TOPICS}
+		topics={ENQUIRY_TOPICS}
 		source="services"
 		submit="Send enquiry"
 	/>
@@ -138,133 +97,34 @@ const TOPICS = [
 		scroll-margin-top: calc(var(--sl-nav-height, 64px) + 16px);
 	}
 
-	.package .mk-btn {
+	.title-link {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.title-link:hover {
+		text-decoration: underline;
+		text-decoration-color: var(--fx-accent-line);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
+	}
+
+	.actions {
 		margin-top: auto;
-	}
-
-	.price {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 4px 8px;
-	}
-
-	.from,
-	.per {
-		font-size: 14px;
-		color: var(--fx-text-3);
-	}
-
-	.amount {
-		font-family: var(--fx-font-display);
-		font-size: var(--fx-text-xl);
-		line-height: 36px;
-		font-weight: 600;
-		color: var(--fx-text);
-	}
-
-	.options {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		display: flex;
-		flex-direction: column;
-		gap: var(--fx-space-3);
-	}
-
-	.options li {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.option-price {
-		font-family: var(--fx-font-display);
-		font-size: var(--fx-text-lg);
-		font-weight: 600;
-		color: var(--fx-text);
-	}
-
-	.option-label {
-		font-size: 14px;
-		color: var(--fx-text-2);
-	}
-
-	.steps {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: var(--fx-space-5);
-	}
-
-	.steps li {
-		display: flex;
-		flex-direction: column;
-		gap: var(--fx-space-2);
-		color: var(--fx-text-2);
-	}
-
-	.step-number {
-		display: inline-grid;
-		place-items: center;
-		width: 36px;
-		height: 36px;
-		border-radius: 50%;
-		background: var(--fx-accent);
-		color: var(--fx-accent-ink);
-		font-family: var(--fx-font-mono);
-		font-weight: 600;
-	}
-
-	:global(.fx-mk) .mk-card.maintainer {
-		flex-direction: row;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--fx-space-5);
-		max-width: 720px;
-	}
-
-	.photo {
-		display: grid;
-		place-items: center;
-		width: 120px;
-		height: 120px;
-		border-radius: 50%;
-		border: 2px dashed var(--fx-line-strong);
-		text-align: center;
-		padding: 12px;
-		box-sizing: border-box;
-	}
-
-	.who {
-		display: flex;
-		flex-direction: column;
-		gap: var(--fx-space-2);
-	}
-
-	.facts {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
+		gap: var(--fx-space-4);
 	}
 
 	@media (max-width: 960px) {
 		.packages {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
-
-		.steps {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
 	}
 
 	@media (max-width: 640px) {
-		.packages,
-		.steps {
+		.packages {
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}
