@@ -2,6 +2,7 @@
 // Site footer (Footer.dc.html): wordmark and licence line, then the product, legal and project
 // links. variant "home" centres it at 1200px with more padding; "docs" fills the column.
 import GitHubIcon from "./GitHubIcon.astro";
+import { BUSINESS } from "../data/business";
 import { DOCS_URL, GITHUB_URL, NPM_URL, PACKAGE, RELEASES_URL, SPONSORS_URL } from "../site";
 import Logo from "./Logo.astro";
 
@@ -39,6 +40,9 @@ const GROUPS = [
 		<div class="about">
 			<Logo size={24} />
 			<span class="meta"><span>MIT licensed core</span><span aria-hidden="true">·</span><span>Built for EmDash</span></span>
+			<a class="business" href="/privacy/#who-we-are">
+				{BUSINESS.shortName} · CUI {BUSINESS.taxId} · {BUSINESS.tradeRegister}
+			</a>
 			<nav class="project" aria-label="Project links">
 				<a href={GITHUB_URL}>
 					<GitHubIcon />
@@ -100,6 +104,20 @@ const GROUPS = [
 		gap: 6px 16px;
 		color: var(--fx-text-3);
 		font-size: 14px;
+	}
+
+	.business {
+		align-self: flex-start;
+		color: var(--fx-text-3);
+		font-size: 14px;
+		text-decoration: none;
+	}
+
+	.business:hover {
+		color: var(--fx-text);
+		text-decoration: underline;
+		text-decoration-color: var(--fx-accent-line);
+		text-underline-offset: 3px;
 	}
 
 	.project {
