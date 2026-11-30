@@ -53,8 +53,10 @@ const email = ENQUIRY_EMAIL;
 		<li>
 			<strong>Technical data our host handles.</strong> The site is served by Cloudflare. To deliver
 			pages and protect the site from abuse, Cloudflare processes technical data such as your IP
-			address, your browser's user agent and the pages you request. We don't keep server logs
-			ourselves.
+			address, your browser's user agent and the pages you request. The site itself keeps no logs.
+			Our licence service, also run on Cloudflare, keeps only error logs: they say what failed and may
+			name Paddle IDs, but never contain licence keys or email addresses, and Cloudflare deletes them
+			after 3 days (at most 7 on a paid Cloudflare plan).
 		</li>
 		<li>
 			<strong>Fonts from Google.</strong> The site's fonts load from Google Fonts, so your browser
@@ -97,8 +99,8 @@ const email = ENQUIRY_EMAIL;
 	</p>
 	<ul>
 		<li>
-			<strong>Licence:</strong> the licence key, the email address you bought with (Paddle passes it to us as merchant of record; we use it to send you the key and for licence support), your tier, the IDs of your Paddle subscription and
-			customer record, the licence's status and its renewal date.
+			<strong>Licence:</strong> the licence key, the email address you bought with (Paddle passes it to us as merchant of record; we use it to send you the key and for licence support), your tier, the IDs of your Paddle
+			transaction, subscription and customer record, the licence's status and its renewal date.
 		</li>
 		<li>
 			<strong>Activations:</strong> for each site or Relay that uses the licence, the platform
@@ -149,8 +151,9 @@ const email = ENQUIRY_EMAIL;
 	<p>We use a few service providers, who process data for us under their data protection terms:</p>
 	<ul>
 		<li>
-			<strong>Cloudflare, Inc.</strong> hosts the site and forwards email sent to @fluximporter.com
-			addresses to our inbox.
+			<strong>Cloudflare, Inc.</strong> hosts the site and our licence service (its licence and
+			activation records and its error logs), and forwards email sent to @fluximporter.com addresses to
+			our inbox.
 		</li>
 		<li>
 			<strong>Google</strong> provides the inbox where our email is kept (Gmail), and the site's fonts
@@ -161,7 +164,7 @@ const email = ENQUIRY_EMAIL;
 			merchant of record: it sells Flux Importer Pro to you, takes payment, charges tax and issues the invoice,
 			and handles your payment details under its own privacy policy. It tells us your name, email
 			address, country and what you bought, so we can deliver your licence and support you. We link the
-			licence to your Paddle subscription and customer IDs. We haven't
+			licence to your Paddle transaction, subscription and customer IDs. We haven't
 			taken any payments yet.
 		</li>
 	</ul>
