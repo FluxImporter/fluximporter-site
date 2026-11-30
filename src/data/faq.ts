@@ -32,7 +32,7 @@ export const FAQ: Faq[] = [
 		id: "lapse",
 		question: "What happens when my licence lapses?",
 		answer: [
-			"The installed version keeps working. Updates, Flux Relay images and support stop until you renew.",
+			"The installed version keeps working. Updates, Flux Relay images and support stop until you buy a new licence.",
 		],
 	},
 	{
