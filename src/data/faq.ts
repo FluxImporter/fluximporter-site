@@ -24,7 +24,8 @@ export const FAQ: Faq[] = [
 		question: "What counts as a site?",
 		answer: [
 			"Tiers count production sites: 1 for Pro Site, up to 5 for Pro Studio, unlimited for Pro Agency. A site is counted by its domain, without \"www.\", so example.com and www.example.com are one site.",
-			"Local, staging and preview copies don't count: localhost, IP addresses, domains ending in .local, .test, .localhost or .example, hosts starting with staging., stage., dev. or preview., and preview domains on pages.dev, workers.dev, vercel.app and netlify.app. Deactivating Pro on a site frees its place for another.",
+			"One Flux Importer Pro licence covers EmDash and WordPress. A site uses one of your licence's places whichever platforms activate it.",
+			"Local, staging and preview copies don't count: localhost, IP addresses, single-label hosts without a dot (such as wordpress or db), domains ending in .local, .test, .localhost or .example, hosts starting with staging., stage., dev. or preview., and preview domains on pages.dev, workers.dev, vercel.app and netlify.app. Deactivating Pro on a site frees its place for another.",
 		],
 		link: { text: "Licences and plans in the Terms", href: "/terms/#licences-and-plans" },
 	},
@@ -40,7 +41,7 @@ export const FAQ: Faq[] = [
 		question: "How much is the renewal, and does it renew automatically?",
 		answer: [
 			"After the first year, Pro Site renews at $99 / €99, Pro Studio at $199 / €199 and Pro Agency at $399 / €399 per year.",
-			"Yes, it renews automatically every year at the renewal price, through Paddle, our merchant of record. You can cancel any time, in Paddle's customer portal or by emailing us; your licence stays active until the end of the year you've paid for.",
+			"Yes, it renews automatically every year at the renewal price, through Paddle, our merchant of record. You can cancel any time, in Paddle's customer portal, from the link in your Paddle receipt email, or by emailing us; your licence stays active until the end of the year you've paid for.",
 		],
 		link: { text: "Payment and renewal in the Terms", href: "/terms/#payment-and-renewal" },
 	},
