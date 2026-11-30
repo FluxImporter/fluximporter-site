@@ -1,6 +1,6 @@
 /**
  * Plans and prices on /pricing/. Prices are per year, excluding VAT, in whole units of each
- * currency. Flux Pro is in development: nothing here can be bought yet.
+ * currency. Flux Importer Pro is in development: nothing here can be bought yet.
  */
 
 export type Currency = "usd" | "eur";
@@ -47,7 +47,7 @@ export interface ProTier {
 }
 
 export const PRO = {
-	name: "Flux Pro",
+	name: "Flux Importer Pro",
 	status: "in-development" as ItemStatus,
 	founderOffer: "founders get 40% off the first year",
 	tiers: [
