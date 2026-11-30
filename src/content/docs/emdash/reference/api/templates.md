@@ -218,7 +218,7 @@ Saves a new template, at revision 1, from an exported file. It never replaces an
 | `file` | object | yes | The parsed contents of the file, as `templates/export` returned it. |
 | `name` | string | no | Replaces the file's name. Required when the file's name isn't a valid name. |
 | `owner` | string | no | Replaces the template's `rules.owner`: 1 to 100 characters from `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` and `-`. |
-| `remap` | object | no | Your answers to a `REMAP_REQUIRED` response, sent with the same file. See [Templates from another platform](/emdash/reference/template-format/#templates-from-another-platform). |
+| `remap` | object | no | From version 0.9.0. Your answers to a `REMAP_REQUIRED` response, sent with the same file. See [Templates from another platform](/emdash/reference/template-format/#templates-from-another-platform). |
 
 </div>
 
@@ -233,7 +233,7 @@ Saves a new template, at revision 1, from an exported file. It never replaces an
 | `INVALID_FILE` | 400 | The file isn't a Flux Importer template file, or its name or description isn't valid. |
 | `UNSUPPORTED_FILE_VERSION` | 400 | A newer version of the plugin wrote the file. |
 | `OWNER_IN_USE` | 409 | The template removes missing entries, and another template or this site's imported entries already use its owner. Import it again with `owner` set: a new name, or the same one to share it on purpose. |
-| `REMAP_REQUIRED` | 409 | The file was made on another platform and needs a collection, a locale, re-mapped fields or taxonomies. `details` says what to answer; send the same file again with `remap`. See [Templates from another platform](/emdash/reference/template-format/#templates-from-another-platform). |
+| `REMAP_REQUIRED` | 409 | From version 0.9.0. The file was made on another platform and needs a collection, a locale, re-mapped fields or taxonomies. `details` says what to answer; send the same file again with `remap`; nothing is kept between the two calls. See [Templates from another platform](/emdash/reference/template-format/#templates-from-another-platform). |
 
 </div>
 

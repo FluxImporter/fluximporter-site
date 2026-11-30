@@ -54,7 +54,7 @@ It fits a CSV whose header has the columns `sku`, `name`, `status`, `price`, `re
 | `bylines` | No | Existing bylines to credit. See [Bylines](#bylines). |
 | `translationOf` | No | The record this one translates. See [Translations](#translations). |
 | `publishAt` | No | When the entry goes live. See [Publication time](#publication-time). |
-| `target` | No | What a WordPress import writes. EmDash accepts it and ignores it. See [Templates from another platform](#templates-from-another-platform). |
+| `target` | No | What a WordPress import writes. From version 0.9.0, EmDash accepts it and ignores it. See [Templates from another platform](#templates-from-another-platform). |
 | `rules` | No | Write mode, update scope, edit protection and missing entries. See [Record rules](#record-rules). |
 
 ## Reading a value: `from` or `expr`
@@ -378,26 +378,31 @@ Each evaluation also has a step budget. A record whose expression runs over it, 
 
 The file leaves out the template's ID, revision, timestamps and users.
 
-**Import a template** on the same tab, or the `templates/import` route, always creates a new template. It reads only the keys above. You can give a new `name`, which you need when the file's name is taken or isn't a valid name, and a new `owner`, which replaces `rules.owner`. The import is refused with:
+**Import a template** on the same tab, or the `templates/import` route, never overwrites a saved template: it creates a new one when the file is accepted. It reads only the keys above. You can give a new `name`, which you need when the file's name is taken or isn't a valid name, and a new `owner`, which replaces `rules.owner`. The import is refused with:
 
 - `INVALID_FILE` when `format` isn't `"fluximporter.template"`, `formatVersion` isn't the integer `1`, or the template, name or description is missing or invalid.
 - `UNSUPPORTED_FILE_VERSION` for a file written by a newer Flux Importer with a higher `formatVersion`.
 - `NAME_TAKEN` when a template with that name exists.
+- `REMAP_REQUIRED` (from version 0.9.0) when the file was made on another platform and needs a re-map. See [Templates from another platform](#templates-from-another-platform).
 - `OWNER_IN_USE` when the template has `rules.missing` and its owner is already used in the same collection and locale. Import it with a new `owner`, or with the same one to share it on purpose.
 
 The template inside goes through every check a saved template does. [Error codes](/emdash/reference/error-codes/) lists the rest.
 
 ## Templates from another platform
 
+:::note[Arrives in version 0.9.0]
+The `target` block and the re-map step described here are part of version 0.9.0 of the EmDash plugin, which isn't released yet. The import routes answer as described once you run 0.9.0; the admin's Import template dialog for it is still being built. Until then, a template with a `target` block, or without a `collection` or `locale`, is refused.
+:::
+
 A template made by the WordPress version of Flux Importer can carry a `target` block, which says what a WordPress import writes (posts of a post type, users, or terms of a taxonomy). EmDash accepts `target`, checks its shape, otherwise ignores it, and keeps it in the template when you save or export.
 
 Such a template can't run on EmDash as it is. Its field keys are WordPress's (`post_title`, `meta:price`), and it may have no `collection` or `locale`, or a `blocks` mapping that EmDash has no equivalent for. So **Import a template** answers `REMAP_REQUIRED` (409) instead of saving it, and lists what needs your answer:
 
-- the `collection` and the `locale`, when the template has none, or its collection doesn't exist on this site;
+- the `collection` and the `locale`, when the template has none. For a file another platform wrote (`generator.plugin` isn't `"fluximporter"`), also when its collection doesn't exist on this site;
 - each field to re-map: the collection field it should write to, or a different mapping type, or drop it. A `blocks` mapping must be re-mapped as another type or dropped;
 - each taxonomy name EmDash doesn't accept, which you re-map to an EmDash taxonomy or drop;
 - when dropping fields leaves `rules.updateFields` empty, which fields to update instead. Removing `updateFields` would widen updates to every field, so the importer asks.
 
-The admin's **Import template** dialog asks for these. Through the API, the answer is in the `details` of the 409 response, and you send the same file again with `remap`: `collection`, `locale`, `fields` (the old key to a collection field, to `null` to drop it, or to `{ "to", "mapping" }` to replace the mapping), optionally `taxonomies` (the old name to an EmDash taxonomy, or `null` to drop it) and `updateFields`. Nothing is kept between the two calls. The re-mapped template then goes through every check a saved template does. An answer for a field the template doesn't map, or a field that was asked and left unanswered, is refused with `VALIDATION_ERROR`.
+In version 0.9.0 the admin's **Import template** dialog is meant to ask for these. Through the API, the answer is in the `details` of the 409 response, and you send the same file again with `remap`: `collection`, `locale`, `fields` (the old key to a collection field, to `null` to drop it, or to `{ "to", "mapping" }` to replace the mapping), optionally `taxonomies` (the old name to an EmDash taxonomy, or `null` to drop it) and `updateFields`. Nothing is kept between the two calls. The re-mapped template then goes through every check a saved template does. An answer for a field the template doesn't map, or a field that was asked and left unanswered, is refused with `VALIDATION_ERROR`.
 
 A file that EmDash wrote keeps the earlier behaviour: fields the site doesn't have yet are reported by the site check, so you can import the template before adding them.

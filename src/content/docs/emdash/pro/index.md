@@ -6,7 +6,7 @@ sidebar:
   label: Flux Importer Pro
 ---
 
-Flux Importer Pro is a paid add-on to the free Flux Importer. Everything the free importer does (the wizard, templates, schedules, rollback, URL sources) works the same with Pro. Pro gives the importer more places to read from.
+Flux Importer Pro is a paid add-on to the free Flux Importer. Pro gives the importer more places to read from; the free importer stays as it is.
 
 :::note
 Flux Importer Pro is in development. This page says what it will add; the install and connector guides are coming with the Pro release.
@@ -28,11 +28,11 @@ Flux Importer Pro is in development. This page says what it will add; the instal
 | SFTP | Direct | Via Flux Relay |
 | SQL Server | Direct | Via Flux Relay |
 
-Plain FTP sends the password and the file in clear text, and the admin says so next to its settings. FTPS always verifies the server's certificate, and SFTP pins the server's host key the first time it connects and refuses a different key afterwards.
+Implicit FTPS (port 990) isn't supported. On EmDash and in Relay, FTP and FTPS connect in passive mode only. Plain FTP sends the password and the file in clear text, and the admin says so next to its settings. FTPS always verifies the server's certificate, and SFTP pins the server's host key the first time it connects and refuses a different key afterwards.
 
 ## One licence for EmDash and WordPress
 
-One Flux Importer Pro licence covers both platforms, with shared seats. A production domain uses one seat, whichever platforms activate it, so EmDash and WordPress on the same domain use one. Local, staging and preview sites don't use a seat. See [Licence](/licence/) for the terms and [Pricing](/pricing/) for the tiers: Pro Site, Pro Studio and Pro Agency.
+One Flux Importer Pro licence covers both platforms, with shared seats. A production domain uses one seat, whichever platforms activate it, so EmDash and WordPress on the same domain use one. Local, staging and preview hosts that don't count as production sites use no seat: the [Terms](/terms/#licences-and-plans) list exactly which. See [Licence](/licence/) for the licence and [Pricing](/pricing/) for the tiers: Pro Site, Pro Studio and Pro Agency.
 
 ## Install and connector guides
 
