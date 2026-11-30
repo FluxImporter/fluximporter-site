@@ -1,0 +1,44 @@
+---
+// /services/<id>/: a page for each package in src/data/services.ts, with its own title, meta
+// description and structured data (Service, Offers, Person, BreadcrumbList) for search engines
+// and AI answer engines.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import ServicePage from "../../components/services/ServicePage.astro";
+import { SERVICES, type Service, priceSentence } from "../../data/services";
+import { jsonLd, person, service, servicesUrl, serviceUrl } from "../../data/structured";
+
+export function getStaticPaths() {
+	return SERVICES.map((s) => ({ params: { id: s.id }, props: { service: s } }));
+}
+
+interface Props {
+	service: Service;
+}
+const { service: s } = Astro.props;
+const site = Astro.site ?? new URL(Astro.url.origin);
+
+const structured = jsonLd([
+	service(site, s),
+	person(site),
+	{
+		"@type": "BreadcrumbList",
+		itemListElement: [
+			{ "@type": "ListItem", position: 1, name: "Flux Importer", item: new URL("/", site).href },
+			{ "@type": "ListItem", position: 2, name: "Services", item: servicesUrl(site) },
+			{ "@type": "ListItem", position: 3, name: s.name, item: serviceUrl(site, s) },
+		],
+	},
+]);
+---
+
+<StarlightPage
+	frontmatter={{
+		title: s.page.title,
+		description: `${s.page.description} ${priceSentence(s)}`,
+		template: "splash",
+		editUrl: false,
+		head: [{ tag: "script", attrs: { type: "application/ld+json" }, content: structured }],
+	}}
+>
+	<ServicePage service={s} />
+</StarlightPage>

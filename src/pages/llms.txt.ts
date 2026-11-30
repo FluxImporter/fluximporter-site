@@ -2,6 +2,7 @@
 // docs collection, so it lists every published page without being kept up to date by hand.
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
+import { SERVICES, priceSentence } from "../data/services";
 
 // Not useful to an agent: the 404 page, the legal pages (not written yet) and a placeholder.
 const SKIP = new Set(["404", "licence", "privacy", "refund-policy", "security", "terms", "wordpress"]);
@@ -23,6 +24,12 @@ export const GET: APIRoute = async ({ site }) => {
 		"## Product",
 		"",
 		...entries.filter((e) => PRODUCT.has(e.id)).map(line),
+		"",
+		"## Services",
+		"",
+		...SERVICES.map(
+			(s) => `- [${s.page.title}](${new URL(`/services/${s.id}/`, site)}): ${s.page.description} ${priceSentence(s)}`,
+		),
 		"",
 		"## Docs",
 		"",

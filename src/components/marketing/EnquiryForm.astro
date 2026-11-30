@@ -19,8 +19,10 @@ interface Props {
 	topics: readonly { value: string; label: string }[];
 	source: string;
 	submit: string;
+	/** The topic chosen when the page loads (a link or ?topic= can still change it). */
+	topic?: string;
 }
-const { id, heading, intro, variant, topicLabel, topics, source, submit } = Astro.props;
+const { id, heading, intro, variant, topicLabel, topics, source, submit, topic } = Astro.props;
 const enquiry = variant === "enquiry";
 const f = (name: string) => `${id}-${name}`;
 ---
@@ -76,7 +78,7 @@ const f = (name: string) => `${id}-${name}`;
 					data-error="Choose one."
 				>
 					<option value="">Choose one</option>
-					{topics.map((t) => <option value={t.value}>{t.label}</option>)}
+					{topics.map((t) => <option value={t.value} selected={t.value === topic}>{t.label}</option>)}
 				</select>
 				<p id={f("topic-error")} class="error" hidden></p>
 			</div>
@@ -107,8 +109,10 @@ const f = (name: string) => `${id}-${name}`;
 					data-error="Tick the box to agree before sending."
 				/>
 				<label for={f("consent")}>
-					<span class="mk-todo">TODO(owner): consent wording.</span> See the{" "}
-					<a class="mk-link" href="/privacy/">privacy policy</a>.
+					{enquiry
+						? "I agree that Flux Importer may use these details to reply to my enquiry."
+						: "I agree that Flux Importer may email me when Flux Pro launches, with the founder offer. I can ask for my address to be deleted at any time."}{" "}
+					See the <a class="mk-link" href="/privacy/">privacy policy</a>.
 				</label>
 				<p id={f("consent-error")} class="error" hidden></p>
 			</div>

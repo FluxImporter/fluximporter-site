@@ -9,16 +9,24 @@ interface Props {
 	eyebrow: string;
 	title: string;
 	lede: string;
+	/** Makes the eyebrow a link back to a parent page, as a breadcrumb. */
+	eyebrowHref?: string;
 	/** A class for the page's own styles. */
 	class?: string;
 }
-const { eyebrow, title, lede, class: className } = Astro.props;
+const { eyebrow, eyebrowHref, title, lede, class: className } = Astro.props;
 ---
 
 <div class:list={["fx-mk fx-splash not-content", className]}>
 	<header class="mk-hero">
 		<div class="mk-inner">
-			<span class="mk-eyebrow">{eyebrow}</span>
+			{eyebrowHref ? (
+				<nav aria-label="Breadcrumb">
+					<a class="mk-eyebrow mk-crumb" href={eyebrowHref}>{eyebrow}</a>
+				</nav>
+			) : (
+				<span class="mk-eyebrow">{eyebrow}</span>
+			)}
 			<h1 id="_top">{title}</h1>
 			<p class="mk-lede">{lede}</p>
 			<slot name="hero" />
@@ -99,6 +107,26 @@ const { eyebrow, title, lede, class: className } = Astro.props;
 		color: var(--fx-text-3);
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
+	}
+
+	.fx-mk .mk-crumb {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 24px;
+		text-decoration: none;
+	}
+
+	.fx-mk .mk-crumb::before {
+		content: "←";
+		font-family: var(--fx-font-body);
+	}
+
+	.fx-mk .mk-crumb:hover {
+		color: var(--fx-text);
+		text-decoration: underline;
+		text-decoration-color: var(--fx-accent-line);
+		text-underline-offset: 3px;
 	}
 
 	.fx-mk .mk-lede {
