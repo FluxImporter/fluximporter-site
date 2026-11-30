@@ -2,9 +2,10 @@
 // /privacy/: the privacy policy. Everything here describes how the site and services actually
 // work (checked 2026-11-30): no cookies or analytics; Cloudflare hosts the site and routes
 // email; fonts come from Google Fonts; the forms open the reader's email app; the plugin sends
-// nothing to us. Update it, and UPDATED, whenever one of those changes (for example, when a
-// payment provider is chosen).
+// nothing to us; Paddle will be the merchant of record once Flux Pro is on sale. Update it, and
+// UPDATED, whenever one of those changes.
 import { ENQUIRY_EMAIL } from "../../site";
+import { BUSINESS } from "../../data/business";
 import { MAINTAINER } from "../../data/maintainer";
 import Marketing from "../marketing/Marketing.astro";
 
@@ -30,10 +31,23 @@ const email = ENQUIRY_EMAIL;
 
 			<h2 id="who-we-are">Who we are</h2>
 			<p>
-				This site, fluximporter.com, and the Flux Importer services are run by {MAINTAINER.name}, a developer
-				based in Romania. He is the controller of the personal data described here: he decides why and how
-				it's used. "We" and "us" in this policy mean him.
+				This site, fluximporter.com, and the Flux Importer services are run by {MAINTAINER.name} through his
+				business, {BUSINESS.legalName} ({BUSINESS.shortName}), registered in Romania. The business is the
+				controller of the personal data described here: it decides why and how it's used. "We" and "us" in
+				this policy mean the business.
 			</p>
+			<dl class="business">
+				<dt>Registered name</dt>
+				<dd>{BUSINESS.legalName}</dd>
+				<dt>Trade register number</dt>
+				<dd>{BUSINESS.tradeRegister}</dd>
+				<dt>Tax ID (CUI)</dt>
+				<dd>{BUSINESS.taxId}</dd>
+				<dt>Registered address</dt>
+				<dd>{BUSINESS.address}</dd>
+				<dt>Email</dt>
+				<dd><a class="mk-link" href={`mailto:${email}`}>{email}</a></dd>
+			</dl>
 			<p>
 				This policy covers the website, the waitlist, enquiries and email to any @fluximporter.com address.
 				It doesn't cover the Flux Importer plugin running on your own EmDash site, because the plugin sends
@@ -126,8 +140,11 @@ const email = ENQUIRY_EMAIL;
 					(Google Fonts).
 				</li>
 				<li>
-					<strong>A payment provider</strong>, once Flux Pro or a paid service goes on sale. We haven't
-					taken any payments yet, and this policy will name the provider before we do.
+					<strong>Paddle</strong> (Paddle.com Market Ltd), once Flux Pro goes on sale. Paddle is the
+					merchant of record: it sells Flux Pro to you, takes payment, charges tax and issues the invoice,
+					and handles your payment details under its own privacy policy. It tells us your name, email
+					address, country and what you bought, so we can deliver your licence and support you. We haven't
+					taken any payments yet.
 				</li>
 			</ul>
 			<p>
@@ -189,8 +206,8 @@ const email = ENQUIRY_EMAIL;
 
 			<h2 id="changes">Changes to this policy</h2>
 			<p>
-				We'll update this page when how we handle data changes, for example when we choose a payment
-				provider, and change the date at the top. If a change affects how we use data you've already given
+				We'll update this page when how we handle data changes, for example when Flux Pro goes on sale,
+				and change the date at the top. If a change affects how we use data you've already given
 				us, we'll tell you by email first.
 			</p>
 
@@ -253,6 +270,36 @@ const email = ENQUIRY_EMAIL;
 
 	.policy li::marker {
 		color: var(--fx-text-3);
+	}
+
+	:global(.fx-mk) .policy .business {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: var(--fx-space-2) var(--fx-space-5);
+		margin: 0 0 var(--fx-space-4);
+		padding: var(--fx-space-4) var(--fx-space-5);
+		border: 1px solid var(--fx-line);
+		border-radius: var(--fx-radius-md);
+		font-size: var(--fx-text-sm);
+	}
+
+	.business dt {
+		color: var(--fx-text-3);
+	}
+
+	.business dd {
+		margin: 0;
+		color: var(--fx-text);
+	}
+
+	@media (max-width: 520px) {
+		:global(.fx-mk) .policy .business {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.business dd {
+			margin-bottom: var(--fx-space-2);
+		}
 	}
 
 	:global(.fx-mk) .policy .summary {
