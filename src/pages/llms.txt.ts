@@ -4,8 +4,8 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { SERVICES, priceSentence } from "../data/services";
 
-// Not useful to an agent: the 404 page, the legal pages (not written yet) and a placeholder.
-const SKIP = new Set(["404", "licence", "privacy", "refund-policy", "security", "terms", "wordpress"]);
+// Not useful to an agent: the 404 page, the legal pages not written yet, and a placeholder.
+const SKIP = new Set(["404", "licence", "refund-policy", "security", "terms", "wordpress"]);
 const PRODUCT = new Set(["index", "integrations", "pricing", "services"]);
 
 export const GET: APIRoute = async ({ site }) => {

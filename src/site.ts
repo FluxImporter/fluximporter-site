@@ -21,11 +21,10 @@ export const RELEASES_URL = "https://github.com/FluxImporter/emdash/releases";
 export const SPONSORS_URL = "https://github.com/sponsors/FluxImporter";
 
 /**
- * Where the waitlist and enquiry forms send, as a mailto: message. Empty until it's set: the
- * forms then say so instead of sending.
- * TODO(owner): the address that receives waitlist sign-ups and enquiries.
+ * Where the waitlist and enquiry forms send, as a mailto: message. Cloudflare Email Routing
+ * forwards it to the maintainer's inbox. If it's ever emptied, the forms say they can't send.
  */
-export const ENQUIRY_EMAIL = "";
+export const ENQUIRY_EMAIL = "enquiry@fluximporter.com";
 
 /** The site's main navigation, in the header and both mobile menus. */
 export const NAV = [

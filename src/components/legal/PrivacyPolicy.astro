@@ -1,0 +1,264 @@
+---
+// /privacy/: the privacy policy. Everything here describes how the site and services actually
+// work (checked 2026-11-30): no cookies or analytics; Cloudflare hosts the site and routes
+// email; fonts come from Google Fonts; the forms open the reader's email app; the plugin sends
+// nothing to us. Update it, and UPDATED, whenever one of those changes (for example, when a
+// payment provider is chosen).
+import { ENQUIRY_EMAIL } from "../../site";
+import { MAINTAINER } from "../../data/maintainer";
+import Marketing from "../marketing/Marketing.astro";
+
+const UPDATED = { iso: "2026-11-30", text: "30 November 2026" };
+const email = ENQUIRY_EMAIL;
+---
+
+<Marketing
+	class="fx-legal"
+	eyebrow="Legal"
+	title="Privacy policy"
+	lede="What personal data fluximporter.com collects, why, who else handles it, and what you can ask us to do with it."
+>
+	<p slot="hero" class="updated">Last updated <time datetime={UPDATED.iso}>{UPDATED.text}</time></p>
+
+	<section aria-label="Privacy policy">
+		<div class="mk-inner policy">
+			<p class="summary">
+				<strong>In short:</strong> the site sets no cookies and runs no analytics. We only get personal data
+				when you email us, including through the waitlist and enquiry forms, and we use it only to answer you
+				or to tell you when Flux Pro launches. We never sell it.
+			</p>
+
+			<h2 id="who-we-are">Who we are</h2>
+			<p>
+				This site, fluximporter.com, and the Flux Importer services are run by {MAINTAINER.name}, a developer
+				based in Romania. He is the controller of the personal data described here: he decides why and how
+				it's used. "We" and "us" in this policy mean him.
+			</p>
+			<p>
+				This policy covers the website, the waitlist, enquiries and email to any @fluximporter.com address.
+				It doesn't cover the Flux Importer plugin running on your own EmDash site, because the plugin sends
+				us nothing: no usage data, nothing about your site and nothing you import. If you turn on its AI
+				mapping, it talks only to the AI provider whose key you enter, under that provider's terms.
+			</p>
+
+			<h2 id="what-we-collect">What we collect</h2>
+			<h3>When you visit the site</h3>
+			<ul>
+				<li>
+					<strong>No cookies, analytics or tracking.</strong> We don't use analytics tools, advertising
+					pixels or social media widgets.
+				</li>
+				<li>
+					<strong>Technical data our host handles.</strong> The site is served by Cloudflare. To deliver
+					pages and protect the site from abuse, Cloudflare processes technical data such as your IP
+					address, your browser's user agent and the pages you request. We don't keep server logs
+					ourselves.
+				</li>
+				<li>
+					<strong>Fonts from Google.</strong> The site's fonts load from Google Fonts, so your browser
+					connects to Google's servers, which receive your IP address.
+				</li>
+				<li>
+					<strong>Choices saved in your browser.</strong> If you pick a light or dark theme, or a currency
+					on the pricing and services pages, your browser's local storage remembers it. It stays on your
+					device and is never sent to us.
+				</li>
+				<li>
+					<strong>Search.</strong> The docs search runs in your browser. What you type isn't sent anywhere.
+				</li>
+			</ul>
+
+			<h3>When you join the waitlist or send an enquiry</h3>
+			<p>
+				The forms don't send anything themselves: they open your email app with a message ready to send to{" "}
+				<a class="mk-link" href={`mailto:${email}`}>{email}</a>, and nothing reaches us unless you send it. The
+				message contains what you entered:
+			</p>
+			<ul>
+				<li><strong>Waitlist:</strong> your email address, the plan that interests you and your consent.</li>
+				<li>
+					<strong>Enquiry:</strong> your email address, your name if you give it, the topic, your message
+					and your consent.
+				</li>
+				<li>
+					<strong>Both:</strong> which page or link you came from (for example, the pricing page), so we
+					know what you're asking about.
+				</li>
+			</ul>
+
+			<h3>When you email us</h3>
+			<p>
+				We receive your email address, your name as your email app shows it, and whatever you write or
+				attach.
+			</p>
+
+			<h2 id="how-we-use-it">How we use it, and why we're allowed to</h2>
+			<ul>
+				<li>
+					<strong>To answer enquiries and prepare quotes.</strong> This is a step you've asked us to take
+					before any contract, and in our legitimate interest in replying to people who contact us (GDPR
+					Article 6(1)(b) and (f)).
+				</li>
+				<li>
+					<strong>To email you when Flux Pro launches, with the founder offer.</strong> Only if you joined
+					the waitlist, and only with your consent (Article 6(1)(a)). You can withdraw it at any time by
+					emailing us, without affecting anything we did before.
+				</li>
+				<li>
+					<strong>To keep the site running and secure.</strong> Our legitimate interest in delivering the
+					site and protecting it from abuse (Article 6(1)(f)).
+				</li>
+			</ul>
+			<p>
+				We don't sell your data, use it for advertising, or make automated decisions about you. We won't add
+				you to a newsletter you didn't ask for.
+			</p>
+
+			<h2 id="who-we-share-it-with">Who else handles it</h2>
+			<p>We use a few service providers, who process data for us under their data protection terms:</p>
+			<ul>
+				<li>
+					<strong>Cloudflare, Inc.</strong> hosts the site and forwards email sent to @fluximporter.com
+					addresses to our inbox.
+				</li>
+				<li>
+					<strong>Google</strong> provides the inbox where our email is kept (Gmail), and the site's fonts
+					(Google Fonts).
+				</li>
+				<li>
+					<strong>A payment provider</strong>, once Flux Pro or a paid service goes on sale. We haven't
+					taken any payments yet, and this policy will name the provider before we do.
+				</li>
+			</ul>
+			<p>
+				We'll also share data if the law requires it, for example with tax authorities for invoices, or in
+				answer to a valid legal request.
+			</p>
+			<p>
+				Cloudflare and Google may process data outside the European Economic Area, including in the United
+				States. Where they do, the transfer is covered by the EU-US Data Privacy Framework or the European
+				Commission's standard contractual clauses.
+			</p>
+
+			<h2 id="how-long-we-keep-it">How long we keep it</h2>
+			<ul>
+				<li>
+					<strong>Waitlist:</strong> until Flux Pro launches and the founder offer ends (60 days after
+					launch). Then we delete your address, unless you've become a customer or asked us something else.
+				</li>
+				<li>
+					<strong>Enquiries and other email:</strong> as long as we need them to answer you and do any work
+					that follows, and then for up to 2 years after we were last in touch, in case you come back to us.
+					You can ask us to delete them sooner.
+				</li>
+				<li>
+					<strong>Invoices and the messages behind them:</strong> as long as Romanian tax and accounting law
+					requires.
+				</li>
+				<li>
+					<strong>Technical data:</strong> Cloudflare and Google keep it under their own retention
+					policies. We don't keep a copy.
+				</li>
+			</ul>
+
+			<h2 id="your-rights">Your rights</h2>
+			<p>Under the GDPR you can ask us to:</p>
+			<ul>
+				<li>tell you what personal data we hold about you, and give you a copy;</li>
+				<li>correct it if it's wrong;</li>
+				<li>delete it;</li>
+				<li>restrict how we use it, or object to our using it;</li>
+				<li>send it to you, or to someone else, in a common format.</li>
+			</ul>
+			<p>
+				Email <a class="mk-link" href={`mailto:${email}`}>{email}</a> to do any of these. We'll answer within
+				one month. It's free, and we may ask you to confirm it's really you.
+			</p>
+			<p>
+				You can also complain to a data protection authority: in Romania, the{" "}
+				<a class="mk-link" href="https://www.dataprotection.ro/">National Supervisory Authority for Personal Data Processing (ANSPDCP)</a>,
+				or the authority where you live or work. We'd be glad to hear from you first, so we can try to put
+				it right.
+			</p>
+
+			<h2 id="children">Children</h2>
+			<p>
+				The site and services are for businesses and developers, not for children under 16, and we don't
+				knowingly collect their data.
+			</p>
+
+			<h2 id="changes">Changes to this policy</h2>
+			<p>
+				We'll update this page when how we handle data changes, for example when we choose a payment
+				provider, and change the date at the top. If a change affects how we use data you've already given
+				us, we'll tell you by email first.
+			</p>
+
+			<h2 id="contact">Contact</h2>
+			<p>
+				For anything about your data or this policy, email{" "}
+				<a class="mk-link" href={`mailto:${email}`}>{email}</a>.
+			</p>
+		</div>
+	</section>
+</Marketing>
+
+<style>
+	.updated {
+		margin: 0;
+		font-size: 14px;
+		color: var(--fx-text-3);
+	}
+
+	:global(.fx-mk) .mk-inner.policy {
+		display: block;
+	}
+
+	:global(.fx-mk) .policy > * {
+		max-width: 72ch;
+	}
+
+	:global(.fx-mk) .policy h2 {
+		margin: var(--fx-space-7) 0 var(--fx-space-3);
+		scroll-margin-top: calc(var(--sl-nav-height, 64px) + 16px);
+	}
+
+	:global(.fx-mk) .policy h3 {
+		margin: var(--fx-space-5) 0 var(--fx-space-2);
+	}
+
+	.policy p,
+	.policy li {
+		color: var(--fx-text-2);
+	}
+
+	:global(.fx-mk) .policy p {
+		margin: 0 0 var(--fx-space-3);
+	}
+
+	.policy strong {
+		color: var(--fx-text);
+		font-weight: 600;
+	}
+
+	:global(.fx-mk) .policy ul {
+		margin: 0 0 var(--fx-space-3);
+		padding-inline-start: 1.25em;
+		list-style: disc;
+	}
+
+	:global(.fx-mk) .policy li {
+		margin-bottom: var(--fx-space-2);
+	}
+
+	.policy li::marker {
+		color: var(--fx-text-3);
+	}
+
+	:global(.fx-mk) .policy .summary {
+		padding: var(--fx-space-4) var(--fx-space-5);
+		border-inline-start: 3px solid var(--fx-accent);
+		background: var(--fx-bg-1);
+		border-radius: 0 var(--fx-radius-md) var(--fx-radius-md) 0;
+	}
+</style>
