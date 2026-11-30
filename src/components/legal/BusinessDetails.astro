@@ -1,0 +1,19 @@
+---
+// The business's registered details, as Romanian law requires a selling site to show them
+// (see src/data/business.ts). Used by the privacy policy and the terms.
+import { ENQUIRY_EMAIL } from "../../site";
+import { BUSINESS } from "../../data/business";
+---
+
+<dl class="business">
+	<dt>Registered name</dt>
+	<dd>{BUSINESS.legalName}</dd>
+	<dt>Trade register number</dt>
+	<dd>{BUSINESS.tradeRegister}</dd>
+	<dt>Tax ID (CUI)</dt>
+	<dd>{BUSINESS.taxId}</dd>
+	<dt>Registered address</dt>
+	<dd>{BUSINESS.address}</dd>
+	<dt>Email</dt>
+	<dd><a class="mk-link" href={`mailto:${ENQUIRY_EMAIL}`}>{ENQUIRY_EMAIL}</a></dd>
+</dl>
