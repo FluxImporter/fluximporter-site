@@ -52,8 +52,7 @@ export const FAQ: Faq[] = [
 		id: "vat",
 		question: "Do prices include VAT? Do I get an invoice?",
 		answer: [
-			"Prices exclude VAT.",
-			"TODO(owner): VAT and invoice wording, which depends on the checkout provider.",
+			"Prices exclude VAT. VAT is added at checkout where it applies, and you get an invoice for every purchase.",
 		],
 	},
 	{
