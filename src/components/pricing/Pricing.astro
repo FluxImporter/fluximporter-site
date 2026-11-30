@@ -2,6 +2,7 @@
 // /pricing/: the free Core plan, Flux Importer Pro in three tiers (in development, waitlist only), custom
 // work and sponsorship, where each source works, and the small print. Prices live in
 // src/data/pricing.ts.
+import { CHECKOUT } from "../../data/checkout";
 import { FAQ } from "../../data/faq";
 import { CORE, CUSTOM_CONNECTOR_FROM, PLATFORMS, PRO } from "../../data/pricing";
 import { SPONSORS_URL } from "../../site";
@@ -11,6 +12,12 @@ import FaqList from "../marketing/FaqList.astro";
 import Marketing from "../marketing/Marketing.astro";
 import Money from "../marketing/Money.astro";
 import StatusBadge from "../marketing/StatusBadge.astro";
+import CheckoutScript from "./CheckoutScript.astro";
+
+// With checkout on (data/checkout.ts), each tier has a Buy button instead of its waitlist button.
+// Its style rules are inline, not in <style>: a scoped rule would change this page's CSS (and
+// so its HTML) with checkout off, and the page must stay byte-for-byte the same then.
+const BUY = CHECKOUT.mode !== "off";
 
 // Every waitlist button points at the form below; its data-source and data-topic fill the form.
 const WAITLIST = "#waitlist";
@@ -73,17 +80,30 @@ const WAITLIST_TOPICS = [
 										<span class="per">first year</span>
 									</p>
 									<p class="renews">Renews at <Money price={tier.renewal} /> per year</p>
-									<a
-										class="mk-btn secondary"
-										href={WAITLIST}
-										data-source={`pricing-pro-${tier.id}`}
-										data-topic={`pro-${tier.id}`}
-									>
-										Join the waitlist<span class="sr-only"> for {tier.name}</span>
-									</a>
+									{BUY ? (
+										<button
+											type="button"
+											class="mk-btn primary"
+											style="border: 0; cursor: pointer; align-self: stretch"
+											data-checkout-tier={tier.id}
+										>
+											Buy {tier.name}
+										</button>
+									) : (
+										<a
+											class="mk-btn secondary"
+											href={WAITLIST}
+											data-source={`pricing-pro-${tier.id}`}
+											data-topic={`pro-${tier.id}`}
+										>
+											Join the waitlist<span class="sr-only"> for {tier.name}</span>
+										</a>
+									)}
 								</li>
 							))}
 						</ul>
+						{BUY && <p class="mk-fine" data-checkout-error role="alert" hidden />}
+						{BUY && <CheckoutScript />}
 
 						<a class="mk-btn primary cta" href={WAITLIST} data-source="pricing-pro">
 							Join the waitlist: {PRO.founderOffer}

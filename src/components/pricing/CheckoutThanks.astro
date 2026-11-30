@@ -1,0 +1,154 @@
+---
+// /pricing/thanks/: where a completed Paddle checkout lands (/pricing/thanks/#<transaction id>). The
+// script (thanks.ts) takes the id out of the address, asks the licence service for the key and shows
+// it here, or shows the email fallback. thanks.ts finds its elements by their data attributes.
+import { ENQUIRY_EMAIL } from "../../site";
+import Marketing from "../marketing/Marketing.astro";
+import { FALLBACK } from "./thanks";
+---
+
+<Marketing
+	class="fx-thanks"
+	eyebrow="Pricing"
+	eyebrowHref="/pricing/"
+	title="Thank you for buying Flux Importer Pro"
+	lede="Your payment went through, and Paddle has emailed your receipt."
+>
+	<section aria-labelledby="key-heading">
+		<div class="mk-inner">
+			<div class="mk-card mk-featured key-card" data-thanks>
+				<h2 id="key-heading">Your licence key</h2>
+				<p class="status" data-status role="status">Finding your licence key. This takes a few seconds.</p>
+				<noscript><p>This page needs JavaScript to show your key. {FALLBACK}</p></noscript>
+
+				<div class="key-panel" data-key-panel hidden>
+					<p>Plan: <strong class="tier" data-tier></strong></p>
+					<div class="key-row">
+						<code class="key" data-key></code>
+						<button type="button" class="mk-btn secondary copy" data-copy>Copy</button>
+					</div>
+					<button type="button" class="mk-btn primary download" data-download hidden>
+						Download Flux Importer Pro for WordPress
+					</button>
+					<p class="mk-fine" data-download-status role="alert" hidden></p>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="mk-band" aria-labelledby="next-steps">
+		<div class="mk-inner">
+			<h2 id="next-steps">Next steps</h2>
+			<ol class="steps">
+				<li>Keep the key somewhere safe, such as your password manager. You need it to install and update Flux Importer Pro.</li>
+				<li>
+					Install Flux Importer Pro on your site: the{" "}
+					<a class="mk-link" href="/emdash/pro/">Flux Importer Pro docs</a> walk you through it.
+				</li>
+				<li>
+					Questions about your purchase? Write to{" "}
+					<a class="mk-link" href={`mailto:${ENQUIRY_EMAIL}`}>{ENQUIRY_EMAIL}</a> with your Paddle
+					receipt number.
+				</li>
+			</ol>
+		</div>
+	</section>
+</Marketing>
+
+<script>
+	import { CHECKOUT, WORDPRESS_PRO_VERSION } from "../../data/checkout";
+	import { mountThanks, saveBlob } from "./thanks";
+
+	const root = document.querySelector<HTMLElement>("[data-thanks]");
+	if (root) {
+		void mountThanks(root, window.location.hash, {
+			fetch: window.fetch.bind(window),
+			sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+			licenceUrl: CHECKOUT.mode === "off" ? null : CHECKOUT.licenceUrl,
+			wordpressProVersion: WORDPRESS_PRO_VERSION,
+			replaceUrl: (url) => window.history.replaceState(null, "", url),
+			copy: (text) => navigator.clipboard.writeText(text),
+			save: saveBlob,
+		});
+	}
+</script>
+
+<style>
+	.key-card {
+		max-width: 760px;
+	}
+
+	.status {
+		color: var(--fx-text);
+	}
+
+	.key-panel {
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-4);
+	}
+
+	.tier {
+		color: var(--fx-text);
+	}
+
+	.key-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--fx-space-3);
+	}
+
+	.key {
+		flex: 1 1 auto;
+		min-width: 0;
+		padding: var(--fx-space-3) var(--fx-space-4);
+		border: 1px solid var(--fx-line-strong);
+		border-radius: var(--fx-radius-md);
+		background: var(--fx-bg);
+		color: var(--fx-text);
+		font-family: var(--fx-font-mono);
+		font-size: var(--fx-text-md);
+		line-height: 28px;
+		overflow-wrap: anywhere;
+		user-select: all;
+	}
+
+	:global(.fx-mk) .mk-btn.copy,
+	:global(.fx-mk) .mk-btn.download {
+		font-family: var(--fx-font-body);
+		font-size: var(--fx-text-sm);
+		cursor: pointer;
+	}
+
+	:global(.fx-mk) .mk-btn.copy {
+		min-width: 96px;
+		background: transparent;
+	}
+
+	:global(.fx-mk) .mk-btn.download {
+		border: 0;
+	}
+
+	.key-panel[hidden],
+	:global(.fx-mk) .mk-btn.download[hidden] {
+		display: none;
+	}
+
+	@media (max-width: 640px) {
+		.key {
+			padding: var(--fx-space-3);
+			font-size: var(--fx-text-sm);
+		}
+	}
+
+	.steps {
+		margin: 0;
+		padding-inline-start: 1.4em;
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-3);
+		max-width: 70ch;
+		color: var(--fx-text-2);
+	}
+</style>
