@@ -1,0 +1,5 @@
+# Cloudflare static asset headers (https://developers.cloudflare.com/workers/static-assets/headers/).
+# The checkout confirmation page shows a licence key: it sends no referrer and isn't indexed.
+/pricing/thanks/*
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex

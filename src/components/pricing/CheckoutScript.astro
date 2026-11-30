@@ -1,0 +1,12 @@
+---
+// Wires the Buy buttons on /pricing/ to Paddle's overlay checkout (checkout.ts). Pricing.astro renders
+// this only when checkout is on, so with checkout off the page has no checkout script at all. Keep
+// this component free of <style>: its CSS would reach the page even when it isn't rendered.
+---
+
+<script>
+	import { CHECKOUT } from "../../data/checkout";
+	import { loadPaddle, wireCheckout } from "./checkout";
+
+	wireCheckout(document, CHECKOUT, loadPaddle, (url) => window.location.assign(url));
+</script>

@@ -11,8 +11,17 @@ pnpm dev            # http://localhost:4321
 pnpm typecheck      # astro check
 pnpm build          # static site in dist/
 pnpm check-links    # internal links in dist/
+pnpm test           # unit tests (vitest)
 pnpm preview        # the build under wrangler dev
 ```
+
+### Checkout
+
+Paddle checkout on /pricing/ is off unless the build sets `PUBLIC_CHECKOUT` (`sandbox` or `live`)
+and `PUBLIC_PADDLE_CLIENT_TOKEN` (a Paddle client-side token, public by design). For local work, put
+the sandbox token in a git-ignored `.env` and run `PUBLIC_CHECKOUT=sandbox pnpm dev`. Prices, the
+licence service and the WordPress Pro release offered on /pricing/thanks/ are in
+`src/data/checkout.ts`. Production stays off until launch.
 
 ## Deploy
 
