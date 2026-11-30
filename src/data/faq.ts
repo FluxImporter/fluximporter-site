@@ -47,7 +47,10 @@ export const FAQ: Faq[] = [
 	{
 		id: "refunds",
 		question: "Can I get a refund?",
-		answer: ["Yes: within 30 days of buying, with no questions asked."],
+		answer: [
+			"Yes: within 30 days of buying or renewing Flux Importer Pro, you can have a full refund with no questions asked. Ask Paddle or email us.",
+			"A refund ends the licence: Pro stops on your sites the next time they check the licence. To use Pro again, buy a new licence.",
+		],
 		link: { text: "Refund policy", href: "/refund-policy/" },
 	},
 	{
