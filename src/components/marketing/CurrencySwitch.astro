@@ -1,0 +1,75 @@
+---
+// USD / EUR as a button group (aria-pressed). It sets data-currency on the closest `[data-prices]`
+// element, which Money reads. Hidden until its script runs, so without JavaScript every price
+// shows both currencies. The choice is remembered in this browser when storage is available.
+import { CURRENCIES } from "../../data/pricing";
+---
+
+<div class="mk-currency" role="group" aria-label="Currency" hidden>
+	{CURRENCIES.map((c) => (
+		<button type="button" data-cur={c.id} aria-pressed="false">{c.label}</button>
+	))}
+</div>
+
+<script>
+	const KEY = "fx-currency";
+	for (const group of document.querySelectorAll<HTMLElement>(".mk-currency")) {
+		const scope = group.closest<HTMLElement>("[data-prices]");
+		if (!scope) continue;
+		const buttons = [...group.querySelectorAll<HTMLButtonElement>("button[data-cur]")];
+		const choose = (cur: string, remember: boolean) => {
+			scope.dataset.currency = cur;
+			for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.cur === cur));
+			if (remember) {
+				try {
+					localStorage.setItem(KEY, cur);
+				} catch {}
+			}
+		};
+		let saved: string | null = null;
+		try {
+			saved = localStorage.getItem(KEY);
+		} catch {}
+		const first = buttons[0]?.dataset.cur ?? "usd";
+		choose(buttons.some((b) => b.dataset.cur === saved) ? (saved as string) : first, false);
+		for (const b of buttons) b.addEventListener("click", () => choose(b.dataset.cur ?? first, true));
+		group.hidden = false;
+	}
+</script>
+
+<style>
+	.mk-currency {
+		display: inline-flex;
+		align-self: flex-start;
+		padding: 3px;
+		gap: 2px;
+		border: 1px solid var(--fx-line-strong);
+		border-radius: var(--fx-radius-pill);
+		background: var(--fx-bg-1);
+	}
+
+	.mk-currency[hidden] {
+		display: none;
+	}
+
+	button {
+		min-width: 64px;
+		min-height: 40px;
+		padding: 0 16px;
+		border: 0;
+		border-radius: var(--fx-radius-pill);
+		background: transparent;
+		color: var(--fx-text-2);
+		font: 600 var(--fx-text-sm) / 1 var(--fx-font-body);
+		cursor: pointer;
+	}
+
+	button:hover {
+		color: var(--fx-text);
+	}
+
+	button[aria-pressed="true"] {
+		background: var(--fx-accent);
+		color: var(--fx-accent-ink);
+	}
+</style>

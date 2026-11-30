@@ -1,29 +1,61 @@
 ---
-// Site footer (Footer.dc.html): wordmark, licence line, GitHub and npm links.
-// variant "home" centres it at 1200px with more padding; "docs" fills the column.
+// Site footer (Footer.dc.html): wordmark and licence line, then the product, legal and project
+// links. variant "home" centres it at 1200px with more padding; "docs" fills the column.
 import GitHubIcon from "./GitHubIcon.astro";
-import { GITHUB_URL, NPM_URL, PACKAGE } from "../site";
+import { DOCS_URL, GITHUB_URL, NPM_URL, PACKAGE, RELEASES_URL, SPONSORS_URL } from "../site";
 import Logo from "./Logo.astro";
 
 interface Props {
 	variant?: "home" | "docs";
 }
 const { variant = "docs" } = Astro.props;
+
+const GROUPS = [
+	{
+		label: "Product",
+		links: [
+			{ text: "Docs", href: DOCS_URL },
+			{ text: "Integrations", href: "/integrations/" },
+			{ text: "Pricing", href: "/pricing/" },
+			{ text: "Services", href: "/services/" },
+			{ text: "Changelog", href: RELEASES_URL },
+		],
+	},
+	{
+		label: "Legal",
+		links: [
+			{ text: "Licence", href: "/licence/" },
+			{ text: "Terms", href: "/terms/" },
+			{ text: "Refund policy", href: "/refund-policy/" },
+			{ text: "Privacy", href: "/privacy/" },
+			{ text: "Security", href: "/security/" },
+		],
+	},
+];
 ---
 
 <footer class:list={["fx-site-footer", variant]}>
 	<div class="inner">
 		<div class="about">
 			<Logo size={24} />
-			<span class="meta"><span>MIT licensed</span><span aria-hidden="true">·</span><span>Built for EmDash</span></span>
+			<span class="meta"><span>MIT licensed core</span><span aria-hidden="true">·</span><span>Built for EmDash</span></span>
+			<nav class="project" aria-label="Project links">
+				<a href={GITHUB_URL}>
+					<GitHubIcon />
+					GitHub
+				</a>
+				<a href={NPM_URL}><span class="npm">npm</span><span class="pkg">{PACKAGE}</span></a>
+				<a href={SPONSORS_URL}>Sponsors</a>
+			</nav>
 		</div>
-		<nav aria-label="Project links">
-			<a href={GITHUB_URL}>
-				<GitHubIcon />
-				GitHub
-			</a>
-			<a href={NPM_URL}><span class="npm">npm</span><span class="pkg">{PACKAGE}</span></a>
-		</nav>
+		{GROUPS.map((g) => (
+			<nav class="group" aria-label={g.label}>
+				<p class="label" aria-hidden="true">{g.label}</p>
+				<ul>
+					{g.links.map((l) => <li><a href={l.href}>{l.text}</a></li>)}
+				</ul>
+			</nav>
+		))}
 	</div>
 </footer>
 
@@ -41,9 +73,8 @@ const { variant = "docs" } = Astro.props;
 		padding: 24px;
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 20px 40px;
+		align-items: flex-start;
+		gap: 24px 56px;
 	}
 
 	.home .inner {
@@ -57,6 +88,7 @@ const { variant = "docs" } = Astro.props;
 	}
 
 	.about {
+		flex: 1 1 280px;
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
@@ -70,13 +102,14 @@ const { variant = "docs" } = Astro.props;
 		font-size: 14px;
 	}
 
-	nav {
+	.project {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px 8px;
+		margin-top: 6px;
 	}
 
-	nav a {
+	.project a {
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
@@ -90,8 +123,8 @@ const { variant = "docs" } = Astro.props;
 		transition: border-color var(--fx-dur) var(--fx-ease);
 	}
 
-	nav a:hover {
-		border-color: #ffd23f;
+	.project a:hover {
+		border-color: var(--fx-accent);
 	}
 
 	.npm,
@@ -106,5 +139,42 @@ const { variant = "docs" } = Astro.props;
 
 	.pkg {
 		color: var(--fx-text-3);
+	}
+
+	.group {
+		flex: 0 1 160px;
+	}
+
+	.group .label {
+		margin: 0 0 6px;
+		font-family: var(--fx-font-mono);
+		font-size: var(--fx-text-xs);
+		font-weight: 500;
+		line-height: 20px;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--fx-text-3);
+	}
+
+	.group ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.group a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
+		color: var(--fx-text-2);
+		text-decoration: none;
+	}
+
+	.group a:hover {
+		color: var(--fx-text);
+		text-decoration: underline;
+		text-decoration-color: var(--fx-accent-line);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 3px;
 	}
 </style>

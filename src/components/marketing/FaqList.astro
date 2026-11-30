@@ -1,0 +1,84 @@
+---
+// Questions and answers as native disclosures (<details>), which open with the keyboard and
+// need no script. An answer paragraph starting with "TODO(owner)" is marked as a placeholder.
+import type { Faq } from "../../data/faq";
+
+interface Props {
+	items: Faq[];
+}
+const { items } = Astro.props;
+---
+
+<div class="mk-faq">
+	{items.map((item) => (
+		<details id={`faq-${item.id}`}>
+			<summary>{item.question}</summary>
+			<div class="answer">
+				{item.answer.map((p) => <p class:list={{ "mk-todo": p.startsWith("TODO(owner)") }}>{p}</p>)}
+				{item.link && <p><a class="mk-link" href={item.link.href}>{item.link.text}</a></p>}
+			</div>
+		</details>
+	))}
+</div>
+
+<style>
+	.mk-faq {
+		border-top: 1px solid var(--fx-line);
+	}
+
+	details {
+		border-bottom: 1px solid var(--fx-line);
+	}
+
+	summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--fx-space-4);
+		min-height: 56px;
+		padding: var(--fx-space-3) 0;
+		font-family: var(--fx-font-display);
+		font-size: var(--fx-text-md);
+		font-weight: 600;
+		color: var(--fx-text);
+		cursor: pointer;
+		list-style: none;
+	}
+
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	/* A plus that turns into a minus, drawn with borders so it follows the text colour. */
+	summary::after {
+		content: "";
+		flex: none;
+		width: 14px;
+		height: 14px;
+		background:
+			linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+			linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+		transition: transform var(--fx-dur) var(--fx-ease);
+	}
+
+	details[open] summary::after {
+		background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+	}
+
+	summary:hover {
+		color: var(--fx-text);
+		text-decoration: underline;
+		text-decoration-color: var(--fx-accent-line);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
+	}
+
+	.answer {
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-3);
+		padding: 0 0 var(--fx-space-5);
+		max-width: 70ch;
+		color: var(--fx-text-2);
+	}
+</style>

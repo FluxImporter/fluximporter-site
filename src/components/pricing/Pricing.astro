@@ -1,0 +1,304 @@
+---
+// /pricing/: the free Core plan, Flux Pro in three tiers (in development, waitlist only), custom
+// work and sponsorship, where each source works, and the small print. Prices live in
+// src/data/pricing.ts.
+import { FAQ } from "../../data/faq";
+import { CORE, CUSTOM_CONNECTOR_FROM, PLATFORMS, PRO } from "../../data/pricing";
+import { SPONSORS_URL } from "../../site";
+import CurrencySwitch from "../marketing/CurrencySwitch.astro";
+import EnquiryForm from "../marketing/EnquiryForm.astro";
+import FaqList from "../marketing/FaqList.astro";
+import Marketing from "../marketing/Marketing.astro";
+import Money from "../marketing/Money.astro";
+import StatusBadge from "../marketing/StatusBadge.astro";
+
+// Every waitlist button points at the form below; its data-source and data-topic fill the form.
+const WAITLIST = "#waitlist";
+const WAITLIST_TOPICS = [
+	...PRO.tiers.map((t) => ({ value: `pro-${t.id}`, label: t.name })),
+	{ value: "pro-undecided", label: "Not sure yet" },
+];
+---
+
+<Marketing
+	class="fx-pricing"
+	eyebrow="Pricing"
+	title="Free to import. Pro to connect."
+	lede="The importer is free and open source. Flux Pro will add connectors for file servers and databases, and Flux Relay."
+>
+	<div class="plans-wrap" data-prices>
+		<section aria-labelledby="plans">
+			<div class="mk-inner">
+				<div class="plans-head">
+					<h2 id="plans">Plans</h2>
+					<CurrencySwitch />
+				</div>
+
+				<div class="plans">
+					<article class="mk-card core" aria-labelledby="plan-core">
+						<div class="card-top">
+							<h3 id="plan-core">{CORE.name}</h3>
+							<StatusBadge status="available" />
+						</div>
+						<p class="price"><span class="amount">{CORE.price}</span> <span class="per">{CORE.licence} licence</span></p>
+						<p>{CORE.summary}</p>
+						<ul class="mk-list">
+							{CORE.items.map((item) => <li>{item.text}</li>)}
+						</ul>
+						<a class="mk-btn secondary" href="/emdash/">Install the free plugin</a>
+					</article>
+
+					<section class="mk-card mk-featured pro" aria-labelledby="plan-pro">
+						<div class="card-top">
+							<h3 id="plan-pro">{PRO.name}</h3>
+							<StatusBadge status={PRO.status as "in-development"} />
+						</div>
+						<p>Everything in Core, plus:</p>
+						<ul class="mk-list">
+							{PRO.includes.map((item) => (
+								<li>
+									{item.text}
+									{item.status === "planned" && <> <StatusBadge status="planned" /></>}
+								</li>
+							))}
+						</ul>
+
+						<ul class="tiers" aria-label="Flux Pro tiers">
+							{PRO.tiers.map((tier) => (
+								<li class="tier">
+									<h4 id={`tier-${tier.id}`}>{tier.name}</h4>
+									<p class="sites">{tier.sites}</p>
+									<p class="price">
+										<span class="amount"><Money price={tier.firstYear} /></span>
+										<span class="per">first year</span>
+									</p>
+									<p class="renews">Renews at <Money price={tier.renewal} /> per year</p>
+									<a
+										class="mk-btn secondary"
+										href={WAITLIST}
+										data-source={`pricing-pro-${tier.id}`}
+										data-topic={`pro-${tier.id}`}
+									>
+										Join the waitlist<span class="sr-only"> for {tier.name}</span>
+									</a>
+								</li>
+							))}
+						</ul>
+
+						<a class="mk-btn primary cta" href={WAITLIST} data-source="pricing-pro">
+							Join the waitlist: {PRO.founderOffer}
+						</a>
+						<p class="mk-fine">
+							Prices exclude VAT. <span class="mk-todo">TODO(owner): confirm checkout provider wording.</span>
+						</p>
+					</section>
+				</div>
+
+				<div class="more">
+					<article class="mk-card" aria-labelledby="plan-custom">
+						<h3 id="plan-custom">Custom integration</h3>
+						<p>
+							Need a source that isn't listed? A custom connector, built and tested for your
+							system, starts at <Money price={CUSTOM_CONNECTOR_FROM} />.
+						</p>
+						<a class="mk-btn secondary" href="/services/?source=pricing-custom&topic=custom-connector#enquire">Ask about a connector</a>
+					</article>
+					<article class="mk-card" aria-labelledby="plan-sponsor">
+						<h3 id="plan-sponsor">Sponsor the project</h3>
+						<p>Keep the free importer maintained. Sponsorship goes through GitHub Sponsors.</p>
+						<a class="mk-btn secondary" href={SPONSORS_URL}>Sponsor on GitHub</a>
+					</article>
+				</div>
+			</div>
+		</section>
+	</div>
+
+	<section class="mk-band" aria-labelledby="platforms">
+		<div class="mk-inner">
+			<div class="mk-heading">
+				<h2 id="platforms">Which sources work where</h2>
+				<p>
+					How a site reaches each Pro source, by where EmDash runs. <strong>Direct</strong> means
+					the plugin connects itself. <strong>Via Flux Relay</strong> means it reaches the source
+					through Flux Relay, over HTTPS.
+				</p>
+			</div>
+			<div class="mk-table-wrap">
+				<table>
+					<caption>Reaching each source, by platform</caption>
+					<thead>
+						<tr>
+							<th scope="col">Source</th>
+							<th scope="col">Node (native plugin)</th>
+							<th scope="col">Cloudflare Workers</th>
+							<th scope="col">Sandboxed plugin</th>
+						</tr>
+					</thead>
+					<tbody>
+						{PLATFORMS.map((row) => (
+							<tr>
+								<th scope="row">{row.source}</th>
+								<td>{row.node}{row.nodeTodo && <> <span class="mk-todo">({row.nodeTodo})</span></>}</td>
+								<td>{row.workers}</td>
+								<td>{row.sandboxed}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+			<p class="mk-fine">
+				EmDash's sandboxed plugins can only make HTTPS requests, so they reach file servers and
+				databases only through Flux Relay.
+			</p>
+		</div>
+	</section>
+
+	<section aria-labelledby="small-print">
+		<div class="mk-inner">
+			<h2 id="small-print">The small print</h2>
+			<ul class="mk-list">
+				<li>If your licence lapses, the installed version keeps working; updates, Relay images and support stop.</li>
+				<li>30-day no-questions refund.</li>
+			</ul>
+		</div>
+	</section>
+
+	<section aria-labelledby="faq">
+		<div class="mk-inner">
+			<h2 id="faq">Questions</h2>
+			<FaqList items={FAQ} />
+		</div>
+	</section>
+
+	<EnquiryForm
+		id="waitlist"
+		variant="waitlist"
+		heading="Join the Flux Pro waitlist"
+		intro="Hear when Flux Pro launches. Waitlist members get 40% off the first year, until 60 days after launch."
+		topicLabel="Which plan interests you?"
+		topics={WAITLIST_TOPICS}
+		source="pricing-pro"
+		submit="Join the waitlist"
+	/>
+</Marketing>
+
+<style>
+	.plans-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--fx-space-4);
+	}
+
+	.plans {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+		gap: var(--fx-space-5);
+		align-items: start;
+	}
+
+	.card-top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--fx-space-2) var(--fx-space-4);
+	}
+
+	.price {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px 10px;
+	}
+
+	.amount {
+		font-family: var(--fx-font-display);
+		font-size: var(--fx-text-xl);
+		line-height: 36px;
+		font-weight: 600;
+		color: var(--fx-text);
+	}
+
+	.per {
+		font-size: 14px;
+		color: var(--fx-text-3);
+	}
+
+	.tiers {
+		margin: var(--fx-space-2) 0 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--fx-space-4);
+	}
+
+	.tier {
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-2);
+		padding: var(--fx-space-5);
+		border: 1px solid var(--fx-line);
+		border-radius: var(--fx-radius-md);
+		background: var(--fx-bg);
+	}
+
+	.tier h4 {
+		margin: 0;
+		font-family: var(--fx-font-display);
+		font-size: var(--fx-text-md);
+		font-weight: 600;
+		color: var(--fx-text);
+	}
+
+	.sites {
+		font-size: 14px;
+		line-height: 22px;
+		/* Three lines, so every tier's price starts on the same line. */
+		min-height: 66px;
+	}
+
+	.renews {
+		font-size: 14px;
+		line-height: 22px;
+		color: var(--fx-text-3);
+	}
+
+	.tier .mk-btn {
+		margin-top: auto;
+		align-self: stretch;
+		min-height: 44px;
+		padding: 0 12px;
+		font-size: var(--fx-text-sm);
+	}
+
+	.cta {
+		align-self: stretch;
+		text-align: center;
+	}
+
+	.more {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--fx-space-5);
+	}
+
+	@media (max-width: 960px) {
+		.plans,
+		.more {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (max-width: 720px) {
+		.tiers {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.sites {
+			min-height: 0;
+		}
+	}
+</style>

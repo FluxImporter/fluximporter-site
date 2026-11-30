@@ -1,0 +1,304 @@
+---
+// The frame of the marketing pages (pricing, integrations, services): a full-width splash body
+// with a page header, then the page's sections, then the home footer. The styles below are
+// shared by those pages, so they are global but scoped to `.fx-mk`; they use only the design
+// tokens in src/styles/flux.css, in both themes.
+import SiteFooter from "../SiteFooter.astro";
+
+interface Props {
+	eyebrow: string;
+	title: string;
+	lede: string;
+	/** A class for the page's own styles. */
+	class?: string;
+}
+const { eyebrow, title, lede, class: className } = Astro.props;
+---
+
+<div class:list={["fx-mk fx-splash not-content", className]}>
+	<header class="mk-hero">
+		<div class="mk-inner">
+			<span class="mk-eyebrow">{eyebrow}</span>
+			<h1 id="_top">{title}</h1>
+			<p class="mk-lede">{lede}</p>
+			<slot name="hero" />
+		</div>
+	</header>
+	<slot />
+	<SiteFooter variant="home" />
+</div>
+
+<style is:global>
+	.fx-mk {
+		font-size: var(--fx-text-md);
+		line-height: 28px;
+		color: var(--fx-text);
+	}
+
+	.fx-mk h1,
+	.fx-mk h2,
+	.fx-mk h3 {
+		margin: 0;
+		font-family: var(--fx-font-display);
+		font-weight: 600;
+		color: var(--fx-text);
+	}
+
+	.fx-mk h1 {
+		font-size: clamp(36px, 4.4vw, 56px);
+		line-height: 1.08;
+		letter-spacing: -0.03em;
+	}
+
+	.fx-mk h2 {
+		font-size: clamp(26px, 2.6vw, 34px);
+		line-height: 1.2;
+		letter-spacing: -0.02em;
+	}
+
+	.fx-mk h3 {
+		font-size: var(--fx-text-lg);
+		line-height: 28px;
+	}
+
+	.fx-mk p,
+	.fx-mk ul {
+		margin: 0;
+	}
+
+	/* ---- Page header and sections ---- */
+
+	.fx-mk .mk-hero {
+		background: var(--fx-bg);
+		border-bottom: 1px solid var(--fx-line);
+	}
+
+	.fx-mk .mk-inner {
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: var(--fx-space-8) var(--fx-space-5);
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-5);
+	}
+
+	.fx-mk .mk-hero .mk-inner {
+		gap: var(--fx-space-4);
+		padding-block: var(--fx-space-8) var(--fx-space-7);
+	}
+
+	.fx-mk .mk-band {
+		background: var(--fx-bg-1);
+		border-block: 1px solid var(--fx-line);
+	}
+
+	.fx-mk .mk-eyebrow {
+		font-family: var(--fx-font-mono);
+		font-size: var(--fx-text-xs);
+		line-height: 20px;
+		color: var(--fx-text-3);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.fx-mk .mk-lede {
+		font-size: var(--fx-text-lg);
+		line-height: 32px;
+		color: var(--fx-text-2);
+		max-width: 60ch;
+	}
+
+	.fx-mk .mk-heading {
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-2);
+	}
+
+	.fx-mk .mk-heading p {
+		color: var(--fx-text-2);
+		max-width: 70ch;
+	}
+
+	.fx-mk .mk-fine {
+		font-size: 14px;
+		line-height: 22px;
+		color: var(--fx-text-3);
+	}
+
+	/* ---- Cards ---- */
+
+	.fx-mk .mk-card {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-4);
+		padding: var(--fx-space-6);
+		border-radius: var(--fx-radius-lg);
+		background: var(--fx-bg-1);
+		border: 1px solid var(--fx-line);
+		color: var(--fx-text-2);
+	}
+
+	.fx-mk .mk-band .mk-card {
+		background: var(--fx-bg);
+	}
+
+	.fx-mk .mk-card.mk-featured {
+		border: 2px solid var(--fx-accent);
+	}
+
+	.fx-mk .mk-list {
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-2);
+	}
+
+	.fx-mk .mk-list li {
+		position: relative;
+		padding-inline-start: 26px;
+	}
+
+	.fx-mk .mk-list li::before {
+		content: "";
+		position: absolute;
+		inset-inline-start: 2px;
+		top: 9px;
+		width: 12px;
+		height: 7px;
+		border-inline-start: 2px solid var(--fx-accent-line);
+		border-bottom: 2px solid var(--fx-accent-line);
+		transform: rotate(-45deg);
+	}
+
+	/* ---- Buttons and links ---- */
+
+	.fx-mk .mk-btn {
+		align-self: flex-start;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		min-height: 48px;
+		padding: 0 22px;
+		box-sizing: border-box;
+		border-radius: 8px;
+		font-weight: 600;
+		text-decoration: none;
+		transition:
+			transform var(--fx-dur) var(--fx-ease),
+			border-color var(--fx-dur) var(--fx-ease);
+	}
+
+	.fx-mk .mk-btn:hover {
+		transform: translateY(-2px);
+	}
+
+	.fx-mk .mk-btn.primary {
+		background: var(--fx-accent);
+		color: var(--fx-accent-ink);
+	}
+
+	.fx-mk .mk-btn.secondary {
+		border: 1px solid var(--fx-line-strong);
+		color: var(--fx-text);
+	}
+
+	.fx-mk .mk-btn.secondary:hover {
+		border-color: var(--fx-accent-line);
+	}
+
+	.fx-mk .mk-link {
+		color: var(--fx-text);
+		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-color: var(--fx-accent-line);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 3px;
+	}
+
+	.fx-mk .mk-link:hover {
+		background: var(--fx-accent);
+		color: var(--fx-accent-ink);
+	}
+
+	/* ---- Tables ---- */
+
+	.fx-mk .mk-table-wrap {
+		/* A flex item: without min-width 0 a wide table widens the page instead of scrolling here. */
+		min-width: 0;
+		max-width: 100%;
+		overflow-x: auto;
+		/* Contains the table's visually hidden labels, which are absolutely positioned. */
+		position: relative;
+		border: 1px solid var(--fx-line);
+		border-radius: var(--fx-radius-md);
+	}
+
+	.fx-mk table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--fx-text-sm);
+		line-height: 22px;
+	}
+
+	.fx-mk caption {
+		text-align: start;
+		padding: var(--fx-space-3) var(--fx-space-4);
+		color: var(--fx-text-3);
+		font-size: 14px;
+	}
+
+	.fx-mk th,
+	.fx-mk td {
+		padding: var(--fx-space-3) var(--fx-space-4);
+		text-align: start;
+		vertical-align: top;
+		border-top: 1px solid var(--fx-line);
+	}
+
+	.fx-mk thead th {
+		background: var(--fx-bg-2);
+		color: var(--fx-text);
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	.fx-mk tbody th {
+		color: var(--fx-text);
+		font-weight: 600;
+	}
+
+	.fx-mk td {
+		color: var(--fx-text-2);
+	}
+
+	.fx-mk .mk-todo {
+		font-family: var(--fx-font-mono);
+		font-size: var(--fx-text-xs);
+		color: var(--fx-warning);
+	}
+
+	.fx-mk .sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	@media (max-width: 640px) {
+		.fx-mk .mk-inner {
+			padding: var(--fx-space-7) 20px;
+		}
+
+		.fx-mk .mk-card {
+			padding: var(--fx-space-5);
+		}
+	}
+</style>

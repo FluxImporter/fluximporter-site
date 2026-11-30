@@ -16,3 +16,21 @@ export const EMDASH_VERSION = `v${release.version}`;
 
 export const DOCS_URL = "/emdash/";
 export const REFERENCE_URL = "/emdash/reference/api/jobs/create/";
+
+export const RELEASES_URL = "https://github.com/FluxImporter/emdash/releases";
+export const SPONSORS_URL = "https://github.com/sponsors/FluxImporter";
+
+/**
+ * Where the waitlist and enquiry forms send, as a mailto: message. Empty until it's set: the
+ * forms then say so instead of sending.
+ * TODO(owner): the address that receives waitlist sign-ups and enquiries.
+ */
+export const ENQUIRY_EMAIL = "";
+
+/** The site's main navigation, in the header and both mobile menus. */
+export const NAV = [
+	{ label: "Docs", href: DOCS_URL, match: "/emdash/" },
+	{ label: "Integrations", href: "/integrations/", match: "/integrations/" },
+	{ label: "Pricing", href: "/pricing/", match: "/pricing/" },
+	{ label: "Services", href: "/services/", match: "/services/" },
+] as const;

@@ -1,0 +1,192 @@
+---
+// /integrations/: every source, available or not, from src/data/integrations.ts, with filters by
+// status and plan. Without JavaScript the filters stay hidden and the whole table shows.
+import { CUSTOM_CONNECTOR_FROM } from "../../data/pricing";
+import { INTEGRATIONS, type IntegrationStatus, PLANS, STATUSES } from "../../data/integrations";
+import Marketing from "../marketing/Marketing.astro";
+import Money from "../marketing/Money.astro";
+import StatusBadge from "../marketing/StatusBadge.astro";
+
+const BADGE = {
+	Available: "available",
+	"In development": "in-development",
+	Planned: "planned",
+	Vote: "vote",
+} as const satisfies Record<IntegrationStatus, string>;
+
+// TODO(owner): the voting mechanism. For now a request goes to the enquiry form on /services/,
+// with its source; GitHub Discussions is enabled on FluxImporter/emdash if votes should be public.
+const requestHref = (slug: string) =>
+	`/services/?source=integrations-${slug}&topic=connector-request#enquire`;
+const UNDECIDED = "To be decided";
+---
+
+<Marketing
+	class="fx-integrations"
+	eyebrow="Integrations"
+	title="Where your content comes from"
+	lede="The file formats and feeds Flux Importer reads today, what's being built, and what's next. Request a source, or vote for one already listed."
+>
+	<section aria-labelledby="sources">
+		<div class="mk-inner">
+			<h2 id="sources">Sources</h2>
+
+			<div class="filters" role="group" aria-label="Filter the sources" hidden>
+				<div class="filter">
+					<label for="filter-status">Status</label>
+					<select id="filter-status" data-filter="status">
+						<option value="">All statuses</option>
+						{STATUSES.map((s) => <option value={s}>{s}</option>)}
+					</select>
+				</div>
+				<div class="filter">
+					<label for="filter-plan">Plan</label>
+					<select id="filter-plan" data-filter="plan">
+						<option value="">All plans</option>
+						{PLANS.map((p) => <option value={p}>{p}</option>)}
+					</select>
+				</div>
+				<p class="count" role="status" aria-live="polite"></p>
+			</div>
+
+			<div class="mk-table-wrap">
+				<table>
+					<caption>Sources, with their status, plan and where they run</caption>
+					<thead>
+						<tr>
+							<th scope="col">Source</th>
+							<th scope="col">Category</th>
+							<th scope="col">Status</th>
+							<th scope="col">Plan</th>
+							<th scope="col">Runs on</th>
+							<th scope="col">Notes</th>
+							<th scope="col"><span class="sr-only">Request</span></th>
+						</tr>
+					</thead>
+					<tbody>
+						{INTEGRATIONS.map((i) => (
+							<tr id={i.slug} data-status={i.status} data-plan={i.plan ?? ""}>
+								<th scope="row">{i.name}</th>
+								<td>{i.category}</td>
+								<td><StatusBadge status={BADGE[i.status]} /></td>
+								<td>{i.plan ?? UNDECIDED}</td>
+								<td>{i.runtime ?? UNDECIDED}</td>
+								<td>{i.note ?? ""}</td>
+								<td>
+									{(i.status === "Planned" || i.status === "Vote") && (
+										<a class="mk-link request" href={requestHref(i.slug)}>
+											Request / vote<span class="sr-only"> for {i.name}</span>
+										</a>
+									)}
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+			<p class="empty" hidden>No sources match these filters.</p>
+			<p class="mk-fine">
+				Statuses: <strong>Available</strong> is in the released plugin. <strong>In development</strong> is
+				being built. <strong>Planned</strong> is on the roadmap, with no date yet. <strong>Vote</strong> isn't
+				planned yet: requests decide.
+			</p>
+		</div>
+	</section>
+
+	<section class="mk-band" aria-labelledby="custom">
+		<div class="mk-inner callout">
+			<div class="mk-heading">
+				<h2 id="custom">Need something not listed?</h2>
+				<p>A custom connector for your ERP, API or database starts at <Money price={CUSTOM_CONNECTOR_FROM} />.</p>
+			</div>
+			<a class="mk-btn primary" href="/services/#custom-connector">See custom connectors</a>
+		</div>
+	</section>
+</Marketing>
+
+<script>
+	const filters = document.querySelector<HTMLElement>(".fx-integrations .filters");
+	const rows = [...document.querySelectorAll<HTMLTableRowElement>(".fx-integrations tbody tr")];
+	const count = filters?.querySelector<HTMLElement>(".count");
+	const empty = document.querySelector<HTMLElement>(".fx-integrations .empty");
+	const selects = [...(filters?.querySelectorAll<HTMLSelectElement>("select[data-filter]") ?? [])];
+	if (filters && count && empty) {
+		const apply = () => {
+			let shown = 0;
+			for (const row of rows) {
+				const match = selects.every((s) => !s.value || row.dataset[s.dataset.filter ?? ""] === s.value);
+				row.hidden = !match;
+				if (match) shown++;
+			}
+			empty.hidden = shown > 0;
+			count.textContent = `Showing ${shown} of ${rows.length} sources`;
+		};
+		for (const s of selects) s.addEventListener("change", apply);
+		filters.hidden = false;
+		apply();
+	}
+</script>
+
+<style>
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--fx-space-4) var(--fx-space-5);
+	}
+
+	.filters[hidden] {
+		display: none;
+	}
+
+	.filter {
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-2);
+	}
+
+	.filter label {
+		font-weight: 600;
+		color: var(--fx-text);
+	}
+
+	select {
+		min-width: 200px;
+		min-height: 44px;
+		padding: 8px 12px;
+		border: 1px solid var(--fx-line-strong);
+		border-radius: 8px;
+		background: var(--fx-bg);
+		color: var(--fx-text);
+		font: inherit;
+	}
+
+	.count {
+		margin-block: 0 10px;
+		color: var(--fx-text-2);
+		font-size: var(--fx-text-sm);
+	}
+
+	td:nth-child(6) {
+		min-width: 14ch;
+	}
+
+	.request {
+		white-space: nowrap;
+	}
+
+	.empty {
+		color: var(--fx-text-2);
+	}
+
+	.empty[hidden] {
+		display: none;
+	}
+
+	:global(.fx-mk) .mk-inner.callout {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+	}
+</style>

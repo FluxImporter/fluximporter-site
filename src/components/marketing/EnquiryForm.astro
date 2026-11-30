@@ -1,0 +1,318 @@
+---
+// The waitlist and enquiry form. It has no backend: it prepares an email to ENQUIRY_EMAIL
+// (src/site.ts) and opens the reader's email app. A hidden `source` field records where the
+// reader came from (pricing-pro-site, integrations-<slug>, services-<package>): from the
+// `source` query parameter, or from the link they clicked on this page (`data-source`), else the
+// form's default. `topic` preselects the topic the same way (`data-topic`).
+//
+// With JavaScript: inline validation, then the email app opens and a status message says so.
+// Without it: the browser's own validation, then a plain mailto: submission.
+import { ENQUIRY_EMAIL } from "../../site";
+
+interface Props {
+	id: string;
+	heading: string;
+	intro: string;
+	/** "waitlist" asks only for an email and a plan; "enquiry" adds a name and a message. */
+	variant: "waitlist" | "enquiry";
+	topicLabel: string;
+	topics: readonly { value: string; label: string }[];
+	source: string;
+	submit: string;
+}
+const { id, heading, intro, variant, topicLabel, topics, source, submit } = Astro.props;
+const enquiry = variant === "enquiry";
+const f = (name: string) => `${id}-${name}`;
+---
+
+<section id={id} class="mk-band" aria-labelledby={f("title")}>
+	<div class="mk-inner">
+		<div class="mk-heading">
+			<h2 id={f("title")}>{heading}</h2>
+			<p>{intro}</p>
+		</div>
+
+		<form
+			class="mk-form"
+			data-enquiry-form
+			data-email={ENQUIRY_EMAIL}
+			data-subject={heading}
+			action={ENQUIRY_EMAIL ? `mailto:${ENQUIRY_EMAIL}` : undefined}
+			method="post"
+			enctype="text/plain"
+			novalidate
+		>
+			<div class="summary" role="alert" tabindex="-1" hidden></div>
+			<input type="hidden" name="source" value={source} data-default={source} />
+
+			{enquiry && (
+				<div class="field">
+					<label for={f("name")}>Name <span class="optional">(optional)</span></label>
+					<input id={f("name")} name="name" type="text" autocomplete="name" />
+				</div>
+			)}
+
+			<div class="field">
+				<label for={f("email")}>Email</label>
+				<input
+					id={f("email")}
+					name="email"
+					type="email"
+					autocomplete="email"
+					required
+					aria-describedby={f("email-error")}
+					data-error="Enter your email address, like name@example.com."
+				/>
+				<p id={f("email-error")} class="error" hidden></p>
+			</div>
+
+			<div class="field">
+				<label for={f("topic")}>{topicLabel}</label>
+				<select
+					id={f("topic")}
+					name="topic"
+					required
+					aria-describedby={f("topic-error")}
+					data-error="Choose one."
+				>
+					<option value="">Choose one</option>
+					{topics.map((t) => <option value={t.value}>{t.label}</option>)}
+				</select>
+				<p id={f("topic-error")} class="error" hidden></p>
+			</div>
+
+			{enquiry && (
+				<div class="field">
+					<label for={f("message")}>What do you need?</label>
+					<textarea
+						id={f("message")}
+						name="message"
+						rows="5"
+						required
+						aria-describedby={f("message-error")}
+						data-error="Tell us a little about what you need."
+					></textarea>
+					<p id={f("message-error")} class="error" hidden></p>
+				</div>
+			)}
+
+			<div class="field consent">
+				<input
+					id={f("consent")}
+					name="consent"
+					type="checkbox"
+					value="yes"
+					required
+					aria-describedby={f("consent-error")}
+					data-error="Tick the box to agree before sending."
+				/>
+				<label for={f("consent")}>
+					<span class="mk-todo">TODO(owner): consent wording.</span> See the{" "}
+					<a class="mk-link" href="/privacy/">privacy policy</a>.
+				</label>
+				<p id={f("consent-error")} class="error" hidden></p>
+			</div>
+
+			<div class="actions">
+				<button type="submit" class="mk-btn primary">{submit}</button>
+				<p class="mk-fine">Sending opens your email app with the message filled in.</p>
+			</div>
+			<p class="status" role="status"></p>
+		</form>
+	</div>
+</section>
+
+<script>
+	for (const form of document.querySelectorAll<HTMLFormElement>("[data-enquiry-form]")) {
+		const section = form.closest("section");
+		const sourceInput = form.querySelector<HTMLInputElement>('input[name="source"]');
+		const topic = form.querySelector<HTMLSelectElement>('select[name="topic"]');
+		const summary = form.querySelector<HTMLElement>(".summary");
+		const status = form.querySelector<HTMLElement>(".status");
+		if (!sourceInput || !topic || !summary || !status) continue;
+
+		const setTopic = (value: string | null | undefined) => {
+			if (value && [...topic.options].some((o) => o.value === value)) topic.value = value;
+		};
+
+		// Where the reader came from: a ?source= / ?topic= link from another page.
+		const params = new URLSearchParams(location.search);
+		const fromUrl = params.get("source");
+		if (fromUrl && /^[a-z0-9-]{1,80}$/.test(fromUrl)) sourceInput.value = fromUrl;
+		setTopic(params.get("topic"));
+
+		// ...or a link on this page that points at the form.
+		if (section?.id) {
+			for (const link of document.querySelectorAll<HTMLAnchorElement>(`a[href="#${section.id}"][data-source]`)) {
+				link.addEventListener("click", () => {
+					sourceInput.value = link.dataset.source ?? sourceInput.dataset.default ?? "";
+					setTopic(link.dataset.topic);
+				});
+			}
+		}
+
+		const fields = [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("[required]")];
+		const errorOf = (el: Element) => form.querySelector<HTMLElement>(`#${el.id}-error`);
+		const check = (el: (typeof fields)[number]) => {
+			const ok = el.checkValidity();
+			const error = errorOf(el);
+			el.setAttribute("aria-invalid", String(!ok));
+			if (error) {
+				error.textContent = ok ? "" : (el.dataset.error ?? "Check this field.");
+				error.hidden = ok;
+			}
+			return ok;
+		};
+		// A field shown as wrong is checked again as it's corrected: while typing, or on a change for
+		// a select or checkbox. Not on blur: clearing an error then would move the page under a
+		// click on the next field.
+		for (const el of fields) {
+			const recheck = () => el.getAttribute("aria-invalid") === "true" && check(el);
+			el.addEventListener(el instanceof HTMLSelectElement || el.type === "checkbox" ? "change" : "input", recheck);
+		}
+
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			status.textContent = "";
+			const invalid = fields.filter((el) => !check(el));
+			if (invalid.length > 0) {
+				summary.textContent =
+					invalid.length === 1 ? "Fix 1 field to send this." : `Fix ${invalid.length} fields to send this.`;
+				summary.hidden = false;
+				invalid[0]?.focus();
+				return;
+			}
+			summary.hidden = true;
+			const to = form.dataset.email ?? "";
+			if (!to) {
+				summary.textContent = "This form can't send yet: no address is set up for it.";
+				summary.hidden = false;
+				summary.focus();
+				return;
+			}
+			const data = new FormData(form);
+			const topicLabel = topic.selectedOptions[0]?.textContent ?? "";
+			const lines = [
+				data.get("name") ? `Name: ${data.get("name")}` : "",
+				`Email: ${data.get("email")}`,
+				`Topic: ${topicLabel}`,
+				data.get("message") ? `\n${data.get("message")}\n` : "",
+				`Source: ${data.get("source")}`,
+				"Consent: yes",
+			].filter(Boolean);
+			const subject = `${form.dataset.subject}: ${topicLabel}`;
+			location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
+			status.textContent = "Your email app should open with the message filled in. Send it from there to finish.";
+		});
+	}
+</script>
+
+<style>
+	.mk-form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-5);
+		max-width: 640px;
+	}
+
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: var(--fx-space-2);
+	}
+
+	label {
+		font-weight: 600;
+		color: var(--fx-text);
+	}
+
+	.optional {
+		font-weight: 400;
+		color: var(--fx-text-3);
+	}
+
+	input:not([type="checkbox"]),
+	select,
+	textarea {
+		box-sizing: border-box;
+		width: 100%;
+		min-height: 48px;
+		padding: 10px 14px;
+		border: 1px solid var(--fx-line-strong);
+		border-radius: 8px;
+		background: var(--fx-bg);
+		color: var(--fx-text);
+		font: inherit;
+	}
+
+	textarea {
+		resize: vertical;
+	}
+
+	[aria-invalid="true"] {
+		border-color: var(--fx-danger);
+		box-shadow: 0 0 0 1px var(--fx-danger);
+	}
+
+	.consent {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: start;
+		gap: var(--fx-space-2) var(--fx-space-3);
+	}
+
+	.consent input {
+		width: 22px;
+		height: 22px;
+		margin: 3px 0 0;
+		accent-color: var(--fx-accent);
+	}
+
+	.consent label {
+		font-weight: 400;
+		color: var(--fx-text-2);
+	}
+
+	.consent .error {
+		grid-column: 2;
+	}
+
+	.error {
+		margin: 0;
+		color: var(--fx-danger);
+		font-size: var(--fx-text-sm);
+		font-weight: 600;
+	}
+
+	.summary {
+		padding: var(--fx-space-3) var(--fx-space-4);
+		border: 1px solid var(--fx-danger);
+		border-radius: 8px;
+		color: var(--fx-danger);
+		font-weight: 600;
+	}
+
+	.summary[hidden],
+	.error[hidden] {
+		display: none;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--fx-space-3) var(--fx-space-4);
+	}
+
+	button.mk-btn {
+		border: 0;
+		font: 600 var(--fx-text-md) / 1 var(--fx-font-body);
+		cursor: pointer;
+	}
+
+	.status {
+		margin: 0;
+		color: var(--fx-text);
+		font-weight: 600;
+	}
+</style>

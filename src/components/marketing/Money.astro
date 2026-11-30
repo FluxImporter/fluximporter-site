@@ -1,0 +1,26 @@
+---
+// An amount in every currency. Without a currency chosen (no JavaScript), both show, as
+// "$149 / €149"; a CurrencySwitch sets data-currency on an ancestor to show one.
+import { CURRENCIES, type Price } from "../../data/pricing";
+
+interface Props {
+	price: Price;
+}
+const { price } = Astro.props;
+const format = (n: number) => n.toLocaleString("en-US");
+---
+
+<span class="mk-money">{CURRENCIES.map((c, i) => (
+	<>
+		{i > 0 && <span class="mk-money-sep" aria-hidden="true"> / </span>}
+		<span class="mk-money-amount" data-cur={c.id}>{c.symbol}{format(price[c.id])}</span>
+	</>
+))}</span>
+
+<style is:global>
+	[data-currency="usd"] .mk-money-amount[data-cur="eur"],
+	[data-currency="eur"] .mk-money-amount[data-cur="usd"],
+	[data-currency] .mk-money-sep {
+		display: none;
+	}
+</style>
