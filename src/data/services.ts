@@ -73,14 +73,14 @@ export const SERVICES: Service[] = [
 		page: {
 			title: "Flux Relay deployment for EmDash",
 			description:
-				"Flux Relay deployed next to your SQL Server or SFTP server, with TLS and a token, the first scheduled sync into EmDash and a runbook. Includes 1 year of Flux Pro Site.",
+				"Flux Relay deployed next to your SQL Server or SFTP server, with TLS and a token, the first scheduled sync into EmDash and a runbook. Includes 1 year of Flux Importer Pro Site.",
 			intro: [
 				"Flux Relay runs next to a database or file server and serves its data over HTTPS, so your EmDash site can import from it. We deploy it next to your SQL Server or SFTP server, secured with TLS and a token, set up the first scheduled sync, and write a runbook for your team.",
-				"The package includes 1 year of Flux Pro Site. Flux Pro and Flux Relay are in development: join the waitlist on the pricing page to hear when they launch.",
+				"The package includes 1 year of Flux Importer Pro Site. Flux Importer Pro and Flux Relay are in development: join the waitlist on the pricing page to hear when they launch.",
 			],
 			related: [
 				{ text: "Where each connector runs", href: "/pricing/#platforms" },
-				{ text: "Flux Pro plans", href: "/pricing/" },
+				{ text: "Flux Importer Pro plans", href: "/pricing/" },
 				{ text: "Integrations", href: "/integrations/" },
 			],
 		},

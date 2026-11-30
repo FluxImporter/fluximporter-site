@@ -1,5 +1,5 @@
 ---
-// /pricing/: the free Core plan, Flux Pro in three tiers (in development, waitlist only), custom
+// /pricing/: the free Core plan, Flux Importer Pro in three tiers (in development, waitlist only), custom
 // work and sponsorship, where each source works, and the small print. Prices live in
 // src/data/pricing.ts.
 import { FAQ } from "../../data/faq";
@@ -24,7 +24,7 @@ const WAITLIST_TOPICS = [
 	class="fx-pricing"
 	eyebrow="Pricing"
 	title="Free to import. Pro to connect."
-	lede="The importer is free and open source. Flux Pro will add connectors for file servers and databases, and Flux Relay."
+	lede="The importer is free and open source. Flux Importer Pro will add connectors for file servers and databases, and Flux Relay."
 >
 	<div class="plans-wrap" data-prices>
 		<section aria-labelledby="plans">
@@ -63,7 +63,7 @@ const WAITLIST_TOPICS = [
 							))}
 						</ul>
 
-						<ul class="tiers" aria-label="Flux Pro tiers">
+						<ul class="tiers" aria-label="Flux Importer Pro tiers">
 							{PRO.tiers.map((tier) => (
 								<li class="tier">
 									<h4 id={`tier-${tier.id}`}>{tier.name}</h4>
@@ -173,8 +173,8 @@ const WAITLIST_TOPICS = [
 	<EnquiryForm
 		id="waitlist"
 		variant="waitlist"
-		heading="Join the Flux Pro waitlist"
-		intro="Hear when Flux Pro launches. Waitlist members get 40% off the first year, until 60 days after launch."
+		heading="Join the Flux Importer Pro waitlist"
+		intro="Hear when Flux Importer Pro launches. Waitlist members get 40% off the first year, until 60 days after launch."
 		topicLabel="Which plan interests you?"
 		topics={WAITLIST_TOPICS}
 		source="pricing-pro"
