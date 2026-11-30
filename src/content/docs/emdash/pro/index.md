@@ -1,0 +1,39 @@
+---
+title: Flux Importer Pro
+description: What Flux Importer Pro adds to the free EmDash importer - FTP, FTPS, SFTP and SQL Server connectors, and Flux Relay for Workers and sandboxed sites - under one licence for EmDash and WordPress.
+lede: Flux Importer Pro adds file server and database connectors to the importer, and Flux Relay for sites that can only make HTTPS requests. The free importer stays free.
+sidebar:
+  label: Flux Importer Pro
+---
+
+Flux Importer Pro is a paid add-on to the free Flux Importer. Everything the free importer does (the wizard, templates, schedules, rollback, URL sources) works the same with Pro. Pro gives the importer more places to read from.
+
+:::note
+Flux Importer Pro is in development. This page says what it will add; the install and connector guides are coming with the Pro release.
+:::
+
+## What Pro adds
+
+**Connectors.** A connector fetches one file for the importer, and the importer's readers parse it, so a template works with a connector as it does with any other source.
+
+- **FTP, FTPS and SFTP** download the newest file that matches a path or a glob, byte for byte, and the importer reads it in the format you choose.
+- **SQL Server** runs a query and hands the importer its rows as JSON Lines.
+
+**Flux Relay.** A site on Cloudflare Workers, or a sandboxed site, can only make HTTPS requests, so it can't open an FTP or database connection itself. Flux Relay is a small service you run next to the file server or database. It makes the connection and the site reads the result over HTTPS, as a URL source with a credential. A Relay instance doesn't use one of your licence's production sites.
+
+| Connector | EmDash on Node | EmDash on Workers, sandboxed sites |
+| --- | --- | --- |
+| FTP | Direct | Via Flux Relay |
+| FTPS (explicit) | Direct | Via Flux Relay |
+| SFTP | Direct | Via Flux Relay |
+| SQL Server | Direct | Via Flux Relay |
+
+Plain FTP sends the password and the file in clear text, and the admin says so next to its settings. FTPS always verifies the server's certificate, and SFTP pins the server's host key the first time it connects and refuses a different key afterwards.
+
+## One licence for EmDash and WordPress
+
+One Flux Importer Pro licence covers both platforms, with shared seats. A production domain uses one seat, whichever platforms activate it, so EmDash and WordPress on the same domain use one. Local, staging and preview sites don't use a seat. See [Licence](/licence/) for the terms and [Pricing](/pricing/) for the tiers: Pro Site, Pro Studio and Pro Agency.
+
+## Install and connector guides
+
+Install and connector guides are coming with the Pro release. Until then, the [free importer's install guide](/emdash/) covers the importer itself.
