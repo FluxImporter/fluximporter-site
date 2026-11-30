@@ -84,6 +84,7 @@ Reading files and pasted text, and fetching URL sources.
 | `COLLECTION_NOT_FOUND` | 404 | The collection doesn't exist. | Choose another collection, or create it. |
 | `COLLECTION_MISMATCH` | 400 | The base template imports into another collection. | Use a template for this collection. |
 | `OWNER_IN_USE` | 409 | A template that tracks missing entries uses an owner another template or import already uses in that collection and locale. | Import it with a new owner name. See [Missing entries](/emdash/guides/missing-entries/). |
+| `REMAP_REQUIRED` | 409 | From version 0.9.0. A template file made on another platform needs a collection, a locale, or re-mapped fields or taxonomies. `details` lists what to ask. | Send the same file again with `remap`. Two answers that map to one name are refused `INVALID_TEMPLATE`; an answer for something the template doesn't map, or a missing answer, is refused `VALIDATION_ERROR`. See [Template format](/emdash/reference/template-format/#templates-from-another-platform). |
 | `INVALID_FILE` | 400 | The uploaded template file isn't one Flux Importer can read. | Export the template again. |
 | `UNSUPPORTED_FILE_VERSION` | 400 | The template file was made by a newer version of Flux Importer. | Update Flux Importer. |
 | `TEMPLATE_IN_USE` | 409 | A schedule runs this template, so it can't be deleted. `details.scheduleIds` names the schedules. | Delete or change the schedules first. |
