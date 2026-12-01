@@ -95,6 +95,8 @@ The page runs the import while it is open. Leaving it doesn't cancel the import:
 
 The **Jobs** tab of the Imports page lists every import, newest first. Your run shows as **One-off import**, because it wasn't saved as a template, with when it started, its status (**Completed**) and its records (**3 created**). Dry runs are counted apart, under **Dry runs**, and never appear as imports.
 
+From version 0.9.0, a status menu on the summary line shows only the imports with one status, and the counts and pages are exact ("1–8 of 14"). An import started from the wizard is marked **Wizard**. While an import runs, its row shows how many records it has read of the total, when the total is known, such as after a dry run of the same data.
+
 Each row's menu has the actions for that job:
 
 - **Open** shows the run again.

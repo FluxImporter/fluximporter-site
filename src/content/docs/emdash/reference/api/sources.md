@@ -12,13 +12,14 @@ Every route here is a `POST` to `/_emdash/api/plugins/fluximporter/<route>` with
 | --- | --- | --- |
 | [`sources/paste`](#sourcespaste) | Stages pasted text like an upload | none |
 | [`sources/sample`](#sourcessample) | Reads the first records of an upload | none |
-| [`sources/create`](#sourcescreate) | Saves a URL source | none |
-| [`sources/update`](#sourcesupdate) | Renames a source or changes its URL or credential | none |
+| [`sources/create`](#sourcescreate) | Saves a source | none |
+| [`sources/update`](#sourcesupdate) | Renames a source or changes its URL, credential or config | none |
 | [`sources/delete`](#sourcesdelete) | Deletes a source | none |
 | [`sources/get`](#sourcesget) | Reads a source | none |
 | [`sources/list`](#sourceslist) | Lists sources | none |
 | [`sources/fetch`](#sourcesfetch) | Fetches a source now | none |
 | [`sources/overview`](#sourcesoverview) | Lists sources without URLs or credentials | `fluximporter__list_sources` |
+| [`sources/kinds`](#sourceskinds) | Lists the kinds of source installed packages add | none |
 
 </div>
 
@@ -86,7 +87,9 @@ Reads the first records of an upload, as the wizard's Source step shows them, so
 
 A URL source is an `http` or `https` address, at most 2,048 characters, without a user name or password. Private and loopback addresses are refused, unless `allowPrivateNetwork` is on in development. A feed that needs a key uses a [credential](/emdash/reference/api/credentials/).
 
-A source row has `id`, `name`, `url`, `createdAt` and `updatedAt`, and, once set, `credential` (its name), `lastFetch` (`at`, `status`, `etag`, `lastModified`, `sha256`, `bytes`, `uploadId`), `lastError` (`at`, `code`, `message`) and `lastImport` (the content and template of the last real import from it).
+A source row has `id`, `name`, `url`, `createdAt` and `updatedAt`, and, once set, `credential` (its name), `lastFetch` (`at`, `status`, `etag`, `lastModified`, `sha256`, `bytes`, `uploadId`, and `records` once an import has read it), `lastError` (`at`, `code`, `message`) and `lastImport` (the content and template of the last real import from it).
+
+From version 0.9.0, an `HTTP_ERROR` in `lastError` also has the `status` the server answered, and `remote` (`code`, `message`) when the server named its own error in a JSON body, as Flux Relay does. See [The server's own error](/emdash/guides/url-sources/#the-servers-own-error).
 
 ### `sources/create`
 
@@ -98,13 +101,19 @@ A source row has `id`, `name`, `url`, `createdAt` and `updatedAt`, and, once set
 | --- | --- | --- | --- |
 | `name` | string | yes | 1 to 100 characters, unique among sources. |
 | `url` | string | yes | 1 to 2,048 characters. |
-| `credential` | string | no | The name of a stored credential. |
+| `credential` | string | no | The name of a stored header credential. |
 
 </div>
 
+For [another kind of source](#other-kinds-of-source), send `kind` and `config` instead of `url` and `credential`.
+
 **Response:** the new source row. It isn't fetched yet.
 
-**Errors:** `URL_BLOCKED` (400) for an address that isn't allowed; `CONFLICT` (409) when the name is taken; `NOT_FOUND` (404) when the credential doesn't exist.
+**Errors:** `URL_BLOCKED` (400) for an address that isn't allowed; `CONFLICT` (409) when the name is taken; `NOT_FOUND` (404) when the credential doesn't exist; `VALIDATION_ERROR` (400) when the credential is a secret, when `url` is missing ("A URL source needs a url") or when a URL source is sent a `config` ("A URL source takes no config").
+
+:::note[Changed in version 0.9.0]
+Before 0.9.0, a body without `url` was refused with the generic message "Invalid request body", and a `kind` or `config` key was ignored. Now a missing `url` gets its own message, a `config` on a URL source is refused, and a `kind` other than `url` creates that kind of source, or is refused with `PROVIDER_MISSING` (409) when no installed package adds it. The body can be at most 256 KiB.
+:::
 
 ```sh
 curl -X POST "https://example.com/_emdash/api/plugins/fluximporter/sources/create" \
@@ -126,9 +135,12 @@ Changes a source. Changing its URL or credential clears `lastFetch`, `lastError`
 | `id` | string | yes | The source's ID. |
 | `name` | string | no | 1 to 100 characters, unique. |
 | `url` | string | no | 1 to 2,048 characters. |
-| `credential` | string or `null` | no | A credential's name; `null` removes it. |
+| `credential` | string or `null` | no | A header credential's name; `null` removes it. |
+| `config` | object | no | From version 0.9.0, for [another kind of source](#other-kinds-of-source) only: its whole new config. |
 
 </div>
+
+A URL source refuses `config`, and another kind refuses `url` and `credential`, with `VALIDATION_ERROR` (400). Changing a config clears the fetch history, as changing a URL does.
 
 **Response:** the source row. When a schedule reads the source and was set up with another URL or credential, the row also has `warnings`, one string per schedule: that schedule pauses at its next run until it's enabled again.
 
@@ -224,4 +236,16 @@ Lists sources as an agent may see them, newest first, 50 a page: no URL, path or
 
 </div>
 
-**Response:** `{ items, hasMore, cursor? }`. Each item has `id`, `name`, `host`, `credential` (`true` when one is set), `createdAt` and `updatedAt`, and, once set, `lastFetch` (`at`, `status`, `bytes`) and `lastError` (`at`, `code`).
+**Response:** `{ items, hasMore, cursor? }`. Each item has `id`, `name`, `host`, `credential` (`true` when one is set), `createdAt` and `updatedAt`, and, once set, `lastFetch` (`at`, `status`, `bytes`) and `lastError` (`at`, `code`). From version 0.9.0, a source of another kind also has its `kind`, with an empty `host`, and never its config.
+
+## Other kinds of source
+
+From version 0.9.0, a package that wraps the importer, such as [Flux Importer Pro](/emdash/pro/), can add kinds of source besides URLs: FTP, SFTP or SQL Server, for example. Such a source's row has `kind` and `config` instead of `url` and `credential`. The package checks the config. A password or key is never in it: `config.credentials` maps each secret the source needs to the name of a stored [secret credential](/emdash/reference/api/credentials/).
+
+Fetching, sampling, importing and scheduling work the same for every kind. A source whose package is no longer installed fails with `PROVIDER_MISSING` (409).
+
+### `sources/kinds`
+
+`POST /_emdash/api/plugins/fluximporter/sources/kinds`
+
+Takes `{}` and answers `{ kinds }`, sorted by kind: each installed kind's `kind`, `label` and `form` (the settings the admin asks for, or `null` when the kind has no form). The built-in URL kind isn't listed. On a site without such a package, `kinds` is empty.

@@ -1,12 +1,12 @@
 ---
 title: credentials
-description: Routes that store, list and delete the header credentials URL sources send.
-lede: "Store the header a URL source sends to a feed that needs a key. Values are write-only: no route ever returns one."
+description: Routes that store, list and delete the credentials sources use, as headers or secrets.
+lede: "Store the header a URL source sends to a feed that needs a key, or a secret another kind of source uses. Values are write-only: no route ever returns one."
 ---
 
 Every route here is a `POST` to `/_emdash/api/plugins/fluximporter/<route>` with a JSON body, and needs an Administrator. See [Before you call the API](/emdash/reference/api/jobs/#before-you-call-the-api) for authentication, the response envelope and the errors any route can return. None of these routes is an MCP tool.
 
-A credential is one HTTP header, such as `Authorization: Bearer …` or `X-Api-Key: …`, stored under a name. A [URL source](/emdash/reference/api/sources/#url-sources) names the credential, and every fetch of that source sends the header. Credentials are stored encrypted in the plugin's settings, so the site needs `EMDASH_ENCRYPTION_KEY` set. See [URL sources and credentials](/emdash/guides/url-sources/).
+A header credential is one HTTP header, such as `Authorization: Bearer …` or `X-Api-Key: …`, stored under a name. A [URL source](/emdash/reference/api/sources/#url-sources) names the credential, and every fetch of that source sends the header. From version 0.9.0, a credential can instead be a secret: a value with no header, such as a private key, which only [other kinds of source](/emdash/reference/api/sources/#other-kinds-of-source) use. A URL source can't name a secret. Credentials are stored encrypted in the plugin's settings, so the site needs `EMDASH_ENCRYPTION_KEY` set. See [URL sources and credentials](/emdash/guides/url-sources/).
 
 <div class="fx-table" role="region" aria-label="Credential routes" tabindex="0">
 
@@ -24,7 +24,9 @@ Every route can also answer `CREDENTIALS_UNAVAILABLE` (500) when the stored cred
 
 `POST /_emdash/api/plugins/fluximporter/credentials/set`
 
-Adds a credential, or replaces the one with the same name.
+Adds a credential, or replaces the one with the same name. The body is either a header credential or, from version 0.9.0, a secret.
+
+A header credential:
 
 <div class="fx-table" role="region" aria-label="credentials/set fields" tabindex="0">
 
@@ -36,7 +38,19 @@ Adds a credential, or replaces the one with the same name.
 
 </div>
 
-**Response:** `{ name, header }`, never the value.
+A secret:
+
+<div class="fx-table" role="region" aria-label="credentials/set fields for a secret" tabindex="0">
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `name` | string | yes | 1 to 64 characters from `a-z`, `0-9` and `-`. |
+| `kind` | string | yes | `"secret"`. |
+| `value` | string | yes | 1 to 16,384 characters. Tabs, LF and CR are allowed; other control characters aren't. |
+
+</div>
+
+**Response:** `{ name, kind, header }` for a header (`kind` is `"header"`), `{ name, kind }` for a secret (`kind` is `"secret"`), never the value. `kind` is new in version 0.9.0.
 
 ```sh
 curl -X POST "https://example.com/_emdash/api/plugins/fluximporter/credentials/set" \
@@ -46,17 +60,23 @@ curl -X POST "https://example.com/_emdash/api/plugins/fluximporter/credentials/s
 ```
 
 ```json
-{ "success": true, "data": { "name": "supplier-key", "header": "Authorization" } }
+{ "success": true, "data": { "name": "supplier-key", "kind": "header", "header": "Authorization" } }
 ```
 
 ### `credentials/list`
 
 `POST /_emdash/api/plugins/fluximporter/credentials/list`
 
-Takes `{}` and answers with every credential's name and header, sorted by name, without values:
+Takes `{}` and answers with every credential's name, kind and, for a header, the header, sorted by name, without values. Credentials saved before version 0.9.0 are headers.
 
 ```json
-{ "success": true, "data": [{ "name": "supplier-key", "header": "Authorization" }] }
+{
+  "success": true,
+  "data": [
+    { "name": "nightly-stock-privatekey", "kind": "secret" },
+    { "name": "supplier-key", "kind": "header", "header": "Authorization" }
+  ]
+}
 ```
 
 ### `credentials/delete`

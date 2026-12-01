@@ -81,6 +81,7 @@ export const jobsCreate: ApiRouteData = {
 		{ name: "batchSize", type: "integer · 1–500", default: "50", description: "Records per jobs/next call. On Cloudflare Workers a batch can hold fewer." },
 		{ name: "budgetMs", type: "integer · 500–25,000", default: "4000", description: "Time per jobs/next call, in milliseconds." },
 		{ name: "journal", type: "boolean", default: "true", description: "Keep a journal so the job can be rolled back. Dry runs keep none.", link: { label: "Rollback", href: "/emdash/guides/rollback/" } },
+		{ name: "origin", type: "\"wizard\"", description: "From version 0.9.0: marks a job the admin's wizard started, shown as Wizard on the Jobs tab. Any other value is ignored." },
 		{ name: "missing", type: "false | object", description: "Only for a template with rules.missing. false skips the missing-entries phase for this run; { \"maxPercent\": 0–100 } replaces its threshold.", link: { label: "Missing entries", href: "/emdash/guides/missing-entries/" } },
 	],
 	request: [

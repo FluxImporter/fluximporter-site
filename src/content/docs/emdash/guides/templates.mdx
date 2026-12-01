@@ -87,6 +87,18 @@ An import always creates a new template; it never overwrites one. It's refused w
 
 A template made for another site may name a collection or fields this site doesn't have. It's imported anyway, and the site check reports what doesn't fit.
 
+#### Templates made on WordPress
+
+From version 0.9.0, you can import a template made by the WordPress version of Flux Importer. Its keys are WordPress's, so the dialog first shows a **Re-map this template** step that asks only what this site needs:
+
+- the **Collection** and **Locale**, when the template has none or its collection isn't on this site. The locale starts at the site's default;
+- for each listed mapping, the collection field it should write to, or **Drop this mapping**. A field another mapping already writes to can't be picked twice;
+- for a `blocks` mapping ("Block layouts are WordPress-only."), **Text from a column**, with a field and a column, or **Drop this mapping**;
+- for each taxonomy name EmDash doesn't accept, one of the collection's taxonomies, or **Drop this taxonomy**;
+- **Fields to update**, only when your answers would leave none of the template's update fields.
+
+**Import** stays off until every question has an answer. It sends the same file again with your answers. If the name or owner is then taken, the dialog goes back to the file with your answers kept, so you only change the name or owner. **Back** keeps them too. See [Templates from another platform](/emdash/reference/template-format/#templates-from-another-platform) for what is asked and why.
+
 ### Delete
 
 **Delete** asks first. Jobs made from the template keep their own copy of it, so their logs and [rollbacks](/emdash/guides/rollback/) still work.

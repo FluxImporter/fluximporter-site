@@ -21,7 +21,7 @@ Every real import keeps a **journal**: before it first writes to an entry, the i
 2. Open the actions menu on the import's row and choose **Roll back**.
 3. Wait while the dialog says **Checking what a rollback would change…**. This is a dry rollback: it writes nothing.
 4. Read the counts, then choose **Roll back _N_ entries** to go ahead, or **Keep the import** to leave it as it is.
-5. Leave the dialog open while it works. It shows the progress of each kind of change, then **Rollback finished.**
+5. The dialog shows the progress of each kind of change, then **Rollback finished.** From version 0.9.0, on a site whose scheduled tasks run, it also says **You can close this. The rollback keeps running and shows in Jobs.**
 
 </Steps>
 
@@ -82,7 +82,9 @@ A rollback is possible only while the import's record exists. The importer delet
 
 ## Continue a stopped rollback
 
-The rollback runs from your browser, one batch at a time, while the dialog is open. If you close the dialog or the page, the rollback stops where it is, and nothing is lost: its row in **Jobs** offers **Continue the rollback**, which picks it up from the last entry it finished.
+From version 0.9.0, the site finishes a rollback by itself: the same scheduled task that runs [scheduled imports](/emdash/guides/schedules/) picks it up after you close the dialog. On Cloudflare Workers that task needs a Cron Trigger, and runs a small batch (at most 2 entries) each time; with the dialog open, the rollback goes as fast as before. Entries the scheduled task reverts are written with no user, as scheduled imports are.
+
+Without scheduled tasks, and for a rollback started by version 0.8 or earlier, the rollback runs from your browser, one batch at a time, while the dialog is open. If you close the dialog or the page, it stops where it is, and nothing is lost: its row in **Jobs** offers **Continue the rollback**, which picks it up from the last entry it finished.
 
 ## Scheduled imports
 

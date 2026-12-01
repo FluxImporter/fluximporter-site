@@ -70,6 +70,10 @@ Reading files and pasted text, and fetching URL sources.
 | `CREDENTIALS_UNAVAILABLE` | 500 | The stored credentials can't be read, usually because `EMDASH_ENCRYPTION_KEY` is missing or changed. | Set the key the credentials were saved with. |
 | `CONFLICT` | 409 | A source with that name exists, or the source or credentials changed during the request. | Choose another name, or try again. |
 | `SOURCE_IN_USE` | 409 | A schedule reads this source, so it can't be deleted. `details.scheduleIds` names the schedules. | Delete or change the schedules first. |
+| `PROVIDER_MISSING` | 409 | From version 0.9.0. No installed package adds the source's kind, for example after Flux Importer Pro was removed. | Install the package again, or delete the source. |
+| `BAD_CONFIG` | 400 | From version 0.9.0. A source's settings, or a credential they name, aren't valid for its kind. | Fix the settings, or add the credential. |
+| `PROVIDER_FAILED` | 400 or 502 | From version 0.9.0. The package that adds the source's kind failed while checking its settings (400) or fetching (502). | Check the source's settings and its server. |
+| `PROVIDER_BAD_RESULT` | 502 | From version 0.9.0. The package that adds the source's kind returned a fetch result the importer can't use. Nothing is kept. | Update the package. |
 
 ## Templates
 
@@ -85,6 +89,7 @@ Reading files and pasted text, and fetching URL sources.
 | `COLLECTION_MISMATCH` | 400 | The base template imports into another collection. | Use a template for this collection. |
 | `OWNER_IN_USE` | 409 | A template that tracks missing entries uses an owner another template or import already uses in that collection and locale. | Import it with a new owner name. See [Missing entries](/emdash/guides/missing-entries/). |
 | `REMAP_REQUIRED` | 409 | From version 0.9.0. A template file made on another platform needs a collection, a locale, or re-mapped fields or taxonomies. `details` lists what to ask. | Send the same file again with `remap`. Two answers that map to one name are refused `INVALID_TEMPLATE`; an answer for something the template doesn't map, or a missing answer, is refused `VALIDATION_ERROR`. See [Template format](/emdash/reference/template-format/#templates-from-another-platform). |
+| `REMAP_UPDATE_FIELDS` | 400 | From version 0.9.0. The re-map answers drop every field in `rules.updateFields`. | Choose the fields to update in `remap.updateFields`. |
 | `INVALID_FILE` | 400 | The uploaded template file isn't one Flux Importer can read. | Export the template again. |
 | `UNSUPPORTED_FILE_VERSION` | 400 | The template file was made by a newer version of Flux Importer. | Update Flux Importer. |
 | `TEMPLATE_IN_USE` | 409 | A schedule runs this template, so it can't be deleted. `details.scheduleIds` names the schedules. | Delete or change the schedules first. |
