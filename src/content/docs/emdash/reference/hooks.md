@@ -6,6 +6,8 @@ lede: Flux Importer registers two EmDash hooks, plugin:activate and cron. Togeth
 
 Flux Importer only does work when you ask for it (in the admin, the API or an agent tool) or when one of its scheduled tasks fires. It registers no content, media or comment hooks, so editing an entry never triggers it, and it registers no `plugin:install`, `plugin:deactivate` or `plugin:uninstall` hook.
 
+The other way round works: imports write through EmDash's content handlers, so another plugin's content hooks run for imported entries. See [For other plugins](/emdash/guides/other-plugins/).
+
 | Hook | When EmDash runs it | What Flux Importer does |
 | --- | --- | --- |
 | `plugin:activate` | When the plugin is enabled: after install, and when it's re-enabled | Repairs its scheduled tasks from storage. |
