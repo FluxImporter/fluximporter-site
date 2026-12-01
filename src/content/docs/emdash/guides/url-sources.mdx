@@ -1,7 +1,7 @@
 ---
 title: URL sources and credentials
 description: Save a feed address once, fetch it on demand or on a schedule, and send an API key with it safely.
-lede: Save a feed's address once, then fetch it whenever you import or on a schedule. A credential sends an API key in a request header, stored encrypted and never shown again.
+lede: Save a feed's address once, then fetch it whenever you import or on a schedule. A credential sends an API key in a request header, or holds a secret such as a private key, stored encrypted and never shown again.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
@@ -10,6 +10,8 @@ import SourcesLight from "../../../../assets/admin/sources-light.png";
 import SourcesDark from "../../../../assets/admin/sources-dark.png";
 
 A URL source is a saved address the site fetches data from: a CSV export, a JSON API, an XML feed. You can import from it in the wizard, and a [schedule](/emdash/guides/schedules/) needs one. How the data is read (CSV, JSON, XML and so on) comes from the template, not from the source.
+
+From version 0.9.0, the same list can also hold [other kinds of source](#other-kinds-of-source), such as the FTP, SFTP and SQL Server connectors of [Flux Importer Pro](/emdash/pro/).
 
 <AdminScreenshot
 	alt="the Sources tab of Flux Importer in the EmDash admin, with URL sources and credentials"
@@ -44,7 +46,7 @@ Never put an API key in the address. It is stored as plain text and shown in ful
 
 Each fetch after the first asks the server whether the feed changed (with the `ETag` and `Last-Modified` headers the server sent last time) and compares the content's SHA-256 hash with the previous copy. The admin then says **New content fetched.** or **No change since the last fetch.**
 
-The **Last fetch** column shows **Never fetched**, **Fetched** with the time and the size, or **Failed** with the time and the reason. These are the reasons a fetch can fail:
+The **Last fetch** column shows **Never fetched**, **Fetched** with the time and the size, or **Failed** with the time and the reason. Once an import or a dry run has read the fetched copy, the size comes with its record count, such as "10 records · 4 kB". These are the reasons a fetch can fail:
 
 <div class="fx-table" role="region" aria-label="Fetch errors" tabindex="0">
 
@@ -56,12 +58,22 @@ The **Last fetch** column shows **Never fetched**, **Fetched** with the time and
 | `TOO_MANY_REDIRECTS` | The server redirected more than 5 times. |
 | `TOO_LARGE` | The response is larger than the size limit. See [Size limits](#size-limits). |
 | `LENGTH_REQUIRED` | On Cloudflare Workers only: the response gave no usable `Content-Length` and was larger than 32 MiB. |
-| `CREDENTIAL_MISSING` | The source's credential has been deleted. |
+| `CREDENTIAL_MISSING` | The source's credential has been deleted, or is now a [secret](#header-or-secret), which a URL source can't send. |
 | `CREDENTIALS_UNAVAILABLE` | The site can't decrypt its credentials. See [The encryption key](#the-encryption-key). |
 
 </div>
 
 The full list of codes is in [Error codes](/emdash/reference/error-codes/).
+
+### The server's own error
+
+When a fetch fails with `HTTP_ERROR`, the row shows the status the server answered, such as "HTTP 503 from the server". From version 0.9.0, a server that explains the error in a JSON body of the form `{ "error": { "code": "…", "message": "…" } }`, as [Flux Relay](/emdash/pro/) does, gets its own words shown too:
+
+- the row shows the status and the server's code, such as "HTTP 401 · UNAUTHORIZED";
+- **Fetch now** says "Couldn't fetch" with the reason, and the server's code and message in brackets;
+- the source's `lastError` keeps them as `remote` (`code` and `message`), next to the HTTP `status`.
+
+Only a body sent as `application/json`, at most 8 KiB, with a code of capital letters, digits and underscores, is read. The message is cut to 500 characters, and control and text-direction characters are removed. Any other body is ignored, and the error shows its status only.
 
 ## Edit or delete a source
 
@@ -73,19 +85,29 @@ You can't delete a source a schedule reads. Delete the schedule, or switch it to
 
 ## Credentials
 
-A credential is a named header and value that the site sends with a source's request, such as an `Authorization` header with a bearer token. One credential can serve several sources.
+A credential is a named value stored on the site. One credential can serve several sources.
 
-Credentials are write-only. Once saved, a value is never shown again, in the admin or through the API. The list shows the name, the header and how many sources use it.
+Credentials are write-only. Once saved, a value is never shown again, in the admin or through the API. The list shows the name, the header (or **Secret**) and how many sources use it.
+
+### Header or secret
+
+A credential is one of two kinds:
+
+- **Sent as a header**: a header and value that the site sends with a URL source's request, such as an `Authorization` header with a bearer token. This is the kind URL sources use.
+- **Secret**, from version 0.9.0: a value with no header, which can span several lines, such as an SFTP private key. Only [other kinds of source](#other-kinds-of-source) use secrets. A URL source can't send one, so it can't pick a secret, and a URL source whose credential is replaced by a secret of the same name fails its fetch with `CREDENTIAL_MISSING`.
+
+Credentials saved before version 0.9.0 are headers.
 
 ### Add a credential
 
 <Steps>
 
 1. On the **Sources** tab, choose **Add a credential**.
-2. Enter a **Name**: lowercase letters, digits and hyphens, up to 64 characters.
-3. Enter the **Header** the value is sent in, such as `Authorization` or `X-Api-Key`.
-4. Enter the **Value**, such as `Bearer sk_live_…`: 1 to 4,096 printable ASCII characters, with no line breaks.
-5. Choose **Save credential**.
+2. Choose its **Kind**: **Sent as a header** or **Secret**.
+3. Enter a **Name**: lowercase letters, digits and hyphens, up to 64 characters.
+4. For a header, enter the **Header** the value is sent in, such as `Authorization` or `X-Api-Key`.
+5. Enter the **Value**. A header's value, such as `Bearer sk_live_…`, is 1 to 4,096 printable ASCII characters, with no line breaks. A secret is 1 to 16,384 characters and may hold tabs and line breaks, but no other control characters.
+6. Choose **Save credential**.
 
 </Steps>
 
@@ -95,7 +117,7 @@ The credential is sent only to the source's own origin. If the server redirects 
 
 ### Replace or delete a credential
 
-**Replace** sets a new header and value under the same name. The sources that use it pick up the new value on their next fetch, and schedules that read them keep running.
+**Replace** sets a new value (and, for a header, a new header) under the same name. It keeps the credential's kind. The sources that use it pick up the new value on their next fetch, and schedules that read them keep running.
 
 **Delete** removes the credential for good. The dialog names the sources that use it. Their fetches fail with `CREDENTIAL_MISSING` until you add a credential with the same name again, and schedules that read them pause at their next run.
 
@@ -108,6 +130,21 @@ npx emdash secrets generate
 ```
 
 On Cloudflare, store it as a Worker secret with `wrangler secret put EMDASH_ENCRYPTION_KEY`. Keep a copy somewhere safe: a database backup doesn't include the key, and without it the stored credentials can't be read. See EmDash's guide to [secrets](https://docs.emdashcms.com/deployment/secrets/).
+
+## Other kinds of source
+
+From version 0.9.0, a package that wraps the importer can add kinds of source besides URLs. [Flux Importer Pro](/emdash/pro/) adds FTP, FTPS, SFTP and SQL Server. Without such a package, the Sources tab holds URL sources only, and nothing here changes.
+
+With one installed:
+
+- The list shows each source's kind and host, such as "SFTP · sftp.example.com", and the credentials its settings name.
+- **Add a source** offers a **Kind**: **URL**, or each kind the package adds. The dialog then asks for that kind's settings instead of an address.
+- A setting that holds a password or a key is saved as a [secret](#header-or-secret) credential, named after the source and the setting, such as `nightly-stock-password`. When you edit the source, leave the field empty to keep the stored secret, or choose **Remove** to drop it.
+- An SFTP source remembers the server's host key after its first successful fetch, and shows it. **Forget** clears it, so the next fetch accepts the key the server offers then. Changing the host or the port forgets it too.
+- **Edit** is offered for a kind whose installed package gives it a form. If the site can't read the installed kinds, the tab says "Source kinds could not be loaded, so connector sources can't be edited.", with **Try again**.
+- In the wizard, the **Saved source** tab lists such sources as "Name (Kind)".
+
+Changing a source's settings clears its fetch history, as changing a URL does, and the Edit dialog offers to update the schedules that read it.
 
 ## Allowed hosts
 

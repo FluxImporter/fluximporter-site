@@ -34,7 +34,7 @@ Settings are on EmDash's plugin settings page for Flux Importer. See [Configurat
 | **Mapping suggestions** (`aiProvider`) | `none`, `anthropic` or `openai-compatible`. Default `none`. |
 | **Provider API key** (`aiApiKey`) | A secret, stored encrypted. |
 | **Model** (`aiModel`), **OpenAI-compatible base URL** (`aiBaseUrl`) | Text. |
-| **URL source credentials** (`credentials`) | A secret: one encrypted JSON object holding every credential. Manage it on the **Sources** tab, not here. Saving other text in this field removes every credential. |
+| **Credentials** (`credentials`) | A secret: one encrypted JSON object holding every credential, headers and secrets alike. Manage it on the **Sources** tab, not here. Saving other text in this field removes every credential. Before version 0.9.0 this setting was labelled **URL source credentials**. |
 
 Secrets need `EMDASH_ENCRYPTION_KEY` set on the site.
 

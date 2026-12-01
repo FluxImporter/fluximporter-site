@@ -236,11 +236,12 @@ Lists jobs as the Jobs tab shows them: real imports, or dry runs, newest first, 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `dryRun` | boolean | no | `true` lists dry runs instead of real imports. Default `false`. |
+| `status` | string | no | From version 0.9.0: only jobs with this status, such as `running` or `failed`. |
 | `cursor` | string | no | From the previous page. |
 
 </div>
 
-**Response:** `{ items, hasMore, cursor? }`. Each item has `id`, `kind` (`import` or `rollback`), `status`, `dryRun`, `collection`, `locale`, `rollbackable`, `counters`, `createdAt` and `updatedAt`, and, when they apply, `origin` (`agent` or `schedule`), `scheduleId`, `templateId`, `rollbackOf`, `rolledBackBy`, `rollbackStatus`, `startedAs` and `errorCode`.
+**Response:** `{ items, hasMore, cursor?, total? }`. From version 0.9.0, the first page (no `cursor`) has `total`, the exact number of jobs that match. Each item has `id`, `kind` (`import` or `rollback`), `status`, `dryRun`, `collection`, `locale`, `rollbackable`, `counters`, `createdAt` and `updatedAt`, and, when they apply, `progress` (`processed` of `total` records, while an import with a known record count reads its records), `origin` (`agent`, `schedule` or `wizard`), `scheduleId`, `templateId`, `rollbackOf`, `rolledBackBy`, `rollbackStatus`, `startedAs` and `errorCode`.
 
 ### `jobs/records`
 
@@ -254,6 +255,7 @@ Lists a job's records in source order, 50 a page. A dry run's records show what 
 | --- | --- | --- | --- |
 | `id` | string | yes | The job's ID. |
 | `status` | string | no | Only records with this outcome: `writing`, `created`, `updated`, `unchanged`, `locked`, `conflict`, `failed`, `planned`, `filtered`, `reverted` or `removed`. |
+| `facet` | string | no | From version 0.9.0: `change` for records that create, update or remove an entry, or `warning` for records with a warning, as Preview's **Will change** and **Warnings** filters show them. Records of a job that ran before 0.9.0 have no facet. |
 | `cursor` | string | no | From the previous page. |
 
 </div>

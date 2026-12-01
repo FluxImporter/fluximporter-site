@@ -283,6 +283,8 @@ It needs i18n with at least two locales. A record whose value is blank is import
 
 `publishAt` reads when the entry goes live, with the `format` and `tz` options of a `date` mapping. A time in the future schedules the entry; a past or empty time publishes it now. It needs the job option `publish: true` (the default).
 
+From version 0.9.0, when the collection doesn't allow scheduling (EmDash's `no-scheduling`), a record with a future time is saved as a draft with the warning `scheduling_disabled`, instead of failing.
+
 ```json
 "publishAt": { "from": "go_live", "tz": "site" }
 ```
@@ -390,8 +392,8 @@ The template inside goes through every check a saved template does. [Error codes
 
 ## Templates from another platform
 
-:::note[Arrives in version 0.9.0]
-The `target` block and the re-map step described here are part of version 0.9.0 of the EmDash plugin, which isn't released yet. The import routes answer as described once you run 0.9.0; the admin's Import template dialog for it is still being built. Until then, a template with a `target` block, or without a `collection` or `locale`, is refused.
+:::note[From version 0.9.0]
+The `target` block and the re-map step described here are part of version 0.9.0 of the EmDash plugin. Earlier versions refuse a template with a `target` block, or without a `collection` or `locale`.
 :::
 
 A template made by the WordPress version of Flux Importer can carry a `target` block, which says what a WordPress import writes (posts of a post type, users, or terms of a taxonomy). EmDash accepts `target`, checks its shape, otherwise ignores it, and keeps it in the template when you save or export.
@@ -403,6 +405,6 @@ Such a template can't run on EmDash as it is. Its field keys are WordPress's (`p
 - each taxonomy name EmDash doesn't accept, which you re-map to an EmDash taxonomy or drop;
 - when dropping fields leaves `rules.updateFields` empty, which fields to update instead. Removing `updateFields` would widen updates to every field, so the importer asks.
 
-In version 0.9.0 the admin's **Import template** dialog is meant to ask for these. Through the API, the answer is in the `details` of the 409 response, and you send the same file again with `remap`: `collection`, `locale`, `fields` (the old key to a collection field, to `null` to drop it, or to `{ "to", "mapping" }` to replace the mapping), optionally `taxonomies` (the old name to an EmDash taxonomy, or `null` to drop it) and `updateFields`. Nothing is kept between the two calls. The re-mapped template then goes through every check a saved template does. An answer for a field the template doesn't map, or a field that was asked and left unanswered, is refused with `VALIDATION_ERROR`.
+The admin's **Import template** dialog asks for these in its **Re-map this template** step; see [Import a template](/emdash/guides/templates/#templates-made-on-wordpress). Through the API, the answer is in the `details` of the 409 response, and you send the same file again with `remap`: `collection`, `locale`, `fields` (the old key to a collection field, to `null` to drop it, or to `{ "to", "mapping" }` to replace the mapping), optionally `taxonomies` (the old name to an EmDash taxonomy, or `null` to drop it) and `updateFields`. Nothing is kept between the two calls. The re-mapped template then goes through every check a saved template does. An answer for a field the template doesn't map, or a field that was asked and left unanswered, is refused with `VALIDATION_ERROR`.
 
 A file that EmDash wrote keeps the earlier behaviour: fields the site doesn't have yet are reported by the site check, so you can import the template before adding them.

@@ -53,11 +53,13 @@ Choose a **Format**, paste the data into **Text** and choose **Use this text**. 
 
 ### Saved source
 
-Lists the URL sources saved earlier, each with its name and address, marked "Last fetch failed" or "Never fetched" when that applies. **Use** fetches it again now.
+Lists the sources saved earlier, each with its name and address, marked "Last fetch failed" or "Never fetched" when that applies. A source of [another kind](/emdash/guides/url-sources/#other-kinds-of-source) shows as "Name (Kind)". **Use** fetches it again now.
 
 ### How to read it
 
-Once the data is in, the wizard reads a sample of up to 20 records and shows its format, its record count and its key count, for example "3 records · 5 keys". A `+` after the count, as in "20+ records", means the sample is full and the source may hold more.
+Once the data is in, the wizard reads a sample of up to 20 records and shows its format, its record count, its key count and the data's size, for example "3 records · 5 keys · 1.2 kB". A `+` after the count, as in "20+ records", means the sample is full and the source may hold more.
+
+The sample table's **Looks like** column says whether each key's values look like **Text**, a **Number** or a **Date**, from every sampled value, by the same rules that pick a new field's type.
 
 Under **How to read it**:
 
@@ -136,7 +138,9 @@ The key picker lists the keys to choose from. Type in **Find a key** to search; 
 
 Taxonomy rows take **Match terms by** (**Slug** or **Label**), a **Term separator**, a **Path separator** for hierarchical taxonomies (as in `Kitchen/Mugs`), and **Create missing terms**. The Bylines row takes **Match bylines by** (**Slug** or **Name**) and a **Separator**.
 
-Under the settings, **Sample values** lists the chosen key's raw values. Converted values show in Preview. See [Media](/emdash/guides/media/) for image and file fields.
+Under the settings, **Sample values** lists the chosen key's raw values. Converted values show in Preview.
+
+A row marked to check says what doesn't fit, such as "Check: a number into a string field. AI was not sure." Its details show the reason and the key's first values, with two choices: **Keep it** keeps the mapping and clears the mark, without discarding a dry run, and **Remove the key** clears the mapping. See [Media](/emdash/guides/media/) for image and file fields.
 
 ### Mapping suggestions
 
@@ -218,7 +222,7 @@ See [Templates](/emdash/guides/templates/).
 
 Preview runs the import as a **dry run**: it checks every record and writes nothing. When it finishes, it says how many records it read, then **What the import would do**: how many records it would create, update or leave unchanged, and how many would fail, conflict, be locked or be filtered out. With a missing-entries action, it also counts the entries that would be unpublished or trashed.
 
-The records table lists each record's key, its **Action** and its **Changes**: each field's value before and after, or why the record would fail. **Show records** filters it: **All**, **Will change**, **Failed**, **Conflicts**, **Locked** and **Filtered out**.
+The records table lists each record's key, its **Action** and its **Changes**: each field's value before and after, or why the record would fail. **Show records** filters it: **All**, **Will change**, **Warnings**, **Failed**, **Conflicts**, **Locked** and **Filtered out**, each with its exact count. **Will change** lists the records that would create, update, trash or unpublish an entry; **Warnings** lists the records with a warning.
 
 - **Conflict**: the entry changed since it was read, has a draft or a schedule this import didn't write, or was trashed by an earlier run.
 - **Locked**: someone is editing the entry.
@@ -226,7 +230,7 @@ The records table lists each record's key, its **Action** and its **Changes**: e
 
 If the missing-entries step wouldn't run, its count says **Not applied**, with the reason, for example when more entries are missing than the limit allows.
 
-A line also says how the entries will go live, such as "Entries will be published." or "Entries will be saved as drafts.". **Change in Options** takes you back to change it.
+A line also says how the entries will go live, such as "Entries will be published." or "Entries will be saved as drafts.", and how many records have warnings. **Change in Options** takes you back to change it.
 
 **Back to Map** keeps your mapping. **Run import** starts the real import, once the dry run has finished with at least one record. See [Job states and record outcomes](/emdash/reference/job-states/).
 
@@ -234,7 +238,7 @@ A line also says how the entries will go live, such as "Entries will be publishe
 
 Run imports exactly what Preview checked: it reads the same copy of the data, even for a URL source. If you ticked Save as template, the template is saved first.
 
-The page shows a progress bar ("120 of 400 records"), the time left, the records per second and the counts so far. **Pause** and **Resume** stop and continue the import. **Cancel import** asks first: records already imported stay, and a cancelled import can't be resumed. If the connection drops, the page retries before it shows an error.
+The page shows a progress bar ("120 of 400 records"), the time left, the records per second and the counts so far. A **Log** panel lists the latest 20 events as they happen: batches and what they did, failures, conflicts, locked entries, warnings, pauses and the finish. **Pause** and **Resume** stop and continue the import. **Cancel import** asks first: records already imported stay, and a cancelled import can't be resumed. If the connection drops, the page retries before it shows an error.
 
 The page drives the import batch by batch while it's open. Leaving it pauses nothing and cancels nothing: the import stays open, and you can come back to it at the same address, or open it from the **Jobs** tab.
 

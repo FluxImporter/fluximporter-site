@@ -97,7 +97,7 @@ Each record row has a `status`:
 | `unchanged` | The entry already matched, or the record was skipped on purpose (a `mode` rule, or a missing-phase entry it left alone). A warning says why when it was skipped. | unchanged |
 | `failed` | The record couldn't be imported. Its errors say why, by field. | failed |
 | `conflict` | Not written, to protect a change someone else made: the entry has a draft or a schedule this import didn't make, changed since it was read, or was moved to Trash by an earlier missing phase. | conflict |
-| `locked` | Not written because someone is editing the entry. | locked |
+| `locked` | Not written because someone is editing the entry, or, from version 0.9.0, has it open in a co-editing room (EmDash's `coEditing`). | locked |
 | `filtered` | Skipped by the template's `source.filter`. | filtered |
 | `removed` | The missing phase moved the entry to Trash or unpublished it. | removed |
 | `reverted` | A rollback undid the import's change to this entry. | reverted |
