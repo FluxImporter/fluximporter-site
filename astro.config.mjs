@@ -68,6 +68,7 @@ export default defineConfig({
 						{ label: "Translations", link: "/emdash/guides/translations/" },
 						{ label: "AI mapping", link: "/emdash/guides/ai-mapping/" },
 						{ label: "Imports from AI agents", link: "/emdash/guides/agents/" },
+						{ label: "For other plugins", link: "/emdash/guides/other-plugins/" },
 					],
 				},
 				{
