@@ -14,6 +14,8 @@
 		"directory": "./dist",
 		"not_found_handling": "404-page"
 	},
+	// Preview builds run only `wrangler preview`, with no build step, so Wrangler builds the site.
+	"build": { "command": "pnpm build" },
 	// Preview builds (pull requests) need the block; an empty one keeps the production settings.
 	"previews": {}
 }
