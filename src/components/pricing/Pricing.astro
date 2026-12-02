@@ -50,7 +50,12 @@ const WAITLIST_TOPICS = [
 						<p class="price"><span class="amount">{CORE.price}</span> <span class="per">{CORE.licence} licence</span></p>
 						<p>{CORE.summary}</p>
 						<ul class="mk-list">
-							{CORE.items.map((item) => <li>{item.text}</li>)}
+							{CORE.items.map((item) => (
+								<li>
+									{item.text}
+									{item.status === "planned" && <> <StatusBadge status="planned" /></>}
+								</li>
+							))}
 						</ul>
 						<a class="mk-btn secondary" href="/emdash/">Install the free plugin</a>
 					</article>

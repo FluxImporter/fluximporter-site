@@ -31,6 +31,8 @@ https://www.fluximporter.com; fluximporter.com redirects there with a 301 (a Red
 Cloudflare zone). Both are custom domains in `wrangler.jsonc`. Build logs are in the Cloudflare
 dashboard under Workers & Pages → fluximporter-website → Deployments.
 
+The build command in `wrangler.jsonc` builds the site before `wrangler deploy` and `wrangler preview`, so a Workers Builds run may build twice.
+
 To deploy by hand: `pnpm deploy` (needs `npx wrangler login`).
 
 ## Content

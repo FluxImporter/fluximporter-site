@@ -32,6 +32,7 @@ export const CORE = {
 		{ text: "Visual mapping wizard, with optional AI suggestions (bring your own key)" },
 		{ text: "Dry run before every import" },
 		{ text: "Schedules for URL feeds" },
+		{ text: "Run notifications: a summary email per run, plus alerts (coming in 0.10.0)", status: "planned" },
 		{ text: "Rollback of any run" },
 		{ text: "Record rules" },
 		{ text: "MCP tools for AI agents" },
