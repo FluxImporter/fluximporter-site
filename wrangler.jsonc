@@ -13,5 +13,7 @@
 	"assets": {
 		"directory": "./dist",
 		"not_found_handling": "404-page"
-	}
+	},
+	// Preview builds (pull requests) need the block; an empty one keeps the production settings.
+	"previews": {}
 }
