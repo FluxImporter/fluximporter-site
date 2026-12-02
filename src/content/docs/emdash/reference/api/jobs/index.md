@@ -136,6 +136,7 @@ Staged files are deleted with the job logs, after the number of days set in the 
 | [`jobs/pause`, `resume`, `cancel`, `retry`](#jobspause-jobsresume-jobscancel-jobsretry) | Changes a job's state | none |
 | [`jobs/rollback`](#jobsrollback) | Creates the rollback of an import | none |
 | [`jobs/clear-dry-runs`](#jobsclear-dry-runs) | Deletes old dry runs | none |
+| [`entries/info`](#entriesinfo) | Says which import last wrote each of a page of entries | none |
 | [`jobs/plan`](#jobsplan) | An agent's dry run from a saved template | `fluximporter__dry_run` |
 | [`jobs/start`](#jobsstart) | Runs an agent's dry run for real | `fluximporter__start_import` |
 | [`jobs/step`](#jobsstep) | Runs one batch of an agent's job | `fluximporter__next_batch` |
@@ -241,7 +242,43 @@ Lists jobs as the Jobs tab shows them: real imports, or dry runs, newest first, 
 
 </div>
 
-**Response:** `{ items, hasMore, cursor?, total? }`. From version 0.9.0, the first page (no `cursor`) has `total`, the exact number of jobs that match. Each item has `id`, `kind` (`import` or `rollback`), `status`, `dryRun`, `collection`, `locale`, `rollbackable`, `counters`, `createdAt` and `updatedAt`, and, when they apply, `progress` (`processed` of `total` records, while an import with a known record count reads its records), `origin` (`agent`, `schedule` or `wizard`), `scheduleId`, `templateId`, `rollbackOf`, `rolledBackBy`, `rollbackStatus`, `startedAs` and `errorCode`.
+**Response:** `{ items, hasMore, cursor?, total? }`. From version 0.9.0, the first page (no `cursor`) has `total`, the exact number of jobs that match. Each item has `id`, `kind` (`import` or `rollback`), `status`, `dryRun`, `collection`, `locale`, `rollbackable`, `counters`, `createdAt` and `updatedAt`, and, when they apply, `progress` (`processed` of `total` records, while an import with a known record count reads its records), `origin` (`agent`, `schedule` or `wizard`), `scheduleId`, `templateId`, `rollbackOf`, `rolledBackBy`, `rollbackStatus`, `startedAs` and `errorCode`. A real import whose file is still its source's latest fetch also has `staged: true`, which offers **Dry run the whole file again** (see [Re-run and re-import](/emdash/guides/re-import/)).
+
+### `entries/info`
+
+`POST /_emdash/api/plugins/fluximporter/entries/info` · strict
+
+Says which import last wrote each of up to 100 entries of one collection and locale, as the entry's **Import** panel and the **Last import** column show it. The body can be at most 16 KiB.
+
+<div class="fx-table" role="region" aria-label="entries/info fields" tabindex="0">
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `collection` | string | yes | The collection's slug. |
+| `locale` | string | yes | The entries' locale. |
+| `ids` | string[] | yes | 1 to 100 entry IDs. |
+
+</div>
+
+**Response:** an object keyed by entry ID. Entries the importer never wrote, or whose last import log retention deleted, are left out. Each value has `template` (the saved template's name, or `""` for a one-off import or a deleted template), `jobId` (the last run, an import or a rollback), `status` (the record's outcome, such as `updated`), `at` and `key` (the record key), and, when they apply, `templateId`, `schedule` (the name of the schedule that ran it), `sourceId` (the URL source it read) and `importJobId` (when the last run was a rollback, the import it undid).
+
+```json
+{
+  "success": true,
+  "data": {
+    "01JDQAB3C4D5E6F7G8H9J0K1M2": {
+      "template": "Supplier feed",
+      "templateId": "01JDQ6Y2B9C4D7E1F3G5H8J0KM",
+      "schedule": "Nightly supplier import",
+      "sourceId": "01JDQ9A4V7W2X5Y8Z1B3C6D9EF",
+      "jobId": "01JDQ8B5ZK3W9Y7C2M4N6P8R0T",
+      "status": "updated",
+      "at": "2026-12-01T02:00:41.120Z",
+      "key": "SKU-1042"
+    }
+  }
+}
+```
 
 ### `jobs/records`
 

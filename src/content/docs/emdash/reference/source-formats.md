@@ -98,6 +98,8 @@ With `"records": "feed/item"` this file has one record. How it reads:
 
 Every value is text, as in CSV. Only the five predefined entities (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`) and numeric character references are allowed. A DOCTYPE with an internal subset is refused (`xml_dtd_not_allowed`), and so is an XML declaration that names an encoding other than UTF-8 or ASCII.
 
+Nesting is limited to 1,000 levels. Above the records, deeper elements stop the source with `source_syntax`. Inside a record, counting the record element as the first level, an element nested deeper fails that record with `invalid_record`, and the other records are read.
+
 ## XLSX
 
 Excel workbooks in the `.xlsx` format. When the job is created, the chosen sheet is converted to JSON Lines and the job reads that copy, so the whole workbook is held in memory once. That's why workbooks have the lower 10 MiB limit.
@@ -109,7 +111,7 @@ Excel workbooks in the `.xlsx` format. When the job is created, the chosen sheet
 - **Rows:** rows without values are skipped, and cells to the right of the last header are ignored.
 - **Values:** numbers stay numbers, booleans stay booleans, text stays text, and an empty or error cell is empty. A formula cell gives the value saved in the file. A cell formatted as a date becomes ISO 8601 text without a timezone: `2026-03-01`, or `2026-03-01T09:30:00` when it has a time. Both the 1900 and 1904 date systems are read.
 
-A cell that can't be read is left out with a warning; a row whose only values can't be read is skipped. A workbook that can't be read at all stops job creation with `invalid_source`: an encrypted workbook, an old `.xls` file, ZIP64 or split archives, or a part larger than 100 MiB uncompressed.
+A cell that can't be read is left out with a warning; a row whose only values can't be read is skipped. A workbook that can't be read at all stops job creation with `invalid_source`: an encrypted workbook, an old `.xls` file, ZIP64 or split archives, a part larger than 100 MiB uncompressed, or a workbook that lists more than 131,072 relationships, 65,536 sheets, 65,536 custom number formats or 65,536 cell styles. Excel itself stays far below those counts.
 
 The converted copy is at most `maxSourceBytes`, and at most 32 MiB on Cloudflare Workers, where it's held in memory to be stored. A workbook can't be pasted; upload it or fetch it from a URL.
 

@@ -30,7 +30,7 @@ All of these hooks need the `content:read` capability.
 - `collection`: the collection's slug.
 - `isNew`: `true` for a create, `false` for an update.
 - `locale`: the entry's locale.
-- `actor` and `editedBy`: the Administrator who ran the import. A [scheduled import](/emdash/guides/schedules/) runs without a user, so its events have neither.
+- `actor` and `editedBy`: the Administrator who ran the import. A [scheduled import](/emdash/guides/schedules/) runs in the background, not in an Administrator's request, so don't count on these fields for its events: treat them as optional.
 
 `content:afterDelete` receives `id`, `collection` and `permanent`. The entry is already out of ordinary reads, so a plugin that needs its fields keeps its own copy from `content:afterSave`.
 
@@ -63,8 +63,8 @@ An entry an editor creates has no `flux_source_id`. An imported entry that an ed
 
 ## What to expect
 
-- **Draft first, then published.** The import saves an entry, then publishes it. `content:afterSave` sees a new entry as a draft; `content:afterPublish` follows when the import publishes. React to `content:afterPublish` when only live content matters.
-- **At least once.** EmDash runs each hook once per write, but a record can be written more than once: when the server stops in the middle of a batch, the resumed job repairs the record it was writing and can save it again. Make handlers idempotent, for example by keying your own records by `content.id`.
+- **Draft first, then published.** The import saves an entry, then publishes it. `content:afterSave` sees a new entry as a draft; `content:afterPublish` follows when the import publishes. Publishing doesn't run `content:afterSave` a second time, so each write gives one `content:afterSave`. React to `content:afterPublish` when only live content matters.
+- **Possibly more than once.** EmDash runs each hook once per write, but a record may be written more than once: if the server stops in the middle of a batch, the resumed job repairs the record it was writing and can save it again. Make handlers idempotent, for example by keying your own records by `content.id`.
 - **After the write.** EmDash runs the after-hooks once the write has succeeded, and may run them after the response. A hook that throws is logged by EmDash; it doesn't undo the write or fail the record.
 - **Dry runs run nothing.** A dry run, of an import or of a rollback, writes no entries, so no content hook runs.
 - **No "job finished" event.** EmDash has no hook for it, and plugins can't add one. A plugin that needs to know when a run ends reads the job through the [jobs API](/emdash/reference/api/jobs/).

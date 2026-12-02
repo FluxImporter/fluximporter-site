@@ -58,6 +58,9 @@ The **Last fetch** column shows **Never fetched**, **Fetched** with the time and
 | `TOO_MANY_REDIRECTS` | The server redirected more than 5 times. |
 | `TOO_LARGE` | The response is larger than the size limit. See [Size limits](#size-limits). |
 | `LENGTH_REQUIRED` | On Cloudflare Workers only: the response gave no usable `Content-Length` and was larger than 32 MiB. |
+| `TOO_MANY_PAGES` | A [paged](#apis-that-return-pages) feed had more pages with records than **Most pages**. |
+| `PAGING_OTHER_HOST` | A paged feed's next page was on another host than the source. |
+| `INVALID_SOURCE` | A page of a paged feed couldn't be read as the template says, or its next page was one already fetched. |
 | `CREDENTIAL_MISSING` | The source's credential has been deleted, or is now a [secret](#header-or-secret), which a URL source can't send. |
 | `CREDENTIALS_UNAVAILABLE` | The site can't decrypt its credentials. See [The encryption key](#the-encryption-key). |
 
@@ -74,6 +77,29 @@ When a fetch fails with `HTTP_ERROR`, the row shows the status the server answer
 - the source's `lastError` keeps them as `remote` (`code` and `message`), next to the HTTP `status`.
 
 Only a body sent as `application/json`, at most 8 KiB, with a code of capital letters, digits and underscores, is read. The message is cut to 500 characters, and control and text-direction characters are removed. Any other body is ignored, and the error shows its status only.
+
+## APIs that return pages
+
+Many JSON APIs return a page of records at a time. Tell the importer how to ask for the next page, and it fetches every page and imports them as one feed. This works for URL sources read as JSON or JSON Lines.
+
+In the wizard's **Source** step, the **Pages** settings show for a URL source read as JSON or JSON Lines. Under **Next page**, choose:
+
+- **No paging: one request**, the default.
+- **From the Link header**: the API sends the next page's address in a `Link: <…>; rel="next"` header, as GitHub's does.
+- **A next URL in the response**: the page's JSON holds the next page's address. Enter its **Next URL path**, such as `meta.next` or `links.next`. Not offered for JSON Lines.
+- **A page number**: the address takes a **Page parameter**, such as `page`, from a **First page** (1 unless you change it).
+- **An offset**: the address takes an **Offset parameter**, such as `offset` or `skip`. Set a **Page size** and a **Size parameter**, such as `limit`, to ask for that many records a page. The offset moves on by the records each page returned, so a server that returns fewer than you asked for skips nothing.
+
+**Most pages** (1 to 1,000, default 100) is a safety cap. A page with no records, or a page with no next address, ends the feed. A feed that still has records after **Most pages** pages fails with `TOO_MANY_PAGES` and imports nothing, so raise the cap if the feed really is that long. All pages share the source's [size limit](#size-limits) and one 120-second limit.
+
+The settings are saved in the template as [`source.paging`](/emdash/reference/template-format/#paging), so a [schedule](/emdash/guides/schedules/) that uses the template fetches every page too. Before its dry run, the wizard fetches the feed again with every page when its first fetch read only one.
+
+- Each page is requested with the source's credential. A next address on another host is refused with `PAGING_OTHER_HOST`, before anything is sent to it.
+- A failure on any page fails the whole fetch, and nothing from it is staged.
+- **Fetch now** on the Sources tab reads the first page only, to check the address and credential.
+- A template that removes [missing entries](/emdash/guides/missing-entries/) never runs that phase on part of a feed: run on a copy fetched without its paging, the job is refused with `PARTIAL_FEED`.
+
+A template with `source.paging` needs Flux Importer 0.10.0 or later.
 
 ## Edit or delete a source
 
