@@ -87,7 +87,7 @@ Reads the first records of an upload, as the wizard's Source step shows them, so
 
 A URL source is an `http` or `https` address, at most 2,048 characters, without a user name or password. Private and loopback addresses are refused, unless `allowPrivateNetwork` is on in development. A feed that needs a key uses a [credential](/emdash/reference/api/credentials/).
 
-A source row has `id`, `name`, `url`, `createdAt` and `updatedAt`, and, once set, `credential` (its name), `lastFetch` (`at`, `status`, `etag`, `lastModified`, `sha256`, `bytes`, `uploadId`, and `records` once an import has read it), `lastError` (`at`, `code`, `message`) and `lastImport` (the content and template of the last real import from it).
+A source row has `id`, `name`, `url`, `createdAt` and `updatedAt`, and, once set, `credential` (its name), `lastFetch` (`at`, `status`, `etag`, `lastModified`, `sha256`, `bytes`, `uploadId`, `pages` (the page requests it made), `paged`, a key for the [paging](/emdash/reference/template-format/#paging) it was fetched with, and `records` once an import has read it), `lastError` (`at`, `code`, `message`) and `lastImport` (the content and template of the last real import from it).
 
 From version 0.9.0, an `HTTP_ERROR` in `lastError` also has the `status` the server answered, and `remote` (`code`, `message`) when the server named its own error in a JSON body, as Flux Relay does. See [The server's own error](/emdash/guides/url-sources/#the-servers-own-error).
 
@@ -188,10 +188,11 @@ Fetches a source now and stages the result, as **Fetch now** does on the Sources
 | --- | --- | --- | --- |
 | `id` | string | yes | The source's ID. |
 | `force` | boolean | no | `true` fetches in full, without the cached validators. Default `false`. |
+| `source` | object | no | A template's [`source` block](/emdash/reference/template-format/#source-block). With `paging`, the fetch reads every page and stages them as one file, as an import from the source does. Without it, a URL source's fetch reads one page. |
 
 </div>
 
-**Response:** `{ changed, uploadId, bytes, sha256 }`. `changed` is `false` when the feed is the same as the last fetch; `uploadId` then names the copy already stored. A failed fetch is saved as the source's `lastError`.
+**Response:** `{ changed, uploadId, bytes, sha256, pagesRead }`. `pagesRead` is the number of page requests a URL source's fetch made: 1 without paging. `changed` is `false` when the feed is the same as the last fetch; `uploadId` then names the copy already stored. A failed fetch is saved as the source's `lastError`.
 
 ```json
 {
@@ -205,6 +206,8 @@ Fetches a source now and stages the result, as **Fetch now** does on the Sources
 }
 ```
 
+Before 0.10.0, `FETCH_FAILED`, `HTTP_ERROR`, `TOO_MANY_REDIRECTS` and `LENGTH_REQUIRED` answered 502. See [Error codes](/emdash/reference/error-codes/#sources).
+
 <div class="fx-table" role="region" aria-label="sources/fetch errors" tabindex="0">
 
 | Code | Status | Meaning |
@@ -213,11 +216,14 @@ Fetches a source now and stages the result, as **Fetch now** does on the Sources
 | `CREDENTIAL_MISSING` | 409 | The source's credential no longer exists. |
 | `CREDENTIALS_UNAVAILABLE` | 500 | Stored credentials can't be read, usually because `EMDASH_ENCRYPTION_KEY` isn't set. |
 | `URL_BLOCKED` | 400 | The address, or one it redirects to, isn't allowed. |
-| `FETCH_FAILED` | 502 | The address couldn't be reached, or it timed out. |
-| `HTTP_ERROR` | 502 | The server answered with an error status. |
-| `TOO_MANY_REDIRECTS` | 502 | More than 5 redirects. |
-| `LENGTH_REQUIRED` | 502 | On Workers, the response has no usable `Content-Length` and is larger than the 32 MiB Workers can buffer. |
+| `FETCH_FAILED` | 503 | The address couldn't be reached, or it timed out. |
+| `HTTP_ERROR` | 503 | The server answered with an error status. |
+| `TOO_MANY_REDIRECTS` | 503 | More than 5 redirects. |
+| `LENGTH_REQUIRED` | 503 | On Workers, the response has no usable `Content-Length` and is larger than the 32 MiB Workers can buffer. |
 | `TOO_LARGE` | 413 | The feed is over the size limit. |
+| `TOO_MANY_PAGES` | 413 | With `source.paging`: more pages with records than `maxPages`. |
+| `PAGING_OTHER_HOST` | 400 | With `source.paging`: a next page on another host than the source. |
+| `INVALID_SOURCE` | 400 | With `source.paging`: a page that can't be read as the `source` block says, or a next page already fetched. |
 | `CONFLICT` | 409 | The source was changed or deleted during the fetch. |
 
 </div>

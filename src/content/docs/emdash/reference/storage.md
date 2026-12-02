@@ -13,14 +13,14 @@ These are the collections Flux Importer declares. Each row is a JSON document.
 | Collection | What each row holds | Deleted by retention |
 | --- | --- | --- |
 | `jobs` | One import or rollback job: its template (a copy, as it was at creation), options, status, cursor, counters, warnings and error. | Yes |
-| `records` | One record a job read: its outcome, source key, entry ID, field changes, errors and warnings. | Yes, with its job |
+| `records` | One record a job read: its outcome, source key, entry ID, field changes, errors and warnings. Indexed by entry, so an entry's **Import** panel finds its latest run. | Yes, with its job |
 | `journal` | What a real job changed in one entry, written before the change: whether it created the entry, or what the entry held before. Rollbacks read it. | Yes, with its job |
 | `journalMedia` | One media item a real job's upload created. A rollback lists them in its warnings. | Yes, with its job |
 | `links` | One row per imported entry, keyed by collection, locale and source key: the entry ID, the revision the importer last wrote, a fingerprint of each mapped value, and the owner. This is how a later run finds the entry a record updates. | No |
 | `media` | The site-wide media map: each downloaded URL and the media item it became, with its type, size and validators. Later imports reuse the item instead of downloading again. | No |
 | `templates` | Saved templates, with name, description, revision and who changed them. | No |
 | `sources` | Saved URL sources: name, URL, credential name, the last fetch (time, status, hash, size, staged file) and the last error. | No |
-| `schedules` | Schedules: template, source, cron expression, options, whether they're enabled or paused, and the log of their last 20 runs. | No |
+| `schedules` | Schedules: template, source, cron expression, options, the addresses to email, the SHA-256 of a webhook token (never the token), whether they're enabled or paused, and the log of their last 20 runs. | No |
 
 Templates, sources and schedules stay until you delete them on their tabs. Links and the media map are never deleted by the plugin: they connect your source keys and URLs to entries and media items across runs, and deleting them would make the next import create duplicates.
 

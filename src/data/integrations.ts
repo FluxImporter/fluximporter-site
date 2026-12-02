@@ -56,6 +56,15 @@ export const INTEGRATIONS: Integration[] = [
 		runtime: BOTH,
 		note: "Fetched on demand or on a schedule, with an optional header credential",
 	},
+	{
+		slug: "run-notifications",
+		name: "Run notifications",
+		category: "Operations",
+		status: "Available",
+		plan: "Free",
+		runtime: BOTH,
+		note: "A summary email per scheduled run, plus alerts; needs an email provider in EmDash",
+	},
 
 	// In development (Pro).
 	{
@@ -97,14 +106,6 @@ export const INTEGRATIONS: Integration[] = [
 		plan: "Free",
 	},
 	{ slug: "api-oauth", name: "OAuth for APIs", category: "APIs", status: "Planned", plan: "Pro" },
-	{
-		slug: "run-notifications",
-		name: "Run notifications",
-		category: "Operations",
-		status: "Planned",
-		plan: "Free",
-		note: "Coming in 0.10.0: a summary email per run, plus alerts",
-	},
 	{ slug: "mysql-mariadb", name: "MySQL / MariaDB", category: "Databases", status: "Planned", plan: "Pro" },
 	{ slug: "postgresql", name: "PostgreSQL", category: "Databases", status: "Planned", plan: "Pro" },
 	{

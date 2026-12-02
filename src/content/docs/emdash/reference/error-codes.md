@@ -54,7 +54,7 @@ Reading files and pasted text, and fetching URL sources.
 
 | Code | Status | Meaning | What to do |
 | --- | --- | --- | --- |
-| `INVALID_SOURCE` | 400 | The data couldn't be read with the format settings given: a CSV or JSON syntax error, a missing records path, a file that isn't UTF-8, an XML DTD. `details.code` names the reader's code; the message gives the byte offset. | Check the format, the records path and the encoding. See [Source formats](/emdash/reference/source-formats/). |
+| `INVALID_SOURCE` | 400 | The data couldn't be read with the format settings given: a CSV or JSON syntax error, a missing records path, a file that isn't UTF-8, an XML DTD. `details.code` names the reader's code; the message gives the byte offset. A page of a [paged](/emdash/reference/template-format/#paging) feed that can't be read, or a next page that repeats one already fetched, is `INVALID_SOURCE` too. | Check the format, the records path and the encoding. See [Source formats](/emdash/reference/source-formats/). |
 | `INVALID_FORMAT` | 400 | Excel data sent as text, in a paste or in `dry_run`. "XLSX can only be uploaded as a file." | Upload the workbook, or use a URL source. |
 | `EMPTY_BODY` | 400 | The pasted text is empty or only whitespace. | Paste some data. |
 | `TOO_LARGE` | 413 | Text over 1 MiB given to `dry_run` or `templates/suggest`, a URL source's reply over `maxSourceBytes`, or an Excel sheet that converts to more than the limit. | Upload the file instead, or make it smaller. |
@@ -62,18 +62,22 @@ Reading files and pasted text, and fetching URL sources.
 | `UPLOAD_NOT_FOUND` | 404 | The uploaded file is no longer staged, for example after retention removed it. | Upload it again. |
 | `SOURCE_NOT_FOUND` | 404 | The saved source a schedule or a suggestion names doesn't exist. | Choose another source. |
 | `URL_BLOCKED` | 400 | The URL isn't allowed: not `http` or `https`, longer than 2,048 characters, with a user name or password, or a host that resolves to a private or loopback address. | Use a public address. See [URL sources](/emdash/guides/url-sources/). |
-| `FETCH_FAILED` | 502 | The address couldn't be reached: DNS failed, the connection failed or it timed out. | Check the URL and that the host is up. |
-| `HTTP_ERROR` | 502 | The address answered with an error status. The message gives it. | Check the URL and its credential. |
-| `TOO_MANY_REDIRECTS` | 502 | The address redirected too many times. | Use the final URL. |
-| `LENGTH_REQUIRED` | 502 | On Workers, the reply has no usable `Content-Length` and is larger than Workers can buffer. | Serve the feed with a `Content-Length`, or run on Node. |
+| `FETCH_FAILED` | 503 | The address couldn't be reached: DNS failed, the connection failed or it timed out. | Check the URL and that the host is up. |
+| `HTTP_ERROR` | 503 | The address answered with an error status. The message gives it. | Check the URL and its credential. |
+| `TOO_MANY_REDIRECTS` | 503 | The address redirected too many times. | Use the final URL. |
+| `LENGTH_REQUIRED` | 503 | On Workers, the reply has no usable `Content-Length` and is larger than Workers can buffer. | Serve the feed with a `Content-Length`, or run on Node. |
+| `TOO_MANY_PAGES` | 413 | A paged feed had more pages with records than the template's `maxPages`. Nothing is staged. | Raise **Most pages**, or check the API. See [APIs that return pages](/emdash/guides/url-sources/#apis-that-return-pages). |
+| `PAGING_OTHER_HOST` | 400 | A paged feed's next page is on another scheme, host or port than the source. It isn't requested. | Check the API's next-page addresses. |
 | `CREDENTIAL_MISSING` | 409 | The credential the source uses no longer exists. | Add the credential again, or edit the source. |
 | `CREDENTIALS_UNAVAILABLE` | 500 | The stored credentials can't be read, usually because `EMDASH_ENCRYPTION_KEY` is missing or changed. | Set the key the credentials were saved with. |
 | `CONFLICT` | 409 | A source with that name exists, or the source or credentials changed during the request. | Choose another name, or try again. |
 | `SOURCE_IN_USE` | 409 | A schedule reads this source, so it can't be deleted. `details.scheduleIds` names the schedules. | Delete or change the schedules first. |
 | `PROVIDER_MISSING` | 409 | From version 0.9.0. No installed package adds the source's kind, for example after Flux Importer Pro was removed. | Install the package again, or delete the source. |
 | `BAD_CONFIG` | 400 | From version 0.9.0. A source's settings, or a credential they name, aren't valid for its kind. | Fix the settings, or add the credential. |
-| `PROVIDER_FAILED` | 400 or 502 | From version 0.9.0. The package that adds the source's kind failed while checking its settings (400) or fetching (502). | Check the source's settings and its server. |
-| `PROVIDER_BAD_RESULT` | 502 | From version 0.9.0. The package that adds the source's kind returned a fetch result the importer can't use. Nothing is kept. | Update the package. |
+| `PROVIDER_FAILED` | 400 or 503 | From version 0.9.0. The package that adds the source's kind failed while checking its settings (400) or fetching (503). | Check the source's settings and its server. |
+| `PROVIDER_BAD_RESULT` | 503 | From version 0.9.0. The package that adds the source's kind returned a fetch result the importer can't use. Nothing is kept. | Update the package. |
+
+Before 0.10.0, `FETCH_FAILED`, `HTTP_ERROR`, `TOO_MANY_REDIRECTS`, `LENGTH_REQUIRED` and a provider's fetch failure answered 502. They answer 503 now because Cloudflare's proxy replaces an origin's 502 with its own error page, dropping the JSON body that holds the code; a 503 passes through.
 
 ## Templates
 
@@ -105,6 +109,12 @@ Reading files and pasted text, and fetching URL sources.
 | `INVALID_TRANSITION` | 409 | The job can't do that in its current state, such as rolling back a running job, a dry run or a job already rolled back. | Reload the job and check its status. See [Job states](/emdash/reference/job-states/). |
 | `CONFLICT` | 409 | The job changed during the request. | Try again. |
 | `LOG_TOO_LARGE` | 413 | The job's log is over 8 MiB as one CSV. | Download it per outcome, such as the failed records only. |
+| `PARTIAL_FEED` | 409 | The template pages through an API and handles missing entries, but the file is a fetch made without that paging, such as page 1 alone. With `reuseStaged`, `details.staged` is `true`. | Fetch the source with the template's paging (a run from the source does), or run with `missing: false`. |
+| `NO_STAGED_FILE` | 409 | `reuseStaged` on a source that was never fetched or whose file is gone, or `dryRunOf` on a dry run whose file is gone. | Fetch the source again, then run the import. |
+| `DRY_RUN_USED` | 409 | `dryRunOf` names a dry run that was already imported. `details.jobId` names the import. | Open that import. |
+| `NOT_A_DRY_RUN` | 409 | `dryRunOf` names a job that isn't a dry run. | Name a dry run. |
+| `DRY_RUN_INCOMPLETE` | 409 | `dryRunOf` names a dry run that hasn't completed. `details.status` names its status. | Finish the dry run first. |
+| `AGENT_DRY_RUN` | 409 | `dryRunOf` names a dry run an agent made with `dry_run`. | The agent imports it with `start_import`. |
 
 ### Job errors
 
@@ -120,6 +130,8 @@ A job that stops on an error keeps it in `error`, as `{ code, message }`, in low
 | `source_id_field_invalid` | The collection's `flux_source_id` field isn't usable. | Check the field in the collection's schema. |
 | `media_config` | EmDash can't store media at all. | Check EmDash's `storage` configuration. |
 | `csv_syntax`, `source_syntax`, `unsupported_encoding`, `xml_dtd_not_allowed`, `invalid_source` | The data couldn't be read at a byte offset, given in the message. | Fix the file and start a new import. |
+| `TOO_FEW_RECORDS` | The source had fewer records than the job's `minRecords`, so nothing was imported or removed. The message gives both numbers. Resuming fails the same way. | Check the feed. See [Too few records](/emdash/guides/schedules/#too-few-records). |
+| `KEY_NOT_FOUND` | A job with `onlyKey` found no record with that key in its file. | Check the key, or fetch the source again. See [Re-run and re-import](/emdash/guides/re-import/). |
 
 Per-record errors, such as `term_not_found` or `reference_not_found`, fail one record, not the job. They're listed in [Job states and record outcomes](/emdash/reference/job-states/).
 
@@ -137,6 +149,16 @@ Per-record errors, such as `term_not_found` or `reference_not_found`, fail one r
 | `TEMPLATE_PROBLEMS` | 409 | The template doesn't fit the site, so it can't be scheduled. `details.problems` lists why. | Fix the template first. |
 | `TEMPLATE_NOT_FOUND`, `SOURCE_NOT_FOUND` | 404 | The template or source the schedule names doesn't exist. | Choose another one. |
 
+The public [webhook trigger](/emdash/guides/schedules/#start-a-run-from-a-webhook), `schedules/trigger`, answers its own codes, with fixed messages:
+
+| Code | Status | Meaning | What to do |
+| --- | --- | --- | --- |
+| `UNAUTHORIZED` | 401 | The token is wrong or missing, or there's no such schedule or trigger. | Don't retry; fix the token. |
+| `SCHEDULE_PAUSED` | 409 | The schedule is paused. | Resume it first. |
+| `SCHEDULE_BUSY` | 409 | A run of the schedule, or another import of its source, is in progress. The trigger isn't queued, and no job ID is given. | Retry once the run has ended, with backoff. |
+| `CONFLICT` | 409 | The schedule kept changing while the trigger was being recorded. | Retry after a few seconds. |
+| `TOO_MANY_TRIGGERS` | 429 | Within 60 seconds of the last accepted trigger. `Retry-After` gives the seconds left. | Wait that long. |
+
 ### Schedule pauses
 
 When a scheduled run can't start or ends badly, the schedule pauses itself. `pause.reason` is one of these codes; the admin shows the sentence after "Paused:".
@@ -152,12 +174,15 @@ When a scheduled run can't start or ends badly, the schedule pauses itself. `pau
 | `credential_missing` | its source's credential no longer exists |
 | `url_blocked` | its source's address cannot be fetched from the site |
 | `too_large` | the feed was larger than the site accepts |
+| `too_many_pages` | the feed had more pages than its template's Most pages |
+| `paging_other_host` | the feed's next page was on another host than its source |
 | `fetch_failed` | the feed could not be fetched several times in a row |
 | `job_failed` | an import it ran failed |
 | `cancelled` | an import it ran was cancelled |
 | `rolled_back` | an import it ran was rolled back |
 | `missing_refused` | too many entries were missing from the feed |
 | `empty_feed` | the feed was empty |
+| `too_few_records` | the source had too few records |
 
 Fix the cause, then resume the schedule. A launch that fails also records an error code in `lastLaunch.errorCode`, such as `TEMPLATE_CHANGED`, `SOURCE_CHANGED` or `CREATOR_GONE`.
 

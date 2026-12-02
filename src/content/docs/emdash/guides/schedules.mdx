@@ -35,8 +35,10 @@ Only Administrators can create and change schedules. A site holds at most 20 sch
 4. Under **When it runs**, choose **Hourly**, **Daily**, **Weekly** or **Custom**, and set the time. See [When it runs](#when-it-runs).
 5. Under **Imported entries**, choose **Publish them** or **Save them as drafts**.
 6. Optionally set a **Batch size**: entries per batch, from 1 to 500. Left empty, it is 50. On Cloudflare Workers a smaller cap applies; see [On Cloudflare Workers](#on-cloudflare-workers).
-7. If the template handles [missing entries](/emdash/guides/missing-entries/), choose what the schedule does about them. See [Missing entries](#missing-entries).
-8. Choose **Create schedule**.
+7. Optionally set **Fail the run when the source has fewer than this many records**. See [Too few records](#too-few-records).
+8. Under **Notifications**, optionally list the addresses to email and choose the **Run summary**. See [Notification emails](#notification-emails).
+9. If the template handles [missing entries](/emdash/guides/missing-entries/), choose what the schedule does about them. See [Missing entries](#missing-entries).
+10. Choose **Create schedule**.
 
 </Steps>
 
@@ -78,6 +80,40 @@ When the template [handles entries missing from the feed](/emdash/guides/missing
 
 A schedule can lower the threshold, never raise it.
 
+## Too few records
+
+A feed that suddenly holds far fewer records than usual, such as an API that answers with an empty page during an outage, can do damage: with [missing entries](/emdash/guides/missing-entries/) handled, every entry that isn't in it looks missing. **Fail the run when the source has fewer than this many records** guards against that. It takes a whole number from 1 to 1,000,000, and is empty (off) by default.
+
+Before it writes anything, the run counts the source's records: the ones that can be read and that the template's [filter](/emdash/reference/template-format/#source-block) keeps. Below the number you set, the run fails with `TOO_FEW_RECORDS` and imports and removes nothing. The import's page says how many records the source had and how many it needed, and the schedule pauses with **the source had too few records**. Check the feed, then switch the schedule back on.
+
+A manual import can set the same guard through the API, as `minRecords` on [`jobs/create`](/emdash/reference/api/jobs/create/).
+
+## Notification emails
+
+A schedule can email up to 10 addresses about its runs. In the schedule's dialog, under **Notifications**:
+
+- **Email these addresses**: separated by commas, semicolons or spaces. Each address can be listed once.
+- **Run summary**: **After every run**, **Only when something went wrong** (the default) or **Never**. Something went wrong when the import failed, a record failed, or too many entries were missing from the feed.
+
+Whatever the **Run summary** choice, each address also gets an **alert** when:
+
+- the feed can't be fetched (once, not again on each failed attempt, until a run succeeds or you switch the schedule back on);
+- the source can't be read, such as a CSV whose header is broken;
+- the source had [too few records](#too-few-records);
+- the schedule pauses itself.
+
+An alert takes the place of that run's summary and includes it, so each address gets at most one email per run. The summary's subject is "Import report", with the schedule's name, the site's name and the date. It gives the outcome, the counts, up to 10 failed rows with their errors, the source's name and host (never its full address), the next run and a link to the import. An alert's subject starts "Import problem" and says what happened. Emails are plain text. A failed import's error is given as a fixed sentence with its code, never the underlying message, which could name a host or hold a secret.
+
+Only scheduled runs send email, including [Run now](#run-now) and a [webhook](#start-a-run-from-a-webhook). Dry runs and imports you run from the wizard send none.
+
+:::note[An email provider is needed]
+EmDash sends the emails through its active email provider, shown in the admin under **Settings → Email**: its built-in SMTP transport or a provider plugin. Without one, nothing is sent, and the run log says who couldn't be emailed. In development, EmDash's console provider prints the emails in the terminal instead of sending them. See EmDash's [Email Setup](https://docs.emdashcms.com/guides/email/).
+:::
+
+The [run log](#run-log) shows under each run **Emailed** with the addresses that were sent to, and **Couldn't email** with any that failed. Alerts about launches that failed before an import started are listed under **Alerts about runs that didn't start**.
+
+The addresses are never shown to agents: [`list_schedules`](/emdash/reference/agent-tools/#list_schedules) leaves them out.
+
 ## What a run does
 
 At its time, a schedule fetches its source and creates an import job, which the importer runs in the background, batch by batch. The run's import appears in the **Jobs** tab, marked **Schedule**, and can be [rolled back](/emdash/guides/rollback/) like any other.
@@ -95,9 +131,50 @@ Every import a schedule runs keeps a journal, so it can be rolled back.
 
 **Run now** queues a run straight away instead of waiting for the timetable. It follows the same rules: when the feed hasn't changed, nothing is imported. Run now is only offered while the schedule is active, and is refused with `SCHEDULE_BUSY` while an import from that source is still running.
 
+### Start a run from a webhook
+
+A service can start a schedule the way **Run now** does, by calling a webhook, so a feed is imported as soon as it changes rather than at the next scheduled time. A headless CMS that sends a webhook on publish, an automation service such as Zapier, Make or n8n, or a `curl` in a script can all call it.
+
+<Steps>
+
+1. Open the schedule's **⋯** menu and choose **Edit**. (The webhook trigger appears once the schedule exists.)
+2. Under **Webhook trigger**, choose **Create a trigger token**.
+3. Copy the **Trigger URL** and the **Trigger token**, each with its **Copy** button. The token is shown only once.
+4. Give both to the service: it sends a `POST` to the URL, with the token in the `X-Flux-Trigger-Token` header.
+
+</Steps>
+
+```sh
+curl -X POST "https://example.com/_emdash/api/plugins/fluximporter/schedules/trigger?id=01JDQ…" \
+  -H "X-Flux-Trigger-Token: $FLUX_TRIGGER_TOKEN"
+```
+
+The call needs no sign-in. Any body, such as a CMS's JSON payload, is ignored, up to 64 KiB; a larger one gets `413` from EmDash. A trigger starts the schedule as **Run now** does, with the same rules, and the schedule then runs on its timetable as before.
+
+<div class="fx-table" role="region" aria-label="Webhook trigger answers" tabindex="0">
+
+| Status | Code | What it means | What the caller does |
+| --- | --- | --- | --- |
+| `202` | | Queued. The run starts as Run now's does. | Nothing. |
+| `401` | `UNAUTHORIZED` | The token is wrong or missing, or the schedule has no trigger. | Don't retry: fix the token. |
+| `409` | `SCHEDULE_PAUSED` | The schedule is paused. | Don't retry: switch the schedule back on first. |
+| `409` | `SCHEDULE_BUSY` | A run of the schedule, or another import of its source, is in progress. The trigger isn't queued. | Retry once the run has ended, backing off (1, 2, then 5 minutes, for example). |
+| `409` | `CONFLICT` | The schedule was changing at that moment. | Retry after a few seconds. |
+| `429` | `TOO_MANY_TRIGGERS` | Within 60 seconds of the last accepted trigger. | Wait the seconds the `Retry-After` header gives. |
+
+</div>
+
+The token is checked first, so a wrong token always gets `401`, whatever state the schedule is in. Only the token's SHA-256 is stored. **Rotate the token** replaces it and ends the old one at once; **Revoke the token** (after you confirm) turns the trigger off. Neither changes the schedule itself.
+
+:::caution[Behind Cloudflare Access]
+If Cloudflare Access protects the site, add the path `/_emdash/api/plugins/fluximporter/schedules/trigger` to an Access application with a **Bypass** policy for **Everyone**, as EmDash's [Set up Access](https://docs.emdashcms.com/guides/authentication/#set-up-access) guide describes for public paths. Otherwise the webhook gets Access's login page. The trigger still checks its token.
+:::
+
+Every call reaches the site, even the ones it refuses. To drop floods before they do, add a Cloudflare rate limiting rule for the trigger's path, such as 10 requests per 10 seconds per IP. Pick a rate above the bursts your sender makes: a CMS that calls on every save may send several at once.
+
 ### Run log
 
-**Run log** lists the schedule's last 20 runs, newest first: when each one finished, its outcome (**Completed**, **Failed**, **Cancelled**, or stopped because the feed was empty or too many entries were missing), its record counts, and a link to the import. A run that was rolled back says **Rolled back**. Deleting a schedule deletes its run log; the imports it ran stay.
+**Run log** lists the schedule's last 20 runs, newest first: when each one finished, its outcome (**Completed**, **Failed**, **Cancelled**, or stopped because the feed was empty, the source had too few records or too many entries were missing), its record counts, who was [emailed](#notification-emails), and a link to the import. A run that was rolled back says **Rolled back**. Deleting a schedule deletes its run log; the imports it ran stay.
 
 ## Active and paused
 
@@ -118,12 +195,15 @@ A schedule also pauses itself when something needs your attention, and the row s
 | its source's credential no longer exists | Add the credential again, then switch it back on. |
 | its source's address cannot be fetched from the site | Fix the address, then switch it back on. |
 | the feed was larger than the site accepts | Raise `maxSourceBytes`, or ask for a smaller feed. |
+| the feed had more pages than its template's Most pages | Raise **Most pages** in the template's [paging](/emdash/guides/url-sources/#apis-that-return-pages), or check the API. |
+| the feed's next page was on another host than its source | Check the API's next-page addresses. See [APIs that return pages](/emdash/guides/url-sources/#apis-that-return-pages). |
 | the feed could not be fetched several times in a row | Three launches failed in a row. Check the source with **Fetch now**. |
 | an import it ran failed | Look at the import in **Jobs**. |
 | an import it ran was cancelled | Switch it back on when you're ready. |
 | an import it ran was rolled back | Switch it back on when the feed is right. |
 | too many entries were missing from the feed | Check the feed. See [Missing entries](/emdash/guides/missing-entries/). |
 | the feed was empty | Check the feed. A run that reads no record stops rather than treating every entry as missing. |
+| the source had too few records | Check the feed. See [Too few records](#too-few-records). |
 
 </div>
 
@@ -131,7 +211,7 @@ A schedule pins the template version and the source's address and credential it 
 
 ### Who a schedule runs as
 
-A schedule runs on behalf of the Administrator who last turned it on: who created it, resumed it, or changed what it runs. Before each run, the importer checks that this person still exists and still has the `import:execute` permission. If not, the schedule pauses, and another Administrator can switch it back on to take it over. The entries a scheduled run writes aren't attributed to this person, or to anyone. See [Permissions](/emdash/permissions/).
+A schedule runs on behalf of the Administrator who last turned it on: who created it, resumed it, or changed what it runs. Before each run, the importer checks that this person still exists and still has the `import:execute` permission. If not, the schedule pauses, and another Administrator can switch it back on to take it over. The run doesn't happen in this person's session, so don't rely on the entries it writes being attributed to them. See [Permissions](/emdash/permissions/).
 
 ## During a site import
 
