@@ -66,6 +66,7 @@ Under **How to read it**:
 - **Format**: detected from the file name or address. When the address names no format, the wizard assumes CSV and says so. Change it if the data is another format.
 - **Records path** (JSON and XML): where the records are. For JSON, dot-separated keys, such as `data.products`; leave it empty for a top-level list. For XML, element names from the root, such as `feed/item`.
 - **Sheet** and **Header row** (XLSX): a sheet name or its number from 1, and the row that holds the column names. Leave them empty for the first sheet and row 1.
+- **Pages** (a URL source read as JSON or JSON Lines): how to ask the API for its next page, so every page is imported as one feed. See [APIs that return pages](/emdash/guides/url-sources/#apis-that-return-pages).
 - **Row filter**: optional. A JSONata expression; only the records it's true for are imported. Records it leaves out are counted as filtered out.
 
 Each change reads the sample again. The **Sample** table lists each key with its first values: the first 5 records, and the first 200 keys. Every key can still be mapped later.
@@ -220,7 +221,7 @@ See [Templates](/emdash/guides/templates/).
 
 ## Preview
 
-Preview runs the import as a **dry run**: it checks every record and writes nothing. When it finishes, it says how many records it read, then **What the import would do**: how many records it would create, update or leave unchanged, and how many would fail, conflict, be locked or be filtered out. With a missing-entries action, it also counts the entries that would be unpublished or trashed.
+Preview runs the import as a **dry run**: it checks every record and writes nothing. For a source with **Pages** set whose sample read only the first page, it fetches every page first. When it finishes, it says how many records it read, then **What the import would do**: how many records it would create, update or leave unchanged, and how many would fail, conflict, be locked or be filtered out. With a missing-entries action, it also counts the entries that would be unpublished or trashed.
 
 The records table lists each record's key, its **Action** and its **Changes**: each field's value before and after, or why the record would fail. **Show records** filters it: **All**, **Will change**, **Warnings**, **Failed**, **Conflicts**, **Locked** and **Filtered out**, each with its exact count. **Will change** lists the records that would create, update, trash or unpublish an entry; **Warnings** lists the records with a warning.
 

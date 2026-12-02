@@ -57,6 +57,15 @@ export const INTEGRATIONS: Integration[] = [
 		note: "Fetched on demand or on a schedule, with an optional header credential",
 	},
 	{
+		slug: "rest-apis",
+		name: "REST APIs with pagination",
+		category: "APIs",
+		status: "Available",
+		plan: "Free",
+		runtime: BOTH,
+		note: "JSON or JSON Lines over GET: Link header, next URL, page number or offset",
+	},
+	{
 		slug: "run-notifications",
 		name: "Run notifications",
 		category: "Operations",
@@ -98,9 +107,10 @@ export const INTEGRATIONS: Integration[] = [
 	// Planned.
 	{ slug: "google-sheets", name: "Google Sheets", category: "Spreadsheets", status: "Planned", plan: "Free" },
 	{ slug: "s3-r2", name: "S3 / R2 file pickup", category: "Cloud storage", status: "Planned", plan: "Free" },
+	// Keeps the old "REST and GraphQL" slug, so enquiries made from that row still say where from.
 	{
 		slug: "rest-graphql",
-		name: "REST and GraphQL APIs with pagination",
+		name: "GraphQL APIs",
 		category: "APIs",
 		status: "Planned",
 		plan: "Free",

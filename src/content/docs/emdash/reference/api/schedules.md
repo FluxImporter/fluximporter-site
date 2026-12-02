@@ -4,7 +4,7 @@ description: Routes that create, change, run, list and delete scheduled URL impo
 lede: Create scheduled imports of a URL source with a saved template, run one now, and read when each runs next and how its last runs went.
 ---
 
-Every route here is a `POST` to `/_emdash/api/plugins/fluximporter/<route>` with a JSON body, and needs an Administrator, except the public [`schedules/trigger`](#schedulestrigger). See [Before you call the API](/emdash/reference/api/jobs/#before-you-call-the-api) for authentication, the response envelope and the errors any route can return. Every schedule route is **strict** and takes a body of at most 16 KiB. For how schedules behave, see [Schedules](/emdash/guides/schedules/).
+Every route here is a `POST` to `/_emdash/api/plugins/fluximporter/<route>` with a JSON body, and needs an Administrator, except the public [`schedules/trigger`](#schedulestrigger), which takes the schedule's ID in the query. See [Before you call the API](/emdash/reference/api/jobs/#before-you-call-the-api) for authentication, the response envelope and the errors any route can return. Every other schedule route is **strict** and takes a body of at most 16 KiB; `schedules/trigger` accepts any body up to 64 KiB and ignores it. For how schedules behave, see [Schedules](/emdash/guides/schedules/).
 
 <div class="fx-table" role="region" aria-label="Schedule routes" tabindex="0">
 
