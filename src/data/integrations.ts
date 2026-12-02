@@ -97,6 +97,14 @@ export const INTEGRATIONS: Integration[] = [
 		plan: "Free",
 	},
 	{ slug: "api-oauth", name: "OAuth for APIs", category: "APIs", status: "Planned", plan: "Pro" },
+	{
+		slug: "run-notifications",
+		name: "Run notifications",
+		category: "Operations",
+		status: "Planned",
+		plan: "Free",
+		note: "Coming in 0.10.0: a summary email per run, plus alerts",
+	},
 	{ slug: "mysql-mariadb", name: "MySQL / MariaDB", category: "Databases", status: "Planned", plan: "Pro" },
 	{ slug: "postgresql", name: "PostgreSQL", category: "Databases", status: "Planned", plan: "Pro" },
 	{
