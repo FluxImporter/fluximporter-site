@@ -1,0 +1,127 @@
+---
+title: Install Flux Importer Pro
+description: Install Flux Importer Pro in an EmDash site with your licence key - the .npmrc line, FLUX_PRO_KEY locally and in CI, the two calls in astro.config.mjs, and what to do on Workers.
+lede: Flux Importer Pro installs from the licence service with your licence key, then replaces the free importer's two calls in astro.config.mjs. Workers and sandboxed sites read their connectors through Flux Relay.
+sidebar:
+  label: Install
+tableOfContents:
+  maxHeadingLevel: 2
+---
+
+Flux Importer Pro goes on sale at launch. You need a licence key to install it: the package downloads only for a valid key, so until you have one there is nothing to install. This page describes the install you'll do with your key. If you haven't read it yet, [Flux Importer Pro](/emdash/pro/) says what Pro adds.
+
+## Requirements
+
+- Everything the [free importer needs](/emdash/#requirements): EmDash, Astro, `@astrojs/react` and `@cloudflare/kumo`.
+- A Flux Importer Pro **licence key**, which looks like `FLUX-7K2QD-0M4XR-PZ9TB-3HC1W`. It comes in your purchase email.
+- For the FTP, FTPS, SFTP and SQL Server connectors to run on your own site: **Node 22.16** or later. A site on Cloudflare Workers, or a sandboxed plugin, can't open those connections. [See below](#workers-and-sandboxed-sites).
+- `EMDASH_ENCRYPTION_KEY` set on the site, because the licence key and the connectors' passwords are stored encrypted. See [the encryption key](/emdash/guides/url-sources/#the-encryption-key).
+
+## Install in four steps
+
+1. **Tell your package manager where the key goes.** Add one line to the `.npmrc` in your project's root:
+
+   ```ini title=".npmrc"
+   //licences.fluximporter.com/:_authToken=${FLUX_PRO_KEY}
+   ```
+
+   The line holds no secret, only the name of an environment variable, so it is safe to commit. npm and pnpm send the variable's value as `Authorization: Bearer <key>` to that host, and only that host. The key never goes in a URL, and the lockfile stores only the URL.
+
+2. **Set `FLUX_PRO_KEY` to your key** in the shell you install from, without putting it in a file you commit:
+
+   ```sh
+   export FLUX_PRO_KEY=FLUX-…
+   ```
+
+3. **Add the package** from the licence service, with the version you want in place of `<version>`:
+
+   ```sh
+   pnpm add https://licences.fluximporter.com/v1/download/emdash/<version>
+   ```
+
+   With npm, `npm install` takes the same address. The package is `@fluximporter/emdash-pro`. It depends on the free importer and brings it along, so you don't add `@fluximporter/emdash` yourself.
+
+4. **Register the plugin.** Pro replaces the importer's two calls with its own, which take the same options. Import them from `@fluximporter/emdash-pro` instead of `@fluximporter/emdash`:
+
+   ```js title="astro.config.mjs" {6,16,18}
+   import { defineConfig } from "astro/config";
+   import cloudflare from "@astrojs/cloudflare";
+   import react from "@astrojs/react";
+   import emdash from "emdash/astro";
+   import { d1, r2 } from "@emdash-cms/cloudflare";
+   import { fluxImporterPro, fluxImporterProRoutes } from "@fluximporter/emdash-pro";
+
+   export default defineConfig({
+     output: "server",
+     adapter: cloudflare(),
+     integrations: [
+       react(),
+       emdash({
+         database: d1({ binding: "DB" }),
+         storage: r2({ binding: "MEDIA" }),
+         plugins: [fluxImporterPro()],
+       }),
+       fluxImporterProRoutes(),
+     ],
+   });
+   ```
+
+   This is the [free importer's setup](/emdash/#install-in-three-steps) with the import and the two highlighted calls changed. Keep your own database, storage and adapter: on Node, that is EmDash's `sqlite()` and `local()` storage, and nothing else changes.
+
+   `fluxImporterPro()` replaces `fluxImporter()`, and `fluxImporterProRoutes()` replaces `fluxImporterRoutes()`. Pro uses the importer's plugin ID, so a site that already runs the free importer keeps its settings, templates, sources, schedules and history.
+
+Then start the site, open **Imports → Pro licence** in the admin and activate your key there. [Licence](/emdash/pro/licence/) explains what activating does. Until you do, a Pro source refuses to fetch and says why.
+
+:::note
+A reinstall keeps working after your licence lapses: a version released while your licence was paid still downloads, whatever today's date. Only versions released after your updates ended are refused (`UPDATES_ENDED`).
+:::
+
+## In CI
+
+The install needs `FLUX_PRO_KEY` wherever it runs, because the lockfile holds only the address. Without the variable, or with it empty, the licence service answers `401` and the install fails.
+
+**GitHub Actions.** Keep the key as a repository secret and pass it to the install step:
+
+```yaml title=".github/workflows/ci.yml"
+- run: pnpm install --frozen-lockfile
+  env:
+    FLUX_PRO_KEY: ${{ secrets.FLUX_PRO_KEY }}
+```
+
+**Cloudflare Workers Builds.** In the Worker's **Settings → Build**, add `FLUX_PRO_KEY` under **Build variables and secrets**, as a secret. It has to be a build variable: the install runs in the build, before the Worker exists, so a runtime secret isn't visible to it.
+
+Other CI systems work the same way: put the key in the system's secret store and expose it as `FLUX_PRO_KEY` to the install step.
+
+## If your package manager doesn't send the token
+
+Some package managers don't send `_authToken` for a plain tarball address. Download the tarball once with `curl`, commit it, and install the file:
+
+```sh
+mkdir -p vendor
+curl --fail -H "Authorization: Bearer $FLUX_PRO_KEY" \
+  -o vendor/emdash-pro-<version>.tgz \
+  https://licences.fluximporter.com/v1/download/emdash/<version>
+pnpm add file:vendor/emdash-pro-<version>.tgz
+```
+
+Install from the committed file in CI, so no key is needed there. To update, download the new version the same way.
+
+## Workers and sandboxed sites
+
+A site on Cloudflare Workers, and an EmDash sandboxed plugin, can only make HTTPS requests. They can't open an FTP, SFTP or SQL Server connection, so Pro registers no direct connectors there: its Workers build holds no connector or driver code.
+
+Read the connection through [Flux Relay](/emdash/pro/relay/) instead. Relay runs next to your file server or database, makes the connection, and serves the file over HTTPS. The site reads it as an ordinary [URL source](/emdash/guides/url-sources/) with a credential, which the free importer already supports, and Relay checks its own licence. A site that only reads from Relay needs no Pro package at all.
+
+If you install Pro on a Workers site anyway, you get the **Pro licence** page and nothing else changes.
+
+## If something goes wrong
+
+| What you see | Why |
+| --- | --- |
+| The install fails with `401` | `FLUX_PRO_KEY` isn't set where the install runs, or is empty. |
+| The install fails with `404` | The key, or the version in the address, isn't known to the licence service. Check both. |
+| The install fails with `403` | The licence was refunded or charged back, or that version was released after your updates ended. |
+| A Pro source says `LICENCE_REQUIRED` or `NOT_ACTIVATED` | The package is installed but the key isn't activated for this site. Open **Imports → Pro licence**. |
+| Sources of a Pro kind show `PROVIDER_MISSING` | The site no longer loads Pro, for example after it was removed from `astro.config.mjs`. Install it again, or delete the sources. |
+
+The licence page's [error codes](/emdash/pro/licence/#when-a-source-refuses-to-fetch) and the [connector errors](/emdash/pro/connectors/#errors) list the rest.

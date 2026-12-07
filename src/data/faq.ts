@@ -65,7 +65,7 @@ export const FAQ: Faq[] = [
 		id: "platforms",
 		question: "Do the connectors work on Cloudflare Workers or in sandboxed plugins?",
 		answer: [
-			"It depends on the source. HTTPS sources work everywhere. File servers and SQL Server connect directly on Node, and through Flux Relay on Cloudflare Workers and from sandboxed plugins, with plain FTP on Workers still being tested.",
+			"It depends on the source. HTTPS sources work everywhere. File servers and SQL Server connect directly on Node, and through Flux Relay on Cloudflare Workers and from sandboxed plugins.",
 		],
 		link: { text: "See which sources work where", href: "#platforms" },
 	},
