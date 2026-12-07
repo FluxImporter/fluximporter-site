@@ -72,8 +72,8 @@ Flux Importer Pro goes on sale at launch. You need a licence key to install it: 
 
    ```js title="astro.config.mjs"
    emdash({
-     database: sqlite(/* your database */),
-     storage: local(/* your storage */),
+     database: sqlite({ url: "file:./data.db" }),
+     storage: local({ directory: "./uploads", baseUrl: "/_emdash/api/media/file" }),
      plugins: [fluxImporterPro()],
    }),
    fluxImporterProRoutes(),
