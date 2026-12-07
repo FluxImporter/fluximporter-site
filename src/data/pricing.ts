@@ -100,6 +100,7 @@ export interface PlatformRow {
 // From the connector spike (FluxImporter/emdash spikes/connectors/FEASIBILITY.md, 2026-11-25):
 // native Node ran all three drivers; on local workerd plain FTP worked, SQL Server only without
 // encryption, SFTP only with workarounds and FTPS failed; EmDash's sandbox allows HTTPS only.
+// Pro's Workers build therefore registers no direct connectors: Workers go through Flux Relay.
 export const PLATFORMS: PlatformRow[] = [
 	{ source: "FTP", node: "Direct", workers: "Via Flux Relay", sandboxed: "Via Flux Relay" },
 	{ source: "SFTP", node: "Direct", workers: "Via Flux Relay", sandboxed: "Via Flux Relay" },

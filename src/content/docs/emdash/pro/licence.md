@@ -71,6 +71,8 @@ Updates, new Relay images and support follow "Updates until", the end of the pai
 
 A **lapsed** licence can't be deactivated: it couldn't be activated again, so the site keeps its activation and its key, and the page shows the message. Deactivating a site that isn't activated does nothing.
 
+If the service says it doesn't know the key (`LICENCE_NOT_FOUND`) or that the licence was revoked, there is no seat to free, so Deactivate removes the key from the site anyway. If the service can't be reached, Deactivate fails with `LICENCE_UNREACHABLE` and the site keeps its key: try again when the service is reachable.
+
 Deactivate before you remove Pro from `astro.config.mjs`: once the package is gone, the page that frees the seat is gone too.
 
 ## When a source refuses to fetch
