@@ -88,6 +88,8 @@ A [schedule](/emdash/guides/schedules/) whose template has a missing rule asks w
 
 When a scheduled run stops at the threshold, or reads an empty feed, the schedule pauses ("too many entries were missing from the feed", "the feed was empty"), so a broken feed can't empty the site one run at a time. Check the feed, then switch the schedule back on.
 
+For a stricter guard, give the schedule a minimum record count: a run whose feed holds fewer records fails before it writes or removes anything. See [Too few records](/emdash/guides/schedules/#too-few-records). When the template pages through an API, the missing-entries step only ever runs on the whole feed; see [APIs that return pages](/emdash/guides/url-sources/#apis-that-return-pages).
+
 ## Undo it
 
 The step's changes are part of the import's journal. [Rolling back](/emdash/guides/rollback/) the import restores trashed entries and republishes the ones it unpublished: the dialog counts them as **to bring back**.

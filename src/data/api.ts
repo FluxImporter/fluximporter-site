@@ -83,6 +83,10 @@ export const jobsCreate: ApiRouteData = {
 		{ name: "journal", type: "boolean", default: "true", description: "Keep a journal so the job can be rolled back. Dry runs keep none.", link: { label: "Rollback", href: "/emdash/guides/rollback/" } },
 		{ name: "origin", type: "\"wizard\"", description: "From version 0.9.0: marks a job the admin's wizard started, shown as Wizard on the Jobs tab. Any other value is ignored." },
 		{ name: "missing", type: "false | object", description: "Only for a template with rules.missing. false skips the missing-entries phase for this run; { \"maxPercent\": 0–100 } replaces its threshold.", link: { label: "Missing entries", href: "/emdash/guides/missing-entries/" } },
+		{ name: "minRecords", type: "integer · 1–1,000,000", description: "Fail the job with TOO_FEW_RECORDS, writing nothing, when the source has fewer records than this (those that can be read and that the filter keeps).", link: { label: "Too few records", href: "/emdash/guides/schedules/#too-few-records" } },
+		{ name: "reuseStaged", type: "boolean", default: "false", description: "With sourceId and dryRun: true: dry run the source's latest fetched file without fetching it again. It's never skipped as unchanged. Not with force. Import the dry run with dryRunOf.", link: { label: "Re-run and re-import", href: "/emdash/guides/re-import/" } },
+		{ name: "onlyKey", type: "string · 1–256", description: "Import only the records with this key. The missing-entries phase is off and minRecords is ignored. A file with no such record fails the job with KEY_NOT_FOUND. The job never becomes the source's last import." },
+		{ name: "dryRunOf", type: "string", description: "The real run of a completed dry run, with dryRun: false. It imports the dry run's own file with its template revision, publish choice, missing limit, minRecords and onlyKey, so it takes no uploadId, sourceId, template or other options except batchSize and budgetMs. A dry run is imported once." },
 	],
 	request: [
 		{
@@ -170,8 +174,16 @@ export const jobsCreate: ApiRouteData = {
 		{ code: "NOT_FOUND", status: 404, meaning: "No URL source has this sourceId." },
 		{ code: "CREDENTIAL_MISSING", status: 409, meaning: "The source's credential no longer exists." },
 		{ code: "URL_BLOCKED", status: 400, meaning: "The source's address can't be fetched from the site." },
-		{ code: "FETCH_FAILED", status: 502, meaning: "The source's address couldn't be reached. HTTP_ERROR, TOO_MANY_REDIRECTS and LENGTH_REQUIRED are 502 too." },
+		{ code: "FETCH_FAILED", status: 503, meaning: "The source's address couldn't be reached. HTTP_ERROR, TOO_MANY_REDIRECTS and LENGTH_REQUIRED are 503 too (502 before 0.10.0)." },
 		{ code: "TOO_LARGE", status: 413, meaning: "The fetched feed, or an XLSX file, is over the size limit." },
+		{ code: "TOO_MANY_PAGES", status: 413, meaning: "A paged feed had more pages with records than its template's maxPages." },
+		{ code: "PAGING_OTHER_HOST", status: 400, meaning: "A paged feed's next page was on another host than the source." },
+		{ code: "PARTIAL_FEED", status: 409, meaning: "The template pages and removes missing entries, but the file is a fetch made without that paging, such as page 1 alone." },
+		{ code: "NO_STAGED_FILE", status: 409, meaning: "reuseStaged or dryRunOf: the source was never fetched, or the file is no longer stored." },
+		{ code: "DRY_RUN_USED", status: 409, meaning: "dryRunOf: the dry run was already imported. details.jobId is its import." },
+		{ code: "NOT_A_DRY_RUN", status: 409, meaning: "dryRunOf names a job that isn't a dry run." },
+		{ code: "DRY_RUN_INCOMPLETE", status: 409, meaning: "dryRunOf names a dry run that hasn't completed. details.status has its status." },
+		{ code: "AGENT_DRY_RUN", status: 409, meaning: "dryRunOf names a dry run an agent made; the agent imports it with start_import." },
 		{ code: "INVALID_PLUGIN_REQUEST", status: 413, meaning: "The request body is over 2 MiB." },
 	],
 };

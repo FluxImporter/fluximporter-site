@@ -103,6 +103,8 @@ Each row's menu has the actions for that job:
 - **Download log** saves a CSV with every record and its outcome. **Download failed records** saves only the ones that failed.
 - **Roll back** undoes the import: it deletes the entries it created and restores the ones it updated, and keeps any entry someone edited since. See [Rollback](/emdash/guides/rollback/).
 
+Each entry the import wrote also shows it: open one of the posts, and its settings sidebar has an **Import** panel with the import that wrote it, and the collection's list has a **Last import** column. See [Re-run and re-import](/emdash/guides/re-import/).
+
 Now import `posts.csv` a second time. The dry run shows **3 unchanged**: the key matched each record to the entry it created, and nothing differs. Change a title in the file and import it again, and it shows **1 to update**.
 
 ## Next steps

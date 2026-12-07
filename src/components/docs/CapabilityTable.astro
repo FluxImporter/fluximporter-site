@@ -1,6 +1,6 @@
 ---
 // Permissions table with a filter (Permissions.dc.html). The capabilities and their reasons are
-// the ones @fluximporter/emdash declares (src/plugin/definition.ts) and its README gives; email:send arrives in 0.10.0.
+// the ones @fluximporter/emdash declares (src/plugin/definition.ts) and its README gives.
 interface Row {
 	cap: string;
 	why: string;
@@ -65,7 +65,7 @@ const rows: Row[] = [
 	},
 	{
 		cap: "email:send",
-		why: "A scheduled run can email its summary and alerts to the addresses an Administrator lists for that schedule. It needs an email provider set up in EmDash. Coming in 0.10.0.",
+		why: "A scheduled run can email its summary and alerts to the addresses an Administrator lists for that schedule. Nothing is sent without such a list, and sending needs an email provider set up in EmDash.",
 		used: [{ label: "Schedules", href: "/emdash/guides/schedules/" }],
 	},
 ];

@@ -56,6 +56,24 @@ export const INTEGRATIONS: Integration[] = [
 		runtime: BOTH,
 		note: "Fetched on demand or on a schedule, with an optional header credential",
 	},
+	{
+		slug: "rest-apis",
+		name: "REST APIs with pagination",
+		category: "APIs",
+		status: "Available",
+		plan: "Free",
+		runtime: BOTH,
+		note: "JSON or JSON Lines over GET: Link header, next URL, page number or offset",
+	},
+	{
+		slug: "run-notifications",
+		name: "Run notifications",
+		category: "Operations",
+		status: "Available",
+		plan: "Free",
+		runtime: BOTH,
+		note: "A summary email per scheduled run, plus alerts; needs an email provider in EmDash",
+	},
 
 	// In development (Pro).
 	{
@@ -89,22 +107,15 @@ export const INTEGRATIONS: Integration[] = [
 	// Planned.
 	{ slug: "google-sheets", name: "Google Sheets", category: "Spreadsheets", status: "Planned", plan: "Free" },
 	{ slug: "s3-r2", name: "S3 / R2 file pickup", category: "Cloud storage", status: "Planned", plan: "Free" },
+	// Keeps the old "REST and GraphQL" slug, so enquiries made from that row still say where from.
 	{
 		slug: "rest-graphql",
-		name: "REST and GraphQL APIs with pagination",
+		name: "GraphQL APIs",
 		category: "APIs",
 		status: "Planned",
 		plan: "Free",
 	},
 	{ slug: "api-oauth", name: "OAuth for APIs", category: "APIs", status: "Planned", plan: "Pro" },
-	{
-		slug: "run-notifications",
-		name: "Run notifications",
-		category: "Operations",
-		status: "Planned",
-		plan: "Free",
-		note: "Coming in 0.10.0: a summary email per run, plus alerts",
-	},
 	{ slug: "mysql-mariadb", name: "MySQL / MariaDB", category: "Databases", status: "Planned", plan: "Pro" },
 	{ slug: "postgresql", name: "PostgreSQL", category: "Databases", status: "Planned", plan: "Pro" },
 	{

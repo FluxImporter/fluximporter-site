@@ -61,6 +61,7 @@ export default defineConfig({
 						{ label: "URL sources and credentials", link: "/emdash/guides/url-sources/" },
 						{ label: "Schedules", link: "/emdash/guides/schedules/" },
 						{ label: "Rollback", link: "/emdash/guides/rollback/" },
+						{ label: "Re-run and re-import", link: "/emdash/guides/re-import/" },
 						{ label: "Record rules", link: "/emdash/guides/record-rules/" },
 						{ label: "Missing entries", link: "/emdash/guides/missing-entries/" },
 						{ label: "Media", link: "/emdash/guides/media/" },

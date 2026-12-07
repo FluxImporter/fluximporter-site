@@ -4,7 +4,7 @@ description: The two EmDash plugin hooks Flux Importer registers, the scheduled 
 lede: Flux Importer registers two EmDash hooks, plugin:activate and cron. Together they run schedules and the hourly cleanup. It doesn't hook into content, media or anything else.
 ---
 
-Flux Importer only does work when you ask for it (in the admin, the API or an agent tool) or when one of its scheduled tasks fires. It registers no content, media or comment hooks, so editing an entry never triggers it, and it registers no `plugin:install`, `plugin:deactivate` or `plugin:uninstall` hook.
+Flux Importer only does work when you ask for it (in the admin, the API or an agent tool), when one of its scheduled tasks fires, or when a service calls a schedule's [webhook trigger](/emdash/guides/schedules/#start-a-run-from-a-webhook). It registers no content, media or comment hooks, so editing an entry never triggers it, and it registers no `plugin:install`, `plugin:deactivate` or `plugin:uninstall` hook.
 
 The other way round works: imports write through EmDash's content handlers, so another plugin's content hooks run for imported entries. See [For other plugins](/emdash/guides/other-plugins/).
 

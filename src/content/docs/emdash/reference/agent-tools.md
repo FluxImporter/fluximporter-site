@@ -76,7 +76,7 @@ Returns up to 50 URL sources per page. Each has its `id`, `name`, `host`, whethe
 | --- | --- | --- |
 | `cursor` | string, optional | From the previous call. |
 
-Returns the scheduled URL imports. Each has its `id`, `name`, `templateId` and `templateRevision`, `sourceId`, `cron` (UTC), `enabled`, `pause` (a reason code and when), `nextRunAt`, `lastLaunch`, and `runs`: the last 5 runs with their counts. Pause reasons are listed in [Error codes](/emdash/reference/error-codes/#schedule-pauses). Only an Administrator changes schedules, in the admin. See [Schedules](/emdash/guides/schedules/).
+Returns the scheduled URL imports. Each has its `id`, `name`, `templateId` and `templateRevision`, `sourceId`, `cron` (UTC), `enabled`, `minRecords` when set, `trigger` (whether a webhook token is set, never the token), `pause` (a reason code and when), `nextRunAt`, `lastLaunch`, and `runs`: the last 5 runs with their counts. Pause reasons are listed in [Error codes](/emdash/reference/error-codes/#schedule-pauses). Notification addresses are never included. Only an Administrator changes schedules, in the admin. See [Schedules](/emdash/guides/schedules/).
 
 ### `import_status`
 

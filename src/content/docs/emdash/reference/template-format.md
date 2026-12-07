@@ -231,13 +231,13 @@ Converts HTML, Markdown or plain text to Portable Text. A template maps at most 
 | `images` | `"import"`, `"skip"` | `"import"` | Downloads the images the text contains, or leaves them out. |
 | `imageErrors` | `"drop"`, `"fail"` | `"drop"` | What an image that can't be imported does: it's left out with a warning, or the record fails. |
 | `unknownMarkup` | `"warn"`, `"fail"` | `"warn"` | What markup with no Portable Text equivalent does: a warning, or the record fails. |
-| `allowedTags` | a list of tag names, with `format` `"html"` or `"markdown"` | all | From version 0.10.0: the tags that stay. Any other tag is removed and its text kept. See [Allowed tags](#allowed-tags). |
+| `allowedTags` | a list of tag names, with `format` `"html"` or `"markdown"` | all | The tags that stay. Any other tag is removed and its text kept. See [Allowed tags](#allowed-tags). |
 
 Only text is accepted; a number or boolean fails with `not_scalar`. The limits per record: 512 KiB of source text per field (128 KiB for Markdown) and in total, 1 MiB of Portable Text, and 50 distinct image URLs.
 
 #### Allowed tags
 
-From version 0.10.0, `allowedTags` limits a field to the tags you list. It's for a field that should hold plain paragraphs and links, for example, whatever the source's editor produced. Use it with `format` `"html"` or `"markdown"` (for Markdown, the list applies to the HTML the Markdown converts to). With `"text"` the template is refused, at `fields.<name>.allowedTags`.
+`allowedTags` limits a field to the tags you list. It's for a field that should hold plain paragraphs and links, for example, whatever the source's editor produced. Use it with `format` `"html"` or `"markdown"` (for Markdown, the list applies to the HTML the Markdown converts to). With `"text"` the template is refused, at `fields.<name>.allowedTags`.
 
 Each name is lowercase and comes from this set: `p`, `br`, `strong`, `b`, `em`, `i`, `u`, `s`, `a`, `ul`, `ol`, `li`, `blockquote`, `h2`, `h3`, `h4`, `h5`, `h6`, `code`, `pre`, `hr` and `img`. Any other name is refused, at `allowedTags.<index>`, where the index is the name's position in the list, from 0. A name listed twice does no harm.
 
@@ -247,13 +247,13 @@ Each name is lowercase and comes from this set: `p`, `br`, `strong`, `b`, `em`, 
 
 - A tag not in the list is unwrapped: the tag goes and its text stays, so `<h2>Hi</h2><p>x</p>` with `["p"]` gives the paragraphs "Hi" and "x". That includes tags that aren't in the set, such as `h1`, `table`, `div` and `span`.
 - Active content is removed together with its content, exactly as when `allowedTags` isn't set: `script`, `style`, `noscript`, `template`, `iframe`, `object`, `embed`, `video`, `audio`, `canvas`, `svg`, `math`, `form`, `input`, `button`, `select`, `textarea` and the like.
-- Every block-level or line-breaking tag that is unwrapped leaves a space where it ended, so words don't join: `a<br>b` and `<div>a</div><div>b</div>` both read "a b" when `br` and `div` aren't listed. That covers `br`, `hr`, `p`, `div`, `h1` to `h6`, `ul`, `ol`, `li`, `blockquote`, `pre`, tables and their rows and cells, and sections such as `section`, `article` and `header`. Inline tags such as `span` leave nothing. Inside a `pre` that stays, no space is added.
+- Every block-level or line-breaking tag that is unwrapped leaves a space where it ended, so words don't join: `a<br>b` and `<div>a</div><div>b</div>` both read "a b" when `br` and `div` aren't listed. That covers `br`, `hr`, `p`, `div`, `h1` to `h6`, `ul`, `ol`, `li`, `blockquote`, `pre`, tables and their rows and cells, and sections such as `section`, `article` and `header`. Inline tags such as `span` leave nothing. Inside a `pre` that stays, no space is added, and an unwrapped `br` becomes a line break, as it does in a `pre` without `allowedTags`: `<pre>a<br>b</pre>` with `["pre"]` keeps `a` and `b` on separate lines.
 - When `img` isn't in the list, the images are left out, and nothing is downloaded for them.
 - The record gets one `removed_markup` warning, however many tags were unwrapped or removed. It counts the tags whose text was kept and the active content removed separately. With `unknownMarkup` set to `"fail"`, the record fails with `unknown_markup` instead.
 - The list only narrows. A tag with no Portable Text equivalent stays dropped when you list it, and the attributes of a tag that stays (`href`, `src`, `alt`) follow the usual rules.
 - An empty list unwraps every tag, so only the text stays.
 
-An earlier version refuses a template that has `allowedTags`.
+`allowedTags` needs Flux Importer 0.10.0 or later; an earlier version refuses a template that has it.
 
 ## Taxonomies
 
@@ -342,10 +342,47 @@ From version 0.9.0, when the collection doesn't allow scheduling (EmDash's `no-s
 | `sheet` | `xlsx` | The sheet, by name (1 to 100 characters, matched ignoring case) or number from 1. Defaults to the first sheet. |
 | `headerRow` | `xlsx` | The row that holds the column names, from 1. Defaults to 1. |
 | `filter` | all | A JSONata expression run on each record. Only records it's `true` for are imported. |
+| `paging` | `json`, `jsonl` | How a URL source asks an API for its next page. See [Paging](#paging). |
 
 A key used with a format that doesn't take it is refused (`source.sheet is only allowed for xlsx`). [Source formats](/emdash/reference/source-formats/) describes each format.
 
 The filter must return `true` or `false`. `false` or no result skips the record, which counts as filtered. Any other result fails the record with `filter_not_boolean`, and an error in the expression with `filter_error`.
+
+### Paging
+
+`paging` makes a [URL source](/emdash/guides/url-sources/#apis-that-return-pages) that returns one page at a time fetch every page and stage them as one file, so the import, its filter and the [missing-entries](/emdash/guides/missing-entries/) phase see the whole feed. It applies to URL sources read as `json` or `jsonl`. An uploaded or pasted file, and a source of [another kind](/emdash/guides/url-sources/#other-kinds-of-source), is read as it is.
+
+`paging` is an object with a `kind` and the keys that kind needs:
+
+| `kind` | Keys | The next request |
+| --- | --- | --- |
+| `link` | none | The target of the `rel="next"` entry in the page's `Link` header. |
+| `next` | `path` | The URL at `path` in the page's JSON, such as `meta.next`. Not for `jsonl`. |
+| `page` | `param`, `start` | The source URL with `param` set to the page number, from `start` (default 1), adding 1 each time. |
+| `offset` | `param`, `size`, `sizeParam` | The source URL with `param` set to the offset, from 0, moved on by the number of records each page returned. `size` (1 to 10,000) is sent as `sizeParam` when you set it. |
+
+`maxPages`, from 1 to 1,000 (default 100), caps the pages that return records. `start` and `sizeParam` are optional.
+
+```json
+"source": { "format": "json", "records": "data", "paging": { "kind": "next", "path": "meta.next", "maxPages": 50 } }
+```
+
+```json
+"source": {
+  "format": "json",
+  "records": "products",
+  "paging": { "kind": "offset", "param": "skip", "size": 100, "sizeParam": "limit" }
+}
+```
+
+- **When it stops.** A page with no records ends the fetch, as does a `link` or `next` page with no next URL. After `maxPages` pages with records, one more request is made: if that page has records too, the fetch fails with `TOO_MANY_PAGES`.
+- **Every page, one file.** For `json`, the staged file is page 1's document with the array at `records` holding every page's records in order. For `jsonl`, it's every page's lines in order.
+- **Same site only.** A next URL must have the source URL's scheme, host and port, or the fetch fails with `PAGING_OTHER_HOST` before it is requested, so the credential never goes elsewhere. Each page request sends the source's credential.
+- **Bad pages.** A page that isn't valid JSON, or whose records aren't where `records` says, fails the fetch with `INVALID_SOURCE`, as does a next URL the fetch already requested (the feed would never end).
+- **All or nothing.** Any failure on any page fails the whole fetch, and nothing is staged. All pages share the source's size limit and the 120-second limit. On Cloudflare Workers, all pages together are capped at 32 MiB at most, and each page at 8 MiB.
+- **No missing entries from part of a feed.** A job whose template has `paging` and `rules.missing` is refused with `PARTIAL_FEED` when its file is a fetch made without that paging, such as page 1 alone.
+
+A problem in `paging` is reported at its path, such as `source.paging.kind` or `source.paging.maxPages`. `paging` needs Flux Importer 0.10.0 or later; an earlier version refuses a template that has it.
 
 ## Expressions
 
