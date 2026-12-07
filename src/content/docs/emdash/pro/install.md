@@ -66,7 +66,18 @@ Flux Importer Pro goes on sale at launch. You need a licence key to install it: 
    });
    ```
 
-   This is the [free importer's setup](/emdash/#install-in-three-steps) with the import and the two highlighted calls changed. Keep your own database, storage and adapter: on Node, that is EmDash's `sqlite()` and `local()` storage, and nothing else changes.
+   This example is the Workers setup, the free importer's [setup](/emdash/#install-in-three-steps) with the import and the two highlighted calls changed. On Workers, Pro adds only the **Pro licence** page: its connectors run in [Flux Relay](#workers-and-sandboxed-sites).
+
+   On Node, where the connectors run on your own site, the two Pro calls are the same. Keep your own adapter, and use EmDash's `sqlite()` database and `local()` storage in place of `d1()` and `r2()`:
+
+   ```js title="astro.config.mjs"
+   emdash({
+     database: sqlite(/* your database */),
+     storage: local(/* your storage */),
+     plugins: [fluxImporterPro()],
+   }),
+   fluxImporterProRoutes(),
+   ```
 
    `fluxImporterPro()` replaces `fluxImporter()`, and `fluxImporterProRoutes()` replaces `fluxImporterRoutes()`. Pro uses the importer's plugin ID, so a site that already runs the free importer keeps its settings, templates, sources, schedules and history.
 
@@ -79,6 +90,8 @@ A reinstall keeps working after your licence lapses: a version released while yo
 ## In CI
 
 The install needs `FLUX_PRO_KEY` wherever it runs, because the lockfile holds only the address. Without the variable, or with it empty, the licence service answers `401` and the install fails.
+
+If the variable isn't set, npm and pnpm warn `Failed to replace env in config: ${FLUX_PRO_KEY}`. Export it before you install. A command that doesn't install Pro doesn't need the key, so an empty `FLUX_PRO_KEY` is fine there.
 
 **GitHub Actions.** Keep the key as a repository secret and pass it to the install step:
 
