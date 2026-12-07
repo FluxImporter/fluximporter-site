@@ -50,7 +50,6 @@ export default defineConfig({
 						{ label: "Your first import", link: "/emdash/first-import/" },
 						{ label: "Configuration and settings", link: "/emdash/configuration/" },
 						{ label: "Permissions", link: "/emdash/permissions/" },
-						{ label: "Flux Importer Pro", link: "/emdash/pro/" },
 					],
 				},
 				{
@@ -70,6 +69,16 @@ export default defineConfig({
 						{ label: "AI mapping", link: "/emdash/guides/ai-mapping/" },
 						{ label: "Imports from AI agents", link: "/emdash/guides/agents/" },
 						{ label: "For other plugins", link: "/emdash/guides/other-plugins/" },
+					],
+				},
+				{
+					label: "Flux Importer Pro",
+					items: [
+						{ label: "Overview", link: "/emdash/pro/" },
+						{ label: "Install", link: "/emdash/pro/install/" },
+						{ label: "Licence", link: "/emdash/pro/licence/" },
+						{ label: "Connectors", link: "/emdash/pro/connectors/" },
+						{ label: "Flux Relay", link: "/emdash/pro/relay/" },
 					],
 				},
 				{

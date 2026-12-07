@@ -88,30 +88,22 @@ export const PRO = {
 };
 
 /** How a site reaches a source on each platform. */
-export type Reach = "Direct" | "Being tested" | "Via Flux Relay";
+export type Reach = "Direct" | "Via Flux Relay";
 
 export interface PlatformRow {
 	source: string;
 	node: Reach;
 	workers: Reach;
 	sandboxed: Reach;
-	/** Shown after the Node cell, for a value still to be confirmed. */
-	nodeTodo?: string;
 }
 
 // From the connector spike (FluxImporter/emdash spikes/connectors/FEASIBILITY.md, 2026-11-25):
 // native Node ran all three drivers; on local workerd plain FTP worked, SQL Server only without
 // encryption, SFTP only with workarounds and FTPS failed; EmDash's sandbox allows HTTPS only.
 export const PLATFORMS: PlatformRow[] = [
-	{ source: "FTP", node: "Direct", workers: "Being tested", sandboxed: "Via Flux Relay" },
+	{ source: "FTP", node: "Direct", workers: "Via Flux Relay", sandboxed: "Via Flux Relay" },
 	{ source: "SFTP", node: "Direct", workers: "Via Flux Relay", sandboxed: "Via Flux Relay" },
-	{
-		source: "FTPS",
-		node: "Direct",
-		nodeTodo: "TODO(owner): confirm",
-		workers: "Via Flux Relay",
-		sandboxed: "Via Flux Relay",
-	},
+	{ source: "FTPS", node: "Direct", workers: "Via Flux Relay", sandboxed: "Via Flux Relay" },
 	{ source: "SQL Server", node: "Direct", workers: "Via Flux Relay", sandboxed: "Via Flux Relay" },
 	{
 		source: "HTTPS sources (URL feeds, APIs)",

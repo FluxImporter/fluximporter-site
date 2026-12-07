@@ -9,7 +9,7 @@ sidebar:
 Flux Importer Pro is a paid add-on to the free Flux Importer. Pro gives the importer more places to read from; the free importer stays as it is.
 
 :::note
-Flux Importer Pro is in development. This page says what it will add; the install and connector guides are coming with the Pro release.
+Flux Importer Pro goes on sale at launch. Installing it needs a licence key, so these guides describe the install you'll do once you have one.
 :::
 
 ## What Pro adds
@@ -34,6 +34,9 @@ Implicit FTPS (port 990) isn't supported. On EmDash and in Relay, FTP and FTPS c
 
 One Flux Importer Pro licence covers both platforms, with shared seats. A production domain uses one seat, whichever platforms activate it, so EmDash and WordPress on the same domain use one. Local, staging and preview hosts that don't count as production sites use no seat: the [Terms](/terms/#licences-and-plans) list exactly which. See [Licence](/licence/) for the licence and [Pricing](/pricing/) for the tiers: Pro Site, Pro Studio and Pro Agency.
 
-## Install and connector guides
+## Guides
 
-Install and connector guides are coming with the Pro release. Until then, the [free importer's install guide](/emdash/) covers the importer itself.
+- [Install](/emdash/pro/install/): the `.npmrc` line, your key locally and in CI, and the two calls in `astro.config.mjs`.
+- [Licence](/emdash/pro/licence/): activating a key, seats, how the site checks it, offline use and what a lapsed licence keeps.
+- [Connectors](/emdash/pro/connectors/): each connector's settings, host key pinning, limits and errors.
+- [Flux Relay](/emdash/pro/relay/): running Relay, its configuration and API, and reading it from a site on Workers.
