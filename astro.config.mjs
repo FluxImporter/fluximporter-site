@@ -112,9 +112,11 @@ export default defineConfig({
 				},
 				{
 					label: "WordPress docs",
-					link: "/wordpress/",
-					badge: { text: "soon", variant: "default", class: "fx-soon" },
-					attrs: { "aria-disabled": "true", class: "fx-soon-link" },
+					items: [
+						{ label: "Overview", link: "/wordpress/" },
+						{ label: "Imports from AI agents", link: "/wordpress/guides/agents/" },
+						{ label: "Agent tools", link: "/wordpress/reference/agent-tools/", badge: count("8") },
+					],
 				},
 			],
 		}),
