@@ -2,6 +2,7 @@
 // Docs page header (GuidePage.dc.html, EmDash.dc.html): breadcrumb, title with an optional status
 // pill, and an optional lede. Splash pages (home, 404) render their own <h1> in the page body.
 import type { StarlightRouteData } from "@astrojs/starlight/route-data";
+import { GUIDE_AUTHOR } from "../data/structured";
 import { EMDASH_VERSION, PRODUCTS, WORDPRESS_ORG_URL, WORDPRESS_VERSION, productOf } from "../site";
 
 type Entry = StarlightRouteData["sidebar"][number];
@@ -34,8 +35,10 @@ const pill =
 			: { text: "Coming to WordPress.org", coming: true }
 		: { text: `Available · ${EMDASH_VERSION}`, coming: false };
 const found = trail(route.sidebar);
+// A guide (any page under /guides/ with a platform; not the index) is signed by its author.
+const guide = segment === "guides" && platform !== undefined;
 let crumbs: string[] = [];
-if (segment === "guides" && platform) {
+if (guide && platform) {
 	// A guide: the section, then the product it's about.
 	crumbs = ["Guides", PRODUCTS[platform].name];
 } else if (product && found && found.length > 1) {
@@ -66,6 +69,7 @@ const isRoute = /^\/emdash\/reference\/api\/[^/]+\/[^/]+\/$/.test(path);
 			)}
 		</div>
 		{lede && <p class="lede">{lede}</p>}
+		{guide && <p class="byline">By {GUIDE_AUTHOR.name}</p>}
 	</header>
 )}
 
@@ -144,6 +148,13 @@ const isRoute = /^\/emdash\/reference\/api\/[^/]+\/[^/]+\/$/.test(path);
 		border-radius: 50%;
 		background: currentColor;
 		animation: fx-pulse 1.8s ease-out infinite;
+	}
+
+	.byline {
+		margin: 0;
+		font-size: 14px;
+		line-height: 20px;
+		color: var(--fx-text-3);
 	}
 
 	.lede {

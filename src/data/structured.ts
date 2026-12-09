@@ -1,7 +1,7 @@
 /**
  * schema.org structured data (JSON-LD): on the home page, the two free plugins as
  * SoftwareApplications; on the services pages, the maintainer as a Person, and each package as a
- * Service with its prices as Offers; on each guide, an Article with its FAQPage. Search engines and AI answer engines read it to tell what the
+ * Service with its prices as Offers; on each guide, an Article by the maintainer with its FAQPage. Search engines and AI answer engines read it to tell what the
  * product is, who offers what, and for how much.
  */
 
@@ -105,6 +105,12 @@ export function service(site: URL, s: Service) {
 	};
 }
 
+/** Who writes the guides: their byline (PageTitle.astro) and their Article's author. */
+export const GUIDE_AUTHOR = {
+	name: MAINTAINER.name,
+	url: MAINTAINER.links.find((l) => l.text === "GitHub")?.href ?? "https://github.com/danlapteacru",
+};
+
 /** What a guide's structured data is built from: its URL path and its frontmatter. */
 export interface GuideData {
 	path: string;
@@ -119,8 +125,9 @@ export interface GuideData {
 }
 
 /**
- * A guide (/guides/<slug>/) as an Article about the plugin for its platform, with its questions
- * and answers as a FAQPage and its place under Guides as a BreadcrumbList.
+ * A guide (/guides/<slug>/) as an Article about the plugin for its platform, written by the
+ * maintainer and published by Flux Importer, with its questions and answers as a FAQPage and its
+ * place under Guides as a BreadcrumbList.
  */
 export function guide(site: URL, g: GuideData) {
 	const url = new URL(g.path, site).href;
@@ -141,7 +148,7 @@ export function guide(site: URL, g: GuideData) {
 			datePublished: day(g.published ?? g.updated),
 			dateModified: day(g.updated),
 			inLanguage: "en",
-			author: flux,
+			author: { "@type": "Person", ...GUIDE_AUTHOR },
 			publisher: flux,
 			about: { "@type": "SoftwareApplication", ...software },
 		},

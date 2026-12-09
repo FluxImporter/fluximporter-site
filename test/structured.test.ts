@@ -24,6 +24,8 @@ describe("guide", () => {
 			url: "https://www.fluximporter.com/guides/example/",
 			dateModified: "2026-12-09",
 			about: { "@type": "SoftwareApplication", name: "Flux Importer for EmDash" },
+			author: { "@type": "Person", name: "Dan Lapteacru", url: "https://github.com/danlapteacru" },
+			publisher: { "@type": "Organization", name: "Flux Importer" },
 		});
 		const [wordpress] = guide(site, { ...data, platform: "wordpress" });
 		expect(wordpress).toMatchObject({ about: { name: "Flux Importer for WordPress" } });
