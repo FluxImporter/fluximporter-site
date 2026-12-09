@@ -1,0 +1,91 @@
+---
+// Where the free WordPress plugin comes from. While WORDPRESS_ORG_URL (src/site.ts) is null, it says
+// the plugin is coming to WordPress.org and links nothing; set it to the listing's address and it
+// shows the download button instead.
+import { WORDPRESS_ORG_URL } from "../../site";
+---
+
+<div class="fx-wp-download not-content">
+	{WORDPRESS_ORG_URL ? (
+		<>
+			<a class="button" href={WORDPRESS_ORG_URL}>
+				Get Flux Importer on WordPress.org
+				<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+			</a>
+			<p>
+				Or, in your site's admin, go to <strong>Plugins → Add New</strong>, search for <strong>Flux Importer</strong> and
+				choose <strong>Install Now</strong>.
+			</p>
+		</>
+	) : (
+		<>
+			<p class="coming">
+				<span class="dot" aria-hidden="true"></span>
+				Coming to the WordPress.org plugin directory
+			</p>
+			<p>
+				Once it's listed, you'll install it from <strong>Plugins → Add New</strong> in your site's admin, and this
+				page will link it.
+			</p>
+		</>
+	)}
+</div>
+
+<style>
+	.fx-wp-download {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+		padding: 20px 24px;
+		border: 1px solid var(--fx-line-strong);
+		border-radius: var(--fx-radius-md);
+		background: var(--fx-bg-1);
+		color: var(--fx-text-2);
+		font-size: var(--fx-text-sm);
+		line-height: 24px;
+	}
+
+	.fx-wp-download p {
+		margin: 0;
+	}
+
+	.fx-wp-download strong {
+		color: var(--fx-text);
+	}
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 18px;
+		border-radius: 10px;
+		background: var(--fx-accent);
+		color: var(--fx-accent-ink);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.button:hover {
+		filter: brightness(1.05);
+	}
+
+	.coming {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 4px 12px 4px 10px;
+		border-radius: var(--fx-radius-pill);
+		background: var(--fx-bg-2);
+		color: var(--fx-text);
+		font-weight: 600;
+	}
+
+	.dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--fx-text-3);
+	}
+</style>

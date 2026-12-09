@@ -153,7 +153,7 @@ On the site's **Sources** tab:
 
 The URL source's conditional requests, size limit and timeouts apply unchanged. When Relay refuses, EmDash shows Relay's `code` and `message`, such as `HTTP 401 · UNAUTHORIZED`, and imports nothing. See [The server's own error](/emdash/guides/url-sources/#the-servers-own-error).
 
-A WordPress site reads the same address with the same header, through its saved-feed URL source.
+A WordPress site reads the same address with the same header, as a URL source that Flux Importer Pro sets up for you: see [SQL Server through Flux Relay](/wordpress/pro/relay/).
 
 ## How Relay works
 

@@ -43,6 +43,7 @@ export default defineConfig({
 				{ tag: "link", attrs: { rel: "stylesheet", href: fonts } },
 			],
 			sidebar: [
+				// EmDash.
 				{
 					label: "Start here",
 					items: [
@@ -110,12 +111,56 @@ export default defineConfig({
 						{ label: "Storage", link: "/emdash/reference/storage/" },
 					],
 				},
+				// The other product's docs, last in each product's sidebar (src/starlightRouteData.ts keeps the
+				// groups of the page's product and the link to the other one).
+				{ label: "WordPress docs", link: "/wordpress/", attrs: { class: "fx-cross-link" } },
+
+				// WordPress.
 				{
-					label: "WordPress docs",
-					link: "/wordpress/",
-					badge: { text: "soon", variant: "default", class: "fx-soon" },
-					attrs: { "aria-disabled": "true", class: "fx-soon-link" },
+					label: "Start here",
+					items: [
+						{ label: "Install", link: "/wordpress/" },
+						{ label: "Your first import", link: "/wordpress/first-import/" },
+						{ label: "Settings and permissions", link: "/wordpress/settings/" },
+					],
 				},
+				{
+					label: "Guides",
+					items: [
+						{ label: "The import wizard", link: "/wordpress/guides/wizard/" },
+						{ label: "Templates", link: "/wordpress/guides/templates/" },
+						{ label: "URL sources and credentials", link: "/wordpress/guides/url-sources/" },
+						{ label: "Schedules", link: "/wordpress/guides/schedules/" },
+						{ label: "Rollback and the run log", link: "/wordpress/guides/rollback/" },
+						{ label: "Re-run and re-import", link: "/wordpress/guides/re-import/" },
+						{ label: "Record rules", link: "/wordpress/guides/record-rules/" },
+						{ label: "Missing entries", link: "/wordpress/guides/missing-entries/" },
+						{ label: "Media", link: "/wordpress/guides/media/" },
+						{ label: "Taxonomies, references and authors", link: "/wordpress/guides/taxonomies/" },
+						{ label: "Block layouts", link: "/wordpress/guides/block-layouts/" },
+						{ label: "AI mapping", link: "/wordpress/guides/ai-mapping/" },
+						{ label: "Imports from AI agents", link: "/wordpress/guides/agents/" },
+						{ label: "Multisite", link: "/wordpress/guides/multisite/" },
+						{ label: "For other plugins", link: "/wordpress/guides/other-plugins/" },
+					],
+				},
+				{
+					label: "Flux Importer Pro",
+					items: [
+						{ label: "Overview", link: "/wordpress/pro/" },
+						{ label: "Install and licence", link: "/wordpress/pro/install/" },
+						{ label: "FTP, FTPS and SFTP", link: "/wordpress/pro/connectors/" },
+						{ label: "SQL Server through Flux Relay", link: "/wordpress/pro/relay/" },
+					],
+				},
+				{
+					label: "Reference",
+					items: [
+						{ label: "Agent tools", link: "/wordpress/reference/agent-tools/", badge: count("8") },
+						{ label: "WP-CLI and REST", link: "/wordpress/reference/cli-and-rest/" },
+					],
+				},
+				{ label: "EmDash docs", link: "/emdash/", attrs: { class: "fx-cross-link" } },
 			],
 		}),
 	],

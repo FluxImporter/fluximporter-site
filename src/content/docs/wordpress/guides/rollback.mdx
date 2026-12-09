@@ -1,0 +1,122 @@
+---
+title: Roll back an import
+description: Undo a finished import on WordPress from the Jobs tab, entry by entry, without touching what editors changed since, and download any run's log as CSV.
+lede: Undo a finished import from the Jobs tab. A dry rollback first counts what will change; then the importer removes what the import created and gives back what it changed, but never overwrites an editor's later work.
+sidebar:
+  label: Rollback and the run log
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../../components/docs/AdminScreenshot.astro";
+import Rollback from "../../../../assets/admin/wp-rollback.png";
+
+Every real import keeps a **journal**: before it first writes to a post, user or term, the importer stores what that entry held, or that it didn't exist yet. A rollback walks the journal backwards, newest write first, and puts each entry back the way it was.
+
+## Roll back an import
+
+<Steps>
+
+1. Open **Flux Importer → Imports**. The **Jobs** tab lists every run.
+2. Choose **Roll back** on the import's row.
+3. Wait while the dialog says **Checking what a rollback would change…**. This is a dry rollback: it writes nothing.
+4. Read the counts, then choose **Roll back _N_ entries** to go ahead, or **Keep the import** to leave it as it is.
+5. The dialog shows the progress of each kind of change ("8 of 13 entries"), then **Rollback finished.**
+
+</Steps>
+
+<AdminScreenshot
+	alt="the Roll back dialog in the WordPress admin, with 8 posts to delete"
+	light={Rollback}
+	caption="The Roll back dialog: a dry rollback first counts what will change, then you confirm."
+/>
+
+While it runs, the dialog says **You can close this. The rollback keeps running and shows in Jobs.** WP-Cron carries it on in the background, as the person who started it.
+
+The rollback appears in **Jobs** as its own row, **Rollback of** followed by the template's name, and the import's status becomes **Rolling back**, then **Rolled back**.
+
+## What the counts mean
+
+The dialog first says how many entries the dry rollback found and how many will change. Then it shows up to four counts (a count of zero is left out):
+
+| Count | Which entries | What the rollback does |
+| --- | --- | --- |
+| **to delete** | Created by this import | Moves posts to the Trash, and deletes users and terms. With the Trash turned off (`EMPTY_TRASH_DAYS` 0), posts are deleted for good. |
+| **to restore** | Updated by this import | Puts back what the import wrote: the core fields it mapped, its custom and ACF fields, its terms and its featured image, as they were before the import. |
+| **to bring back** | Moved to Trash or unpublished by it | Takes them out of the Trash, or publishes them again. These come from the [missing-entries step](/wordpress/guides/missing-entries/). |
+| **kept** | Edited since, locked or failed | Leaves them as they are. See [What can't be rolled back](#what-cant-be-rolled-back). |
+
+Entries the import wrote that no longer exist, or that it never got to write, are counted apart: "_N_ entries are already gone." There is nothing to undo for them. A rollback that would change nothing says "The rollback has no entries to change." and offers only **Close**.
+
+A post the import scheduled, whose time has passed since, comes back as a draft. A password the import set is never put back or changed, and no password-changed or email-changed notice is sent.
+
+On a multisite network, a user account belongs to the whole network, so a rollback takes a user it created off this site and keeps the account. See [Multisite](/wordpress/guides/multisite/).
+
+## What can't be rolled back
+
+The rollback never overwrites work done after the import. It keeps an entry as it is, and counts it as **kept**, when:
+
+- **it was edited since.** An editor, or a later import, changed what this import wrote. A post the import created counts as edited after any save. To undo several imports, roll back the newest first: once a later import is rolled back, the entries it changed are as the earlier import left them again.
+- **it is locked.** Someone has the post open in the editor.
+- **it failed.** WordPress or another plugin refused the change.
+- **others have built on it.** A post the import created that has comments, menu items pointing at it, or child entries; a user who has posts or comments, or has signed in or set a password; a term with entries filed under it.
+
+Changes to parts of a post the template doesn't write (a field it doesn't map, for example) don't count as edits, and the rollback doesn't touch them either.
+
+There is no Retry for kept entries on WordPress, as there is on EmDash: a rollback runs once per import.
+
+### Images and files
+
+Images and files the import stored in the Media Library are **deleted for good** once its posts are rolled back, unless something else still uses them: another post's featured image, content, gallery or custom field, a term's image, the site icon or logo, or a record of another import. An attachment in use is kept, with the reason ("Used by post 12; it is kept"). A plugin that keeps attachment IDs where the importer can't see them can keep one with the [`flux_importer/attachment_in_use`](/wordpress/guides/other-plugins/#flux_importerattachment_in_use) filter.
+
+EmDash keeps all media at rollback; WordPress can tell what uses an attachment, so it removes what only the import used.
+
+Terms a taxonomy mapping created stay.
+
+## Which imports can be rolled back
+
+**Roll back** is offered on a real import that has finished (completed, failed or cancelled) and has a journal. It is not offered for:
+
+- a dry run, which wrote nothing;
+- an import that is still running or paused: cancel it first;
+- an import that was already rolled back;
+- a rollback. A rollback can't be rolled back, or cancelled: a half-done rollback can only be continued.
+
+A rollback is possible while the import's log is kept: 30 days. See [Logs are kept 30 days](/wordpress/settings/#logs-are-kept-30-days).
+
+## Continue a stopped rollback
+
+The site finishes a rollback by itself: WP-Cron steps up to five unfinished rollbacks at a time, after the due scheduled runs. On a site without visits, WP-Cron waits; a rollback's row in **Jobs** then offers **Continue the rollback**, which picks it up from the last entry it finished. A rollback that failed shows **Rollback failed** on the import, with the same button.
+
+## Scheduled imports
+
+Rolling back an import a [schedule](/wordpress/guides/schedules/) ran pauses that schedule, so the next run doesn't import the same feed again straight away. The dialog says **Its schedule will be paused.** The schedule's run log marks the run **Rolled back**, and its next run imports the feed in full instead of skipping it as unchanged. Switch the schedule back on when the feed is right.
+
+## Imports from AI agents
+
+Imports an agent ran through the [agent tools](/wordpress/guides/agents/) keep a journal like any other, and you roll them back the same way. On the Jobs tab they're marked **AI agent**. Agents themselves have no rollback tool.
+
+## The run log
+
+Every run keeps a log of each record: its outcome, the entry it wrote, and any error or warning. Download it as CSV:
+
+- on the **Jobs** tab: **Download log** on every row, imports and rollbacks, and **Download failed records** when records failed;
+- on the wizard's **Run** step, when the import ends.
+
+The file is `fluximporter-<job id>.csv`, with a header row and these columns:
+
+| Column | What it holds |
+| --- | --- |
+| `record` | The record's number in the source, from 1. Empty for the missing-entries step's rows, which read no record. On a rollback, the number of the import record it reverts. |
+| `status` | `created`, `updated`, `unchanged`, `locked`, `conflict`, `failed`, `filtered`, `removed` or `reverted`, or `planned` in a dry run. |
+| `source_key` | The record's key. |
+| `entry_id` | The post, user or term ID. |
+| `action` | What the record did or would do, such as `create`, `update`, `trash` or `restore`. |
+| `error_code`, `error_field` | The first error's code and field. |
+| `message` | Every error's message, joined by `; `. |
+| `warnings` | Each warning's field, code and message, joined by `; `. |
+
+Cells are written as EmDash writes them, so a log opens the same in a spreadsheet on both platforms, and a value that starts with `=`, `+`, `-` or `@` gets a `'` in front, so a spreadsheet doesn't run it as a formula.
+
+The log is streamed, so it has no size limit. If the host stops the download before the end, the admin sees fewer rows than the server counted and refuses the file: "The log was cut off. Try again, or download one status at a time." Through the REST API, the route is `GET /wp-json/flux-importer/v1/jobs/<id>/log.csv`, with `?status=failed` for one status; compare the rows you got with its `X-Flux-Log-Rows` header.
+
+The log is deleted with the job after 30 days.

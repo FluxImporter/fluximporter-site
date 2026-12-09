@@ -2,7 +2,7 @@
 // Docs page header (GuidePage.dc.html, EmDash.dc.html): breadcrumb, title with an optional status
 // pill, and an optional lede. Splash pages (home, 404) render their own <h1> in the page body.
 import type { StarlightRouteData } from "@astrojs/starlight/route-data";
-import { EMDASH_VERSION } from "../site";
+import { EMDASH_VERSION, PRODUCTS, WORDPRESS_ORG_URL, WORDPRESS_VERSION, productOf } from "../site";
 
 type Entry = StarlightRouteData["sidebar"][number];
 
@@ -23,9 +23,16 @@ function trail(entries: Entry[], groups: string[] = []): string[] | undefined {
 	return undefined;
 }
 
-const PRODUCTS: Record<string, string> = { emdash: "EmDash", wordpress: "WordPress" };
 const path = Astro.url.pathname;
-const product = PRODUCTS[path.split("/")[1] ?? ""];
+const segment = path.split("/")[1] ?? "";
+const product = segment === "emdash" || segment === "wordpress" ? PRODUCTS[productOf(path)].name : undefined;
+// The status pill: the WordPress plugin is "coming to WordPress.org" until its listing is live.
+const pill =
+	productOf(path) === "wordpress"
+		? WORDPRESS_ORG_URL
+			? { text: `Available · ${WORDPRESS_VERSION}`, coming: false }
+			: { text: "Coming to WordPress.org", coming: true }
+		: { text: `Available · ${EMDASH_VERSION}`, coming: false };
 const found = trail(route.sidebar);
 let crumbs: string[] = [];
 if (product && found && found.length > 1) {
@@ -49,9 +56,9 @@ const isRoute = /^\/emdash\/reference\/api\/[^/]+\/[^/]+\/$/.test(path);
 		<div class="title-row">
 			<h1 id="_top" class:list={{ route: isRoute }}>{title}</h1>
 			{status === "available" && (
-				<span class="status">
+				<span class:list={["status", { coming: pill.coming }]}>
 					<span class="dot" aria-hidden="true" />
-					Available · {EMDASH_VERSION}
+					{pill.text}
 				</span>
 			)}
 		</div>
@@ -117,6 +124,15 @@ const isRoute = /^\/emdash\/reference\/api\/[^/]+\/[^/]+\/$/.test(path);
 		font-size: 14px;
 		line-height: 20px;
 		font-weight: 600;
+	}
+
+	.status.coming {
+		background: var(--fx-bg-2);
+		color: var(--fx-text-2);
+	}
+
+	.status.coming .dot {
+		animation: none;
 	}
 
 	.dot {

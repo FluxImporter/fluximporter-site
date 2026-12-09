@@ -1,0 +1,74 @@
+---
+title: Templates
+description: Save an import's mapping as a template on WordPress, run it again or on a schedule, export it as a file, and import templates from other sites, WordPress or EmDash.
+lede: A template is a saved import - what the records become, where each field's value comes from, and the record rules - that you can run again, schedule, or move to another site as a file.
+---
+
+import AdminScreenshot from "../../../../components/docs/AdminScreenshot.astro";
+import Templates from "../../../../assets/admin/wp-templates.png";
+
+A template holds everything the wizard's Source and Map steps set: how to read the data (its format, delimiter, records path and paging), what each record becomes (`target`: posts of a post type, users, or terms of a taxonomy), the key, every field mapping, the taxonomies, and the record rules. It doesn't hold the data, or which source to read: a [schedule](/wordpress/guides/schedules/) pairs a template with a source.
+
+Templates use one format on WordPress and EmDash, the [template format](/emdash/reference/template-format/), so a template moves between the two. WordPress adds the `target` block; EmDash ignores it and keeps it.
+
+## Save a template
+
+In the wizard's **Map** step, under Options, tick **Save as template** and give a **Template name**. The template is saved when you go on to **Preview**, before the dry run, so the import belongs to it. Names are unique on the site; the wizard tells you if one is taken.
+
+## The Templates tab
+
+<AdminScreenshot
+	alt="the Templates tab of Flux Importer in the WordPress admin, listing two templates with their targets and revisions"
+	light={Templates}
+	caption="The Templates tab: each template with what it imports into, its revision and when it last changed."
+/>
+
+Open **Flux Importer → Imports**, then **Templates**. The table lists each template with:
+
+- **Template**: its name and description, or "No description", and a **Needs re-mapping** badge when it can't run yet;
+- **Target**: what it imports into, such as "Posts · post", "Terms · category" or "Users", or "No target yet";
+- **Revision**: a number that goes up by one with each save;
+- **Last change**, in UTC.
+
+**Use** opens the [wizard](/wordpress/guides/wizard/) with the template chosen under **Start from a template**: pick the data, choose **Load template**, and the wizard goes straight to Preview. The **⋯** menu has **Export** and **Delete**.
+
+## Change a template
+
+Open it with **Use**, load it, change the mapping or the options in Map, and under **Changes to the template** choose **Save the changes to** it, or **Save as a new template**. **Run with these changes without saving them** runs the changed copy once and leaves the template as it is.
+
+The wizard saves with the revision it read. If someone saved the template elsewhere meanwhile, it says the template changed and offers to save as a new template instead, so nobody's changes are lost.
+
+Each save moves the revision on. A [schedule](/wordpress/guides/schedules/#active-and-paused) runs the revision it was set up with: after a save, its row says **Will pause at its next run: its template changed.** and offers **Use the current version**.
+
+There is no rename or description field in the admin. A template's name and description come from the wizard and from template files.
+
+## Export and import
+
+**Export** downloads the template as a file, `fluximporter-template-<name>.json`. It is the shared template file: the template, its name and description, and which plugin and version wrote it.
+
+**Import a template**, above the table, takes such a file, at most 2 MiB, made by Flux Importer on WordPress or EmDash. Give a **New name (optional)** to save it under another name than the file's. Importing always creates a new template: it never overwrites one. It says "Imported _name_.", or "Imported _name_. It needs re-mapping before it runs."
+
+A template is checked when it is imported, as when it is saved. One that doesn't fit this site, for example a field mapping that isn't valid, is refused with the reason.
+
+### Templates made on EmDash
+
+An EmDash template has EmDash's field names (`title`, `price`) and no WordPress target, so it can't run as it is. WordPress imports it anyway and marks it **Needs re-mapping**: "It can't run until its target and fields are mapped to WordPress." **Re-map it in the wizard** opens Map with **Fields to re-map**, where you choose what each record becomes and the WordPress field each of its fields writes, or **Leave it out**. **Next** saves your answers and the badge goes.
+
+Until then, an import or a schedule refuses the template with `template_needs_remap`.
+
+EmDash's import works the other way round: it asks its re-map questions first and saves nothing until they're answered. A template that went from WordPress to EmDash and back keeps its WordPress target and asks only about the fields it has in EmDash's names.
+
+A `blocks` mapping ([Block layouts](/wordpress/guides/block-layouts/)) is WordPress-only: EmDash asks to replace it when you take the template there.
+
+## Delete a template
+
+**Delete** in the **⋯** menu asks "Delete the template _name_? Jobs made from it keep their copy." Imports already made from it stay, with their logs and rollback.
+
+You can't delete a template a schedule runs: the dialog says which schedule. Delete the schedule, or switch it to another template, first.
+
+## Limits
+
+- A name is 1 to 100 characters, a description at most 2,000.
+- A template is at most 256 KiB of JSON; a template file at most 2 MiB.
+
+See the [template format](/emdash/reference/template-format/) for every key a template can hold.

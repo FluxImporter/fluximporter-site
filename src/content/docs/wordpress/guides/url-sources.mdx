@@ -1,0 +1,157 @@
+---
+title: URL sources and credentials
+description: Save a feed address on WordPress, fetch it on demand or on a schedule, page through APIs, and send an API key with it safely.
+lede: Save a feed's address once, then fetch it whenever you import or on a schedule. A credential sends an API key in a request header, stored encrypted and never shown again.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../../components/docs/AdminScreenshot.astro";
+import Sources from "../../../../assets/admin/wp-sources.png";
+
+A URL source is a saved address the site fetches data from: a CSV export, a JSON API, an XML feed. You can import from it in the wizard, and a [schedule](/wordpress/guides/schedules/) needs one. How the data is read (CSV, JSON, XML and so on) comes from the template, not from the source.
+
+The same list holds the FTP, FTPS, SFTP and SQL Server sources of [Flux Importer Pro](/wordpress/pro/).
+
+<AdminScreenshot
+	alt="the Sources tab of Flux Importer in the WordPress admin, with a URL source, its credential and last fetch, and the Credentials section below"
+	light={Sources}
+	caption="The Sources tab: each source with its address, credential and last fetch, and the credentials under them."
+/>
+
+## Add a source
+
+<Steps>
+
+1. Open **Flux Importer → Imports**, then the **Sources** tab.
+2. Choose **Add a source**.
+3. Leave **Kind** on **URL**. (The other kinds come with Flux Importer Pro.)
+4. Enter a **Name** (1 to 100 characters, unique on the site) and the **Address**.
+5. If the feed needs a key, pick a **Credential**. [Add the credential](#add-a-credential) first, under **Credentials** on the same tab.
+6. Choose **Save**.
+
+</Steps>
+
+The address must start with `http://` or `https://`, can't contain a user name or password, and can be at most 2,048 characters. The list shows only its host and path, because a query string can hold a secret.
+
+You can also save a source from the wizard: in the **Source** step, the **From a URL** tab asks for an address and a name, and fetching it saves it.
+
+:::danger
+Never put an API key in the address. It is stored as plain text and shown in full when you edit the source. Store the key as a credential instead.
+:::
+
+## Fetch now
+
+**Fetch now** on a source's row downloads it straight away, so you can check that the address works. The site keeps the downloaded copy for the next import, and says "Fetched _name_: new content." or "no change since the last fetch."
+
+Each fetch after the first asks the server whether the feed changed (with the `ETag` and `Last-Modified` headers it sent last time) and compares the content's SHA-256 hash with the previous copy. The **Last fetch** column shows **Never fetched**, **Fetched** with the time, or **Failed** with the reason.
+
+### Fetches in steps
+
+A fetch runs in steps that fit the host's PHP time limit, so a large feed works on shared hosting too. When the server supports it (`Accept-Ranges: bytes`, a strong `ETag` and a known length), a step that runs out of time stops and the next one carries on where it left off, with a `Range` request. Only a complete file is ever kept: a fetch that fails stages nothing, and the last good copy stays.
+
+A server that can't resume must send the whole file within one step. On a host with a short time limit, a large file from such a server fails with `TIMEOUT`; fetch it with WP-CLI instead, which has no time limit:
+
+```sh
+wp flux-importer fetch "Product feed" --user=admin
+```
+
+The importer sends no `Accept-Encoding` header. A response the server compresses anyway (`Content-Encoding` other than `identity`) fails with `FETCH_FAILED`.
+
+### Why a fetch fails
+
+| Code | What happened |
+| --- | --- |
+| `URL_BLOCKED` | The address, a redirect, or an address its host name resolves to is not allowed. See [Allowed hosts](#allowed-hosts). |
+| `FETCH_FAILED` | The server could not be reached: DNS failed, the connection failed, no response came within 15 seconds, the download took over 120 seconds in all, or the response was compressed. |
+| `HTTP_ERROR` | The server answered with a status outside 200 to 299. |
+| `TOO_MANY_REDIRECTS` | The server redirected more than 5 times. |
+| `TOO_LARGE` | The response is larger than the site's upload limit. See [Limits](/wordpress/settings/#limits). |
+| `TIMEOUT` | The server can't resume a download, and the file didn't arrive within one step. |
+| `FETCH_IN_PROGRESS` | Another request is fetching this source right now. Try again shortly. |
+| `TOO_MANY_PAGES` | A [paged](#apis-that-return-pages) feed had more pages with records than **Most pages**. |
+| `PAGING_OTHER_HOST` | A paged feed's next page was on another host than the source. |
+| `INVALID_SOURCE` | A page of a paged feed couldn't be read as the template says, or its next page was one already fetched. |
+| `CREDENTIAL_MISSING` | The source's credential was deleted, or its value can't be decrypted any more. See [The encryption key](#the-encryption-key). |
+| `CREDENTIALS_UNAVAILABLE` | The site has no usable encryption key. See [The encryption key](#the-encryption-key). |
+
+When a fetch fails with `HTTP_ERROR`, the row shows the status the server answered. A server that explains the error in a JSON body of the form `{ "error": { "code": "…", "message": "…" } }`, as [Flux Relay](/wordpress/pro/relay/) does, gets its code and message shown too. Only a body sent as `application/json`, at most 8 KiB, with a code of capital letters, digits and underscores, is read; the message is cut to 500 characters.
+
+## APIs that return pages
+
+Many JSON APIs return a page of records at a time. Tell the importer how to ask for the next page, and it fetches every page and imports them as one feed. This works for URL sources read as JSON or JSON Lines.
+
+In the wizard's **Source** step, the **Pages** settings show for a saved URL source read as JSON or JSON Lines. Under **Next page**, choose:
+
+- **No paging: one request**, the default.
+- **From the Link header**: the API sends the next page's address in a `Link: <…>; rel="next"` header.
+- **A next URL in the response**: the page's JSON holds the next page's address. Enter its **Next URL path**, such as `meta.next`. Not offered for JSON Lines.
+- **A page number**: the address takes a **Page parameter**, such as `page`, from a **First page** (1 unless you change it).
+- **An offset**: the address takes an **Offset parameter**, such as `offset`. Set a **Page size** (1 to 10,000) and an optional **Size parameter**, such as `limit`. The offset moves on by the records each page returned.
+
+**Most pages** (1 to 1,000, 100 when empty) is a safety cap: a feed with more pages fails with `TOO_MANY_PAGES` instead of importing part of it. A page with no records, or no next address, ends the feed. All pages share the size limit and one 120-second limit.
+
+The settings are saved in the template as [`source.paging`](/emdash/reference/template-format/#paging), the same on WordPress and EmDash, so a schedule that runs the template fetches every page too. The wizard's sample is page 1; its dry run fetches every page first.
+
+- Each page is requested with the source's credential. A next address on another host is refused with `PAGING_OTHER_HOST`, before anything is sent to it.
+- A failure on any page fails the whole fetch, and nothing from it is kept.
+- **Fetch now** on the Sources tab reads the first page only. `wp flux-importer fetch <source> --template=<template>` fetches every page the template's paging asks for.
+- A template that removes [missing entries](/wordpress/guides/missing-entries/) is refused with `partial_feed` on a copy fetched without its paging, so it never removes entries because of a short feed.
+
+## Edit a source
+
+Choose **Edit** on a source's row. Changing the address or the credential clears the source's fetch history, so the next fetch downloads everything again.
+
+A schedule keeps the address and credential it was set up with. When schedules read the source, the dialog names them: "Saving this change pauses it until you resume it on the Schedules tab." Switch each one back on when you're ready; it then reads the source as it is now. (EmDash's dialog offers to update the schedules at once; WordPress pauses them.)
+
+### Delete a source
+
+The Sources tab has no Delete. Delete a source with the REST API (`DELETE /wp-json/flux-importer/v1/sources/<id>`). You can't delete a source a schedule reads: the answer is `source_in_use`, with the schedules. Deleting a source keeps the imports already made from it.
+
+## Credentials
+
+A credential is a named value stored on the site. One credential can serve several sources.
+
+Credentials are write-only. Once saved, a value is never shown again, in the admin or through the API. The **Credentials** section, under the sources on the **Sources** tab, lists each one with its name, what it is (**Sent in the _Header_ header**, or **Secret, for connectors such as SFTP**), how many sources use it, and a hidden value. The Sources table's **Credential** column shows the credential each source uses, marked "(missing)" when it no longer exists.
+
+### Header or secret
+
+- **Sent as a header**: a header and value that the site sends with a URL source's request, such as an `Authorization` header with a bearer token. This is the kind URL sources use, and the only kind their **Credential** list offers.
+- **Secret**: a value with no header, which can span several lines, such as an SFTP private key. Only [Flux Importer Pro](/wordpress/pro/connectors/)'s sources use secrets; Pro saves its sources' passwords and keys as secrets for you.
+
+### Add a credential
+
+1. On the **Sources** tab, under **Credentials**, choose **Add a credential**.
+2. Enter a **Name**: lowercase letters, digits and hyphens, up to 64 characters. A name that exists is refused: use **Replace** on its row instead.
+3. Choose its **Kind**: **Sent as a header** or **Secret**.
+4. For a header, enter the **Header** the value is sent in, such as `Authorization` or `X-Api-Key`.
+5. Enter the **Value**, such as `Bearer sk_live_…`, and choose **Save credential**.
+
+A header's value is 1 to 4,096 printable ASCII characters or tabs, with no line breaks. A secret is 1 to 65,536 characters and may hold tabs and line breaks, but no other control characters. Some headers can't carry a credential, because the request needs them for itself: `Host`, `Cookie`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Keep-Alive`, `Proxy-Connection`, `Proxy-Authenticate`, `Proxy-Authorization`, `TE`, `Trailer`, `Upgrade`, `If-None-Match` and `If-Modified-Since`.
+
+Then pick the credential by name in the source's **Credential** list (in **Add a source** or **Edit**, or the wizard's **From a URL** tab).
+
+The credential is sent only to the source's own origin. If the server redirects to another host, the header is removed before the redirect is followed. Media downloads never send a credential.
+
+### Replace or delete a credential
+
+**Replace** sets a new value (and, for a header, a new header) under the same name, of the same kind. The sources that use it pick up the new value on their next fetch, and schedules that read them keep running. A credential whose value can no longer be read on the site (see [The encryption key](#the-encryption-key)) says so on its row: replace it.
+
+**Delete** removes the credential for good, after you confirm. When sources use it, the dialog names them: their fetches fail with `CREDENTIAL_MISSING` until you add a credential with the same name again, and schedules that read them pause. Through the REST API, `DELETE /wp-json/flux-importer/v1/credentials/<name>` refuses a credential that sources use with `credential_in_use` (409), naming them, unless the request sends `force=true`; the Sources tab sends it once it has shown you the sources.
+
+The same routes serve scripts: `GET credentials` lists every credential (never a value), and `PUT credentials/<name>` with `{ "header": "…", "value": "…" }`, or `{ "kind": "secret", "value": "…" }`, adds or replaces one.
+
+### The encryption key
+
+Credentials are encrypted in the database (libsodium's `crypto_secretbox`, which WordPress bundles). The key comes from `FLUX_IMPORTER_ENCRYPTION_KEY` in `wp-config.php`, at least 32 characters, or, without it, from the site's `AUTH_KEY` and `AUTH_SALT`. With neither (or with the sample salts of `wp-config-sample.php`), saving or using a credential fails with `CREDENTIALS_UNAVAILABLE`.
+
+Changing that key or those salts makes the stored values unreadable. The importer treats such a credential as missing (`CREDENTIAL_MISSING`) and never sends a garbled value: set the credential again. Defining `FLUX_IMPORTER_ENCRYPTION_KEY` keeps credentials readable when you rotate the salts.
+
+## Allowed hosts
+
+Sources are fetched from your server, so the importer refuses addresses on your own network. It checks the address, every redirect (at most 5), and every IP address the host name resolves to, before it connects, and then connects to the address it checked, so a second DNS answer can't redirect it. A refused address fails with `URL_BLOCKED`. These are refused:
+
+- the host names `localhost`, `metadata`, `metadata.google`, `metadata.google.internal` and `instance-data`, and any name ending in `.localhost`, `.local`, `.internal` or `.home.arpa`;
+- private, loopback, link-local, shared and reserved IPv4 ranges, such as `10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and `192.168.0.0/16`, however the address is written;
+- every IPv6 address outside global unicast, and IPv6 forms that carry one of the IPv4 ranges above.
+
+On a site whose environment type is `local` or `development` (`WP_ENVIRONMENT_TYPE` in `wp-config.php`), these checks are off, so you can import from your own machine while you develop. On a production or staging site they always apply. Proxies set in the environment are ignored.

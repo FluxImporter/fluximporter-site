@@ -1,0 +1,221 @@
+---
+title: The import wizard
+description: Every step of the New import wizard on WordPress, from choosing the data to the finished run, with each setting it offers.
+lede: The wizard takes data from a file, a URL or a saved source into posts, pages, users or terms in four steps. Nothing is written until you choose Run import after a dry run.
+tableOfContents:
+  maxHeadingLevel: 3
+---
+
+import AdminScreenshot from "../../../../components/docs/AdminScreenshot.astro";
+import WizardSource from "../../../../assets/admin/wp-wizard-source.png";
+import WizardMap from "../../../../assets/admin/wp-wizard-map.png";
+import WizardPreview from "../../../../assets/admin/wp-wizard-preview.png";
+import MapDetails from "../../../../assets/admin/wp-map-details.png";
+
+Open it with **New import** on the Imports page (**Flux Importer → Imports**). The Templates tab's **Use** opens it too, with that template chosen. If you're new to it, start with [Your first import](/wordpress/first-import/).
+
+## Moving between steps
+
+The steps are **Source**, **Map**, **Preview** and **Run**. Each has a **Next** button that names the next step, such as **Next: Map**, and **Back** from Map on. When something stops you from going on, Next is disabled and the reason shows beside it, for example "Choose the data to import".
+
+You can go back to any step you've reached, from the step bar or with Back. Any change to the data, the mapping or the save choice after Preview discards the dry run, so Preview runs again.
+
+The wizard keeps your work in the page. Reloading or closing it loses the draft, and the browser asks first. **Cancel** goes back to the Imports page.
+
+The EmDash wizard has six steps. On WordPress, what EmDash asks on **Target** (what the records become) is at the top of **Map**, and **Options** are under Map's table.
+
+## Source
+
+<AdminScreenshot
+	alt="the Source step of the New import wizard in the WordPress admin, with a CSV file read and its sample"
+	light={WizardSource}
+	caption="The first step: a file uploaded, how to read it, and a sample of its records."
+/>
+
+Choose where the data comes from, on one of three tabs.
+
+### Upload a file
+
+**Choose a file** opens your file picker. The wizard accepts CSV, JSON, JSON Lines (`.jsonl` or `.ndjson`), XML and XLSX files, and refuses other extensions, and files over the site's upload limit, before anything is uploaded. An Excel workbook can be up to 10 MiB. See [Limits](/wordpress/settings/#limits).
+
+### From a URL
+
+Enter the feed's **Address** and a **Name**, and if the feed needs a key, pick a **Credential** (the header credentials added under **Credentials** on the Sources tab), then choose **Fetch**. The source is saved under its name, so it can be fetched again later and [scheduled](/wordpress/guides/schedules/). The name starts as the address's host and path; change it if you like.
+
+If a saved source already has that name and fetches the same address, the wizard offers **Use the saved source**. If it fetches another address, choose another name. See [URL sources and credentials](/wordpress/guides/url-sources/).
+
+### Saved source
+
+Lists the sources saved earlier, each with its name and address, marked "Last fetch failed" or "Never fetched" when that applies. A [Flux Importer Pro](/wordpress/pro/) source shows its kind. **Use** fetches the source again now, then reads it.
+
+There is no Paste tab on WordPress: save the text as a file and upload it.
+
+### How to read it
+
+Once the data is in, the wizard reads a sample of up to 20 records and shows its record and key count, such as "3 records · 5 keys". A `+` after the count, as in "20+ records", means the source may hold more.
+
+Under **How to read it**:
+
+- **Format**: detected from the file name or the address. When it names no format, the wizard reads the data as CSV and says so. Change it if the data is another format.
+- **Delimiter** (CSV): **Comma**, **Semicolon**, **Tab** or **Pipe**. A saved source keeps the delimiter you choose, so its scheduled runs read the file the same way.
+- **Records path** (JSON): where the records are, as dot-separated keys such as `data.products`. Leave it empty for a top-level list.
+- **Records path (XPath)** (XML): element names from the root, such as `/feed/item`. Only this simple form is accepted.
+- **Sheet** and **Header row** (XLSX): a sheet name or its number from 1, and the row that holds the column names. Leave them empty for the first sheet and row 1.
+- **Pages** (a saved URL source read as JSON or JSON Lines): how to ask an API for its next page. See [APIs that return pages](/wordpress/guides/url-sources/#apis-that-return-pages).
+- **Row filter**: optional. A JSONata expression; only the records it's true for are imported. Records it leaves out are counted as filtered out.
+
+Each change reads the sample again. The **Sample** table lists each key, what its values look like (**Text**, **Number**, **Date**, **List or object**), and its first five values, for up to 200 keys. Every key can still be mapped in the next step.
+
+How each format is read is shared with EmDash: see [Source formats](/emdash/reference/source-formats/).
+
+### Start from a template
+
+Under **Start from a template · optional**, pick a **Saved template** and choose **Load template**. Choose the data first: the template reads it with its own settings. The wizard fills Map from the template and goes straight to Preview, unless the template needs re-mapping, which opens Map. See [Templates](/wordpress/guides/templates/).
+
+## Map
+
+<AdminScreenshot
+	alt="the Map step of the New import wizard in the WordPress admin, with Import as set to Posts and fields matched by name"
+	light={WizardMap}
+	caption="Map: what each record becomes, and where each field's value comes from."
+/>
+
+### Import as
+
+**Import as** says what each record becomes: one of the site's public post types ("Posts", "Pages", or a custom post type), **Users**, or the terms of a public taxonomy ("Terms: Categories"). Changing it clears the rows the new choice can't write.
+
+When an AI provider is set up, **Detect with AI** proposes what to import as, the key and, for JSON and XML, the records path, from the sample. See [AI mapping](/wordpress/guides/ai-mapping/#detect-with-ai).
+
+### The fields table
+
+The table has a row per field you can fill, with **Field**, **Value from** and **Type**. Top to bottom:
+
+- **Key** (required): the unique import key. It identifies each record, so a later import updates the post, user or term an earlier one created instead of adding a copy. Its values should be unique. A key is looked up among all the entries of the post type (or the users, or the taxonomy's terms) that Flux Importer imported, whichever template wrote them.
+- **Slug**, optional.
+- The core fields of what you import:
+  - posts: **Title** (required), **Content**, **Excerpt**, **Status**, **Date**, **Author**, **Parent**, **Order** and **Featured image**;
+  - users: **Username** and **Email** (both required), **Password**, **Display name**, **First name**, **Last name**, **Biographical info**, **Website** and **Role**;
+  - terms: **Name** (required), **Description** and **Parent**.
+- One row per taxonomy of the post type, such as **Categories** and **Tags**. See [Taxonomies, references and authors](/wordpress/guides/taxonomies/).
+- **Add a custom field** adds a row for a custom field (post, user or term meta) by its key, or, with Advanced Custom Fields active, an ACF field by its name.
+
+**Value from** lists the sample's keys, and **Expression…**, which opens a JSONata expression over the whole record, for values you need to build, such as `name & " " & sku`. For **Content**, it also offers **A block layout**. See [Block layouts](/wordpress/guides/block-layouts/).
+
+**Author**, **Parent** and **Role** look up an existing user, post or role; [Taxonomies, references and authors](/wordpress/guides/taxonomies/) gives the rules. **Password** is write-only: the wizard shows "[set]" in place of its values, and no plan, log or hook ever shows it.
+
+### The detail panel
+
+Choose a field's name to open its **Details** beside the table (below it on a narrow screen): its **Value from**, its **Mapping type**, the type's settings, and **Sample values** of the chosen key.
+
+**Mapping type** says how the value is read. Only the types that can write the field are offered:
+
+| Field | Mapping types |
+| --- | --- |
+| Core fields | **Text**, **Number**, **Date**, **Yes or no**, **JSON**, **Slug** |
+| Content | **Text**, **Rich text (HTML)**, **Block layout** |
+| Date | **Date**, **Text** |
+| Parent (posts) | the core fields' types, and **Linked posts** |
+| Featured image | **Image** |
+| Custom and ACF fields | **Text**, **Number**, **Date**, **Yes or no**, **JSON**, **Options**, **Rich text (HTML)**, **Image**, **File**, and on posts **Linked posts** |
+
+<AdminScreenshot
+	alt="the Details panel of the Map step for the Categories row, with Match terms by, Term separator, Path separator and Create missing terms ticked"
+	light={MapDetails}
+	maxWidth={340}
+	caption="Details for a taxonomy row: how terms are matched, split and created."
+/>
+
+Each type has its own settings, under **Mapping type**. Choosing a setting's default, or emptying a text setting, leaves it out of the template; a value that can't be used says why and isn't written.
+
+| Mapping type or row | Settings |
+| --- | --- |
+| Number | **Decimal separator** and **Thousands separator**, which must differ |
+| Date | **Date format** (Luxon tokens such as `dd/MM/yyyy`, or `unix`; empty reads ISO 8601), **Timezone** (UTC, the site's timezone, or a saved one), and, except for a post's **Date**, **Output format** |
+| Yes or no | **Values read as yes** and **Values read as no**, separated by commas; empty keeps the usual ones |
+| Options | **Source values** (what each value is written as), **Ignore case** and **Separator** |
+| JSON | **Parse text as JSON** |
+| Linked posts | **Match by** **Post ID**, **Slug** or **Import key**, and, except for **Parent**, the **Separator** between several posts |
+| Image | **Alt text** (**None**, a **Source key** or an **Expression**) and **Download the file again on every run** |
+| File | **Download the file again on every run** |
+| Rich text (HTML) | **Source format** (**HTML**, **Markdown** or **Plain text**, required), **Base URL for relative links**, **Images**, **When an image cannot be imported** and **Markup WordPress removes** |
+| A taxonomy's row | **Match terms by** **Slug** or **Name**, **Term separator**, **Path separator** (hierarchical taxonomies) and **Create missing terms** |
+
+Rich text is sanitised as WordPress sanitises post content. See [Media](/wordpress/guides/media/) for images and files, and [Taxonomies, references and authors](/wordpress/guides/taxonomies/) for terms and linked posts. Every setting is also a key of the shared [template format](/emdash/reference/template-format/#field-mappings).
+
+### Mapping suggestions
+
+When Map opens with nothing mapped, the wizard fills in a mapping for you. The status line says how:
+
+- **Suggestions by name matching.**: columns matched to fields by their names or labels, and names such as `id`, `sku`, `uuid`, `guid`, `code` or `key` to Key. Always available.
+- **Suggestions by AI and name matching.**: when an AI provider is set up and answered.
+- **Suggestions by name matching · AI unavailable.**: a provider is set up but couldn't be used this time. The line under it says why.
+
+Each suggested row has a badge with where it came from: **AI**, **Name** or **Template**. **Ask again** asks for new suggestions; if you've mapped rows yourself, it asks first: **Keep my choices** or **Replace them**. Author, Parent and Role are never suggested.
+
+### Re-mapping a template from EmDash
+
+A template made on EmDash opens Map with **Fields to re-map**: choose **Import as** first, then the WordPress field each of its fields writes, or **Leave it out**. Next saves the template with your answers. See [Templates](/wordpress/guides/templates/#templates-made-on-emdash).
+
+### Options
+
+Under the table:
+
+- **Records**: **Create and update** (default), **Create only** or **Update only**, and **Never overwrite fields edited in the admin**. With updates on, **Update only these fields** limits an update to the fields you tick, up to 200; tick none to update every mapped field. See [Record rules](/wordpress/guides/record-rules/).
+- **Status** (posts): **Publish** (default) or **Draft**. A template that sets its own publication time shows **As the saved template sets it (Publish at).**
+- **Missing from the feed**: **Leave them** (default), **Unpublish them** or **Move them to the trash**, with **Stop the run if more than this share is missing (%)**, 25 by default. It needs a saved template: a one-off run has nothing to find missing. See [Missing entries](/wordpress/guides/missing-entries/).
+- **Fail the run when the source has fewer than this many records**: optional, from 1 to 1,000,000. Below it the run imports and removes nothing.
+- **Save as template** and **Template name**, so the import can run again or on a schedule. When you started from a template and changed something, **Changes to the template** offers **Run with these changes without saving them**, **Save the changes to** the template, or **Save as a new template**.
+
+#### Advanced
+
+**Owner** is a label stamped on the entries this import creates, so a later run can tell which of its entries are missing. The wizard derives it from the template name, or from what you import into for a one-off run; type another to set your own, 1 to 100 letters, digits, dots, underscores, colons or hyphens. The field warns when another template has the same owner and imports into the same place (the two imports would behave as one), when the owner already owns entries here, and when a saved template moves to a new owner and leaves its earlier entries behind. See [Owner and missing entries](/wordpress/guides/record-rules/#owner-and-missing-entries).
+
+EmDash's Batch size has no place in the WordPress wizard: an import's step is sized by the host's time limit, not by a record count.
+
+### What blocks Next
+
+Next stays disabled, with the reason, until:
+
+- **Import as** is chosen, and every re-map row is answered;
+- the Key row has a source key;
+- every required field has a value;
+- every rich text field has a source format, every block layout a layout, and every expression its text;
+- at least one field is mapped;
+- a template to save has a name that isn't taken, and a typed owner has the right form;
+- the suggestions have finished loading.
+
+## Preview
+
+<AdminScreenshot
+	alt="the Preview step in the WordPress admin, showing a dry run of 3 records to create"
+	light={WizardPreview}
+	caption="Preview: the dry run's plan, record by record."
+/>
+
+When the save choice says so, Preview first saves the template. Then it runs the import as a **dry run**: it checks every record and writes nothing. For a source with **Pages** set, it fetches every page first.
+
+:::note[Saving happens before the dry run]
+EmDash saves the template when you choose Run import. WordPress saves it on the way into Preview, so that the dry run, and the import that follows it, belong to the template: its missing entries, its schedule and its rollback all follow from that.
+:::
+
+When it finishes, it says "Dry run of N records. Nothing is written yet.", then **What the import would do**: how many records it would create, update or leave unchanged, how many would fail, conflict or be locked (someone has the post open in the editor), and how many the row filter left out. With a missing-entries action, it also counts the posts it would remove (move to the Trash or unpublish). All zero reads "No changes".
+
+The records table lists each record's key, its **Action** and its **Changes**: each field's value before and after, or why the record would fail. **Show records** filters it: **All**, **Will change**, **Failed**, **Conflicts**, **Locked** and **Filtered out**. Rich content reads as text in the table: block markup and tags are left out.
+
+A line says how the posts will go live, "Entries will be published." or "Entries will be saved as drafts.", with **Change in Map**.
+
+A dry run that stopped says so, never "No changes", and offers **Try again**. **Back to Map** keeps your mapping. **Run import** is enabled once the dry run has finished with at least one record.
+
+## Run
+
+Run imports exactly what Preview checked: it reads the same copy of the data, even for a URL source, with the same template revision.
+
+The page shows a progress bar ("120 of 400 records read") and the counts so far. **Pause** and **Resume** stop and continue the import. **Cancel** asks first: records already imported stay.
+
+The page drives the import step by step while it's open, and says "Importing. Keep this page open until it ends." If you leave, the import stops where it is: its row on the **Jobs** tab offers **Run** to carry on, or **Resume** after a pause.
+
+When the import completes:
+
+- **View the entries** opens what it wrote.
+- **Download log** saves every record and its outcome as CSV; **Download failed records** saves only the failures. See [The run log](/wordpress/guides/rollback/#the-run-log).
+- **New import** starts again, and **See all imports** goes to the Imports page, where you can [roll the import back](/wordpress/guides/rollback/).

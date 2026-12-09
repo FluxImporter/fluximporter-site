@@ -15,7 +15,7 @@ const splash = route.entry.data.template === "splash";
 // The home page gets the centred header; the 404 (also a splash page) keeps the docs one.
 const home = splash && Astro.url.pathname === "/";
 const path = Astro.url.pathname;
-const current = (match: string) => (path.startsWith(match) ? "page" : undefined);
+const current = (match: readonly string[]) => (match.some((m) => path.startsWith(m)) ? "page" : undefined);
 ---
 
 <div class:list={["fx-header", { home, splash }]}>
