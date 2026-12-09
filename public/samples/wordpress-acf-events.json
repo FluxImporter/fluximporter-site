@@ -1,0 +1,205 @@
+[
+  {
+    "id": 35,
+    "slug": "repair-cafe",
+    "title": {
+      "rendered": "Repair cafe"
+    },
+    "content": {
+      "rendered": "<p>Bring a broken lamp, a torn coat or a wobbly chair, and fix it with a volunteer.</p>\n",
+      "protected": false
+    },
+    "acf": {
+      "venue": "Foyer, Riverside Hall",
+      "starts": "2027-05-01 11:00:00",
+      "price": "0",
+      "sold_out": false,
+      "event_type": "market",
+      "audience": [
+        "adults",
+        "families",
+        "teens"
+      ],
+      "poster": {
+        "ID": 36,
+        "id": 36,
+        "title": "Repair cafe poster",
+        "filename": "repair-cafe-poster.png",
+        "url": "https://www.fluximporter.com/samples/images/repair-cafe-poster.png",
+        "alt": "Repair cafe poster",
+        "mime_type": "image/png",
+        "width": 800,
+        "height": 600
+      },
+      "booking_url": "https://tickets.example.com/riverside/repair-cafe"
+    }
+  },
+  {
+    "id": 33,
+    "slug": "weaving-on-a-frame-loom",
+    "title": {
+      "rendered": "Weaving on a frame loom"
+    },
+    "content": {
+      "rendered": "<p>Warp a small frame loom and weave a wall hanging. Looms and yarn are provided.</p>\n",
+      "protected": false
+    },
+    "acf": {
+      "venue": "Studio 2, Riverside Hall",
+      "starts": "2027-04-24 10:00:00",
+      "price": "40",
+      "sold_out": false,
+      "event_type": "workshop",
+      "audience": [
+        "adults",
+        "teens"
+      ],
+      "poster": {
+        "ID": 34,
+        "id": 34,
+        "title": "Weaving on a frame loom poster",
+        "filename": "weaving-on-a-frame-loom-poster.png",
+        "url": "https://www.fluximporter.com/samples/images/weaving-on-a-frame-loom-poster.png",
+        "alt": "Weaving on a frame loom poster",
+        "mime_type": "image/png",
+        "width": 800,
+        "height": 600
+      },
+      "booking_url": "https://tickets.example.com/riverside/weaving-on-a-frame-loom"
+    }
+  },
+  {
+    "id": 31,
+    "slug": "family-print-workshop",
+    "title": {
+      "rendered": "Family print workshop"
+    },
+    "content": {
+      "rendered": "<p>Carve a stamp, mix an ink and print a set of cards to take home.</p>\n<blockquote>\n<p>Suitable for ages 8 and up, with an adult.</p>\n</blockquote>\n",
+      "protected": false
+    },
+    "acf": {
+      "venue": "Studio 1, Riverside Hall",
+      "starts": "2027-04-10 14:00:00",
+      "price": "12",
+      "sold_out": false,
+      "event_type": "workshop",
+      "audience": [
+        "families",
+        "teens"
+      ],
+      "poster": {
+        "ID": 32,
+        "id": 32,
+        "title": "Family print workshop poster",
+        "filename": "family-print-workshop-poster.png",
+        "url": "https://www.fluximporter.com/samples/images/family-print-workshop-poster.png",
+        "alt": "Family print workshop poster",
+        "mime_type": "image/png",
+        "width": 800,
+        "height": 600
+      },
+      "booking_url": "https://tickets.example.com/riverside/family-print-workshop"
+    }
+  },
+  {
+    "id": 29,
+    "slug": "the-history-of-the-teapot",
+    "title": {
+      "rendered": "The history of the teapot"
+    },
+    "content": {
+      "rendered": "<p>An evening talk on how the teapot travelled, changed shape and ended up on every table.</p>\n",
+      "protected": false
+    },
+    "acf": {
+      "venue": "Lecture room, Riverside Hall",
+      "starts": "2027-04-02 19:00:00",
+      "price": "8",
+      "sold_out": true,
+      "event_type": "talk",
+      "audience": [
+        "adults"
+      ],
+      "poster": {
+        "ID": 30,
+        "id": 30,
+        "title": "The history of the teapot poster",
+        "filename": "the-history-of-the-teapot-poster.png",
+        "url": "https://www.fluximporter.com/samples/images/the-history-of-the-teapot-poster.png",
+        "alt": "The history of the teapot poster",
+        "mime_type": "image/png",
+        "width": 800,
+        "height": 600
+      },
+      "booking_url": "https://tickets.example.com/riverside/the-history-of-the-teapot"
+    }
+  },
+  {
+    "id": 27,
+    "slug": "spring-makers-market",
+    "title": {
+      "rendered": "Spring makers market"
+    },
+    "content": {
+      "rendered": "<p>Forty stalls of ceramics, prints, textiles and woodwork from local makers.</p>\n<p>Free entry, and a <strong>kids corner</strong> all day.</p>\n",
+      "protected": false
+    },
+    "acf": {
+      "venue": "Market Square",
+      "starts": "2027-03-20 09:00:00",
+      "price": "0",
+      "sold_out": false,
+      "event_type": "market",
+      "audience": [
+        "adults",
+        "families"
+      ],
+      "poster": {
+        "ID": 28,
+        "id": 28,
+        "title": "Spring makers market poster",
+        "filename": "spring-makers-market-poster.png",
+        "url": "https://www.fluximporter.com/samples/images/spring-makers-market-poster.png",
+        "alt": "Spring makers market poster",
+        "mime_type": "image/png",
+        "width": 800,
+        "height": 600
+      },
+      "booking_url": "https://tickets.example.com/riverside/spring-makers-market"
+    }
+  },
+  {
+    "id": 25,
+    "slug": "pottery-for-beginners",
+    "title": {
+      "rendered": "Pottery for beginners"
+    },
+    "content": {
+      "rendered": "<p>Two hours at the wheel with a patient teacher. Clay, glazes and firing are included.</p>\n<h2>What to bring</h2>\n<ul>\n<li>Clothes that can get muddy</li>\n<li>A towel</li>\n</ul>\n",
+      "protected": false
+    },
+    "acf": {
+      "venue": "Studio 2, Riverside Hall",
+      "starts": "2027-03-06 10:00:00",
+      "price": "35",
+      "sold_out": false,
+      "event_type": "workshop",
+      "audience": [
+        "adults"
+      ],
+      "poster": {
+        "ID": 26,
+        "id": 26,
+        "title": "Pottery for beginners poster",
+        "filename": "pottery-for-beginners-poster.png",
+        "url": "https://www.fluximporter.com/samples/images/pottery-for-beginners-poster.png",
+        "alt": "Pottery for beginners poster",
+        "mime_type": "image/png",
+        "width": 800,
+        "height": 600
+      },
+      "booking_url": "https://tickets.example.com/riverside/pottery-for-beginners"
+    }
+  }
+]

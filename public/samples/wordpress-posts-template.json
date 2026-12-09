@@ -1,0 +1,64 @@
+{
+  "format": "fluximporter.template",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-09T17:14:14.469Z",
+  "generator": {
+    "plugin": "fluximporter",
+    "version": "0.10.0"
+  },
+  "name": "WordPress posts",
+  "description": "Published posts from the WordPress REST API, kept in sync",
+  "template": {
+    "version": 1,
+    "source": {
+      "format": "json",
+      "paging": {
+        "kind": "link"
+      }
+    },
+    "collection": "posts",
+    "locale": "en",
+    "key": {
+      "from": "id"
+    },
+    "slug": {
+      "from": "slug"
+    },
+    "fields": {
+      "title": {
+        "from": "title.raw",
+        "type": "text"
+      },
+      "content": {
+        "from": "content.rendered",
+        "type": "portableText",
+        "format": "html"
+      },
+      "featured_image": {
+        "expr": "_embedded.`wp:featuredmedia`[0].source_url",
+        "type": "image",
+        "alt": {
+          "expr": "_embedded.`wp:featuredmedia`[0].alt_text"
+        }
+      }
+    },
+    "taxonomies": {
+      "category": {
+        "expr": "_embedded.`wp:term`[0].name",
+        "match": "label",
+        "create": true
+      },
+      "tag": {
+        "expr": "_embedded.`wp:term`[1].name",
+        "match": "label",
+        "create": true
+      }
+    },
+    "rules": {
+      "owner": "wordpress-posts",
+      "missing": {
+        "action": "unpublish"
+      }
+    }
+  }
+}
