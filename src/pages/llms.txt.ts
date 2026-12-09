@@ -8,6 +8,8 @@ import { SERVICES, priceSentence } from "../data/services";
 // confirmation page.
 const SKIP = new Set(["404", "security", "pricing/thanks"]);
 const PRODUCT = new Set(["index", "integrations", "pricing", "services"]);
+/** The guides index and the guides: worked examples with sample files, listed apart from the docs. */
+const isGuide = (id: string) => id === "guides" || id.startsWith("guides/");
 
 export const GET: APIRoute = async ({ site }) => {
 	const entries = (await getCollection("docs", (e) => !e.data.draft && !SKIP.has(e.id))).sort((a, b) =>
@@ -20,7 +22,7 @@ export const GET: APIRoute = async ({ site }) => {
 	const body = [
 		"# Flux Importer",
 		"",
-		"> Flux Importer imports CSV, JSON, XML, XLSX and URL feeds into EmDash collections and WordPress posts, pages, users and terms, with saved templates, dry runs, schedules and rollback. The EmDash plugin is MIT licensed (npm: @fluximporter/emdash); the WordPress plugin is GPL-2.0-or-later (slug: flux-importer). EmDash docs are under /emdash/, WordPress docs under /wordpress/. Flux Importer Pro, a paid add-on that goes on sale at launch, adds FTP, FTPS, SFTP and SQL Server sources on both platforms, with Flux Relay for SQL Server on WordPress and for every Pro source on EmDash on Cloudflare Workers or in a sandbox; one licence covers both platforms.",
+		"> Flux Importer imports CSV, JSON, XML, XLSX and URL feeds into EmDash collections and WordPress posts, pages, users and terms, with saved templates, dry runs, schedules and rollback. The EmDash plugin is MIT licensed (npm: @fluximporter/emdash); the WordPress plugin is GPL-2.0-or-later (slug: flux-importer). EmDash docs are under /emdash/, WordPress docs under /wordpress/, and worked examples with sample files under /guides/. Flux Importer Pro, a paid add-on that goes on sale at launch, adds FTP, FTPS, SFTP and SQL Server sources on both platforms, with Flux Relay for SQL Server on WordPress and for every Pro source on EmDash on Cloudflare Workers or in a sandbox; one licence covers both platforms.",
 		"",
 		"## Product",
 		"",
@@ -32,9 +34,13 @@ export const GET: APIRoute = async ({ site }) => {
 			(s) => `- [${s.page.title}](${new URL(`/services/${s.id}/`, site)}): ${s.page.description} ${priceSentence(s)}`,
 		),
 		"",
+		"## Guides",
+		"",
+		...entries.filter((e) => isGuide(e.id)).map(line),
+		"",
 		"## Docs",
 		"",
-		...entries.filter((e) => !PRODUCT.has(e.id)).map(line),
+		...entries.filter((e) => !PRODUCT.has(e.id) && !isGuide(e.id)).map(line),
 		"",
 	].join("\n");
 	return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });

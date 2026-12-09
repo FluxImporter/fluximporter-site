@@ -188,8 +188,8 @@ h1 {
 	color: #0f2233;
 }
 
-/* The other product's docs: last item, under a rule, muted. */
-.sidebar-content .top-level > li:last-child {
+/* The other product's docs (on the guides, both products' docs): last, under a rule, muted. */
+.sidebar-content .top-level > li:not(:has(> a.fx-cross-link)) + li:has(> a.fx-cross-link) {
 	margin-top: 16px;
 	padding-top: 16px;
 	border-top: 1px solid var(--fx-line);

@@ -1,0 +1,101 @@
+{
+  "exported": "2026-12-01",
+  "products": [
+    {
+      "sku": "LMP-100",
+      "name": "Desk lamp",
+      "price": 39.5,
+      "stock": 24,
+      "category": "Lighting",
+      "description": "Adjustable arm, warm white bulb included."
+    },
+    {
+      "sku": "LMP-101",
+      "name": "Floor lamp",
+      "price": 89.0,
+      "stock": 8,
+      "category": "Lighting",
+      "description": "Linen shade, oak base, 1.6 m tall."
+    },
+    {
+      "sku": "LMP-102",
+      "name": "Clip-on reading light",
+      "price": 18.9,
+      "stock": 40,
+      "category": "Lighting",
+      "description": "Clips to a shelf or a headboard."
+    },
+    {
+      "sku": "MUG-200",
+      "name": "Stoneware mug",
+      "price": 12.0,
+      "stock": 120,
+      "category": "Kitchen",
+      "description": "Holds 350 ml, dishwasher safe."
+    },
+    {
+      "sku": "MUG-201",
+      "name": "Espresso cup set",
+      "price": 24.0,
+      "stock": 35,
+      "category": "Kitchen",
+      "description": "Four cups and saucers, matte glaze."
+    },
+    {
+      "sku": "JAR-210",
+      "name": "Glass storage jar",
+      "price": 9.5,
+      "stock": 60,
+      "category": "Kitchen",
+      "description": "Airtight lid. Good for coffee beans or pasta."
+    },
+    {
+      "sku": "TWL-300",
+      "name": "Waffle bath towel",
+      "price": 22.0,
+      "stock": 50,
+      "category": "Bathroom",
+      "description": "Cotton, 70 x 140 cm, quick to dry."
+    },
+    {
+      "sku": "TWL-301",
+      "name": "Hand towel pair",
+      "price": 14.0,
+      "stock": 75,
+      "category": "Bathroom",
+      "description": "Two hand towels in sage green."
+    },
+    {
+      "sku": "PLT-400",
+      "name": "Ceramic plant pot",
+      "price": 16.5,
+      "stock": 30,
+      "category": "Garden",
+      "description": "Drainage hole and saucer, 14 cm across."
+    },
+    {
+      "sku": "PLT-401",
+      "name": "Watering can",
+      "price": 27.0,
+      "stock": 12,
+      "category": "Garden",
+      "description": "Galvanised steel, 2 litres, long spout."
+    },
+    {
+      "sku": "CSH-500",
+      "name": "Wool cushion cover",
+      "price": 19.0,
+      "stock": 45,
+      "category": "Living room",
+      "description": "45 x 45 cm, hidden zip, cover only."
+    },
+    {
+      "sku": "BLK-501",
+      "name": "Knitted throw",
+      "price": 49.0,
+      "stock": 15,
+      "category": "Living room",
+      "description": "Recycled cotton, 130 x 170 cm."
+    }
+  ]
+}

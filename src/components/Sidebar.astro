@@ -1,8 +1,10 @@
 ---
-// Starlight's sidebar with the product switcher above it (Sidebar.dc.html).
+// Starlight's sidebar with the product switcher above it (Sidebar.dc.html). The guides cover both
+// products, so their pages have no switcher; their sidebar links to both products' docs instead.
 import Default from "@astrojs/starlight/components/Sidebar.astro";
+import { isGuidePath } from "../site";
 import ProductSwitcher from "./ProductSwitcher.astro";
 ---
 
-<ProductSwitcher />
+{!isGuidePath(Astro.url.pathname) && <ProductSwitcher />}
 <Default />

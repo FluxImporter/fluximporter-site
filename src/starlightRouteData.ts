@@ -1,5 +1,6 @@
 import { defineRouteMiddleware, type StarlightRouteData } from "@astrojs/starlight/route-data";
-import { PRODUCTS, productOf } from "./site";
+import { guide, jsonLd } from "./data/structured";
+import { GUIDES_URL, PRODUCTS, isGuidePath, productOf } from "./site";
 
 type Entry = StarlightRouteData["sidebar"][number];
 type Link = Extract<Entry, { type: "link" }>;
@@ -17,14 +18,27 @@ export const onRequest = defineRouteMiddleware((context) => {
 	const route = context.locals.starlightRoute;
 
 	// One product's docs at a time: the groups whose links are all under the page's product (WordPress
-	// under /wordpress/, EmDash everywhere else), and the link to the other product's docs.
+	// under /wordpress/, EmDash everywhere else), and the link to the other product's docs. The guides
+	// (/guides/) are a section of their own: their group, and links to both products' docs.
 	const product = productOf(context.url.pathname);
-	const root = PRODUCTS[product].href;
+	const guides = isGuidePath(context.url.pathname);
+	const root = guides ? GUIDES_URL : PRODUCTS[product].href;
 	route.sidebar = route.sidebar.filter((entry) =>
 		entry.type === "link" && isCrossLink(entry)
 			? entry.href !== root
 			: (entry.type === "link" ? [entry] : links(entry.entries)).every((l) => l.href.startsWith(root)),
 	);
+
+	if (guides) {
+		// Both products' docs, last and in the products' order (EmDash, then WordPress).
+		const order = Object.values(PRODUCTS).map((p) => p.href as string);
+		const at = (e: Entry) => (e.type === "link" && isCrossLink(e) ? order.indexOf(e.href) : -1);
+		route.sidebar = [
+			...route.sidebar.filter((e) => at(e) < 0),
+			...route.sidebar.filter((e) => at(e) >= 0).sort((a, b) => at(a) - at(b)),
+		];
+		guidePage(route, context.site ?? context.url);
+	}
 
 	// WordPress pages share many titles with EmDash's ("Templates", "Media"): name the product in the
 	// browser tab, search results and link previews, unless the title already does.
@@ -60,3 +74,28 @@ export const onRequest = defineRouteMiddleware((context) => {
 		.sort((a, b) => b.href.length - a.href.length)[0];
 	if (parent) parent.isCurrent = true;
 });
+
+/**
+ * A guide's own data. Every guide but the index must set platform, plan, updated and 3 to 5 faq
+ * entries (the build stops otherwise); `published` is optional and defaults to `updated`. Its "Last updated" date is its `updated`, and its head gets
+ * its Article and FAQPage data (src/data/structured.ts).
+ */
+function guidePage(route: StarlightRouteData, site: URL) {
+	const { id, data } = route.entry;
+	if (id === "guides") return;
+	const { platform, plan, published, updated, faq } = data;
+	if (!platform || !plan || !updated || !faq || faq.length < 3 || faq.length > 5) {
+		throw new Error(`${id}: a guide needs platform, plan, updated and 3 to 5 faq entries in its frontmatter`);
+	}
+	route.lastUpdated = updated;
+	const graph = guide(site, {
+		path: `/${id}/`,
+		title: data.title,
+		description: data.description,
+		platform,
+		published,
+		updated,
+		faq,
+	});
+	route.head.push({ tag: "script", attrs: { type: "application/ld+json" }, content: jsonLd(graph) });
+}

@@ -1,0 +1,42 @@
+---
+// The guides index (/guides/): every guide under its platform, with its plan and its description.
+// Read from the docs collection, so a new guide's page is all it takes to list it. A platform with
+// no guides yet has no heading.
+import { getCollection } from "astro:content";
+import LinkCards from "../docs/LinkCards.astro";
+import { PRODUCTS } from "../../site";
+
+const guides = (await getCollection("docs", (e) => e.id.startsWith("guides/") && !e.data.draft)).sort(
+	(a, b) =>
+		(a.data.sidebar.order ?? Number.MAX_SAFE_INTEGER) - (b.data.sidebar.order ?? Number.MAX_SAFE_INTEGER) ||
+		a.data.title.localeCompare(b.data.title),
+);
+const PLANS = { free: "Free", pro: "Flux Importer Pro" } as const;
+const groups = (["emdash", "wordpress"] as const)
+	.map((platform) => ({
+		platform,
+		name: PRODUCTS[platform].name,
+		links: guides
+			.filter((g) => g.data.platform === platform)
+			.map((g) => ({
+				group: g.data.plan ? PLANS[g.data.plan] : "",
+				title: g.data.title,
+				text: g.data.description ?? "",
+				href: `/${g.id}/`,
+			})),
+	}))
+	.filter((g) => g.links.length > 0);
+---
+
+{groups.map((g) => (
+	<section class="fx-guide-list">
+		<h2 id={g.platform}>{g.name}</h2>
+		<LinkCards links={g.links} />
+	</section>
+))}
+
+<style>
+	.fx-guide-list + .fx-guide-list {
+		margin-top: 2.5rem;
+	}
+</style>

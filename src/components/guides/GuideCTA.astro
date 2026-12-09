@@ -1,0 +1,201 @@
+---
+// A guide's one call to action, last on the page. What it offers follows the site's switches, so it
+// is never ahead of the product: the free EmDash plugin is on npm; the free WordPress plugin links
+// WordPress.org once WORDPRESS_ORG_URL (src/site.ts) is set, and says it's coming there until then;
+// Flux Importer Pro offers to buy once checkout is on (src/data/checkout.ts, as on /pricing/), and
+// the waitlist until then.
+import { CHECKOUT } from "../../data/checkout";
+import { DOCS_URL, EMDASH_VERSION, PACKAGE, WORDPRESS_DOCS_URL, WORDPRESS_ORG_URL } from "../../site";
+
+interface Props {
+	platform: "emdash" | "wordpress";
+	plan: "free" | "pro";
+}
+const { platform, plan } = Astro.props;
+
+interface Cta {
+	heading: string;
+	text: string;
+	/** Shown in mono under the text, such as the install command. */
+	code?: string;
+	button: { text: string; href: string } | null;
+	/** A quieter second link, such as the docs. */
+	link?: { text: string; href: string };
+	/** A status line instead of a button, such as "Coming to WordPress.org". */
+	status?: string;
+}
+
+const docs = platform === "wordpress" ? WORDPRESS_DOCS_URL : DOCS_URL;
+
+// What Pro adds, per platform (/emdash/pro/, /wordpress/pro/): on EmDash every Pro source can also
+// go through Flux Relay, for Workers and sandboxed sites; on WordPress, SQL Server always does.
+const PRO_ADDS = {
+	emdash: "Pro adds FTP, FTPS, SFTP and SQL Server sources to Flux Importer for EmDash, with Flux Relay for sites on Cloudflare Workers or in a sandbox.",
+	wordpress: "Pro adds FTP, FTPS and SFTP sources to Flux Importer for WordPress, and SQL Server through Flux Relay.",
+} as const;
+
+function cta(): Cta {
+	if (plan === "pro") {
+		// The same switch as /pricing/'s Buy buttons, so this moves with it: "live" stays off until
+		// the live prices exist (src/data/checkout.ts).
+		return CHECKOUT.mode !== "off"
+			? {
+					heading: "Get Flux Importer Pro",
+					text: `${PRO_ADDS[platform]} One licence covers both platforms.`,
+					button: { text: "See Pro plans", href: "/pricing/" },
+					link: { text: "What Pro adds", href: `${docs}pro/` },
+				}
+			: {
+					heading: "Flux Importer Pro goes on sale at launch",
+					text: `${PRO_ADDS[platform]} It isn't on sale yet: join the waitlist to hear when it is.`,
+					button: { text: "Join the waitlist", href: "/pricing/#waitlist" },
+					link: { text: "What Pro adds", href: `${docs}pro/` },
+				};
+	}
+	if (platform === "wordpress") {
+		return WORDPRESS_ORG_URL
+			? {
+					heading: "Try it on your own data",
+					text: "Flux Importer for WordPress is free and open source (GPL). Install it from WordPress.org, then follow your first import.",
+					button: { text: "Get it on WordPress.org", href: WORDPRESS_ORG_URL },
+					link: { text: "Install guide", href: WORDPRESS_DOCS_URL },
+				}
+			: {
+					heading: "Flux Importer for WordPress is on its way",
+					text: "The free plugin is coming to the WordPress.org plugin directory. The docs describe the install you'll do once it's listed.",
+					status: "Coming to WordPress.org",
+					button: null,
+					link: { text: "Read the WordPress docs", href: WORDPRESS_DOCS_URL },
+				};
+	}
+	return {
+		heading: "Try it on your own data",
+		text: `Flux Importer for EmDash (${EMDASH_VERSION}) is free and open source (MIT). Add it to your site, register it in astro.config.mjs, and open Imports in the admin.`,
+		code: `npm install ${PACKAGE}`,
+		button: { text: "Install Flux Importer", href: DOCS_URL },
+		link: { text: "Your first import", href: `${DOCS_URL}first-import/` },
+	};
+}
+const c = cta();
+---
+
+<aside class="fx-guide-cta not-content" aria-label="Get Flux Importer">
+	<p class="heading">{c.heading}</p>
+	<p class="text">{c.text}</p>
+	{c.code && <code class="code">{c.code}</code>}
+	<div class="actions">
+		{c.button && (
+			<a class="button" href={c.button.href}>
+				{c.button.text}
+				<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+			</a>
+		)}
+		{c.status && (
+			<span class="status"><span class="dot" aria-hidden="true"></span>{c.status}</span>
+		)}
+		{c.link && <a class="link" href={c.link.href}>{c.link.text}</a>}
+	</div>
+</aside>
+
+<style>
+	.fx-guide-cta {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+		margin-top: 2.5rem;
+		padding: 24px;
+		border: 1px solid var(--fx-line-strong);
+		border-radius: var(--fx-radius-lg);
+		background: var(--fx-bg-1);
+	}
+
+	p {
+		margin: 0;
+	}
+
+	.heading {
+		font-family: var(--fx-font-display);
+		font-size: 22px;
+		font-weight: 600;
+		line-height: 30px;
+		color: var(--fx-text);
+	}
+
+	.text {
+		max-width: 62ch;
+		color: var(--fx-text-2);
+	}
+
+	.code {
+		max-width: 100%;
+		overflow-x: auto;
+		padding: 6px 12px;
+		border-radius: 8px;
+		background: var(--fx-bg-2);
+		color: var(--fx-text);
+		font-family: var(--fx-font-mono);
+		font-size: var(--fx-text-sm);
+		white-space: nowrap;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 20px;
+		margin-top: 4px;
+	}
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 18px;
+		border-radius: 10px;
+		background: var(--fx-accent);
+		color: var(--fx-accent-ink);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.button:hover {
+		filter: brightness(1.05);
+	}
+
+	.status {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 4px 12px 4px 10px;
+		border-radius: var(--fx-radius-pill);
+		background: var(--fx-bg-2);
+		color: var(--fx-text);
+		font-weight: 600;
+		font-size: var(--fx-text-sm);
+	}
+
+	.dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--fx-text-3);
+	}
+
+	.link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--fx-text-2);
+		font-size: var(--fx-text-sm);
+		text-decoration: underline;
+		text-decoration-color: var(--fx-accent-line);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 3px;
+	}
+
+	.link:hover {
+		color: var(--fx-text);
+	}
+</style>

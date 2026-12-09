@@ -1,0 +1,21 @@
+---
+// A guide's questions and answers, from its frontmatter `faq` list: the same list its FAQPage data
+// is built from (src/starlightRouteData.ts), so the page and the data say the same thing. Put it
+// under the guide's own "## Questions" heading, so the heading is in the table of contents.
+const faq = Astro.locals.starlightRoute.entry.data.faq ?? [];
+---
+
+<div class="fx-guide-faq">
+	{faq.map((f) => (
+		<section>
+			<h3>{f.q}</h3>
+			<p>{f.a}</p>
+		</section>
+	))}
+</div>
+
+<style>
+	.fx-guide-faq section + section {
+		margin-top: 1.5rem;
+	}
+</style>

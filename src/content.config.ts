@@ -12,6 +12,16 @@ export const collections = {
 				lede: z.string().optional(),
 				// Status pill next to the title: "available" renders "Available · <version>".
 				status: z.enum(["available"]).optional(),
+				// Guides (/guides/<slug>/) only; src/starlightRouteData.ts requires all but `published`
+				// there. The platform the guide is about, the plan it needs, the day it was first published
+				// (its Article's datePublished; `updated` when absent), the day it was last checked against
+				// the plugin (shown as "Last updated", and its dateModified), and its 3 to 5 questions with
+				// plain-text answers, rendered by GuideFAQ and sent as FAQPage data, so the two can't drift.
+				platform: z.enum(["emdash", "wordpress"]).optional(),
+				plan: z.enum(["free", "pro"]).optional(),
+				published: z.coerce.date().optional(),
+				updated: z.coerce.date().optional(),
+				faq: z.array(z.object({ q: z.string(), a: z.string() })).optional(),
 			}),
 		}),
 	}),

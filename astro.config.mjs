@@ -43,6 +43,10 @@ export default defineConfig({
 				{ tag: "link", attrs: { rel: "stylesheet", href: fonts } },
 			],
 			sidebar: [
+				// The guides (/guides/), shown only on their own pages (src/starlightRouteData.ts). Each guide
+				// is listed by its sidebar.label and sidebar.order, so adding one needs no change here.
+				{ label: "Guides", items: [{ autogenerate: { directory: "guides" } }] },
+
 				// EmDash.
 				{
 					label: "Start here",
