@@ -13,7 +13,7 @@ tableOfContents:
   maxHeadingLevel: 2
 faq:
   - q: Does EmDash's own WordPress importer bring over ACF fields?
-    a: Partly. A WXR export imports the standard fields and only lists your custom meta keys as a checklist. With the EmDash Exporter plugin installed on WordPress, it can copy custom meta and ACF values into matching fields, but they keep their WordPress shape. Lists and groups become JSON, images point to the WordPress media files, and relationship fields hold WordPress IDs.
+    a: Partly. A WXR export imports the standard fields and only lists your custom meta keys as a checklist. With the EmDash Exporter plugin installed on WordPress, it can copy custom meta and ACF values when the collection already has matching fields, but they keep their WordPress shape. Lists and groups become JSON, images point to the WordPress media files, and relationship fields hold WordPress IDs.
   - q: Do I need ACF PRO?
     a: No. The free Advanced Custom Fields plugin has the Show in REST API setting on each field group, which is all this needs. This guide was run with the free ACF 6.8.
   - q: What about custom fields that don't come from ACF?
@@ -74,7 +74,7 @@ To try the mapping without a WordPress site, download [wordpress-acf-events.json
 
 ## Before you start
 
-- Flux Importer is [installed](/emdash/) on your EmDash site, and you're signed in as an Administrator.
+- Flux Importer is [installed](/emdash/) on your EmDash site, and you're signed in as an Administrator. If the import wizard is new to you, [Import CSV, JSON, XML and Excel into EmDash](/guides/import-csv-json-xml-excel-into-emdash/) walks through it with a sample file.
 - WordPress is reachable at a public address. Flux Importer fetches from your EmDash server and refuses local and private addresses on a live site. See [Allowed hosts](/emdash/guides/url-sources/#allowed-hosts).
 - In WordPress, open the field group in **ACF → Field Groups**, then **Settings → Group Settings**, and turn on **Show in REST API**. Without it, every post's `acf` value is an empty list.
 

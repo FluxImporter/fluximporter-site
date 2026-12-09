@@ -164,7 +164,7 @@ Many suppliers drop a file on a server instead of publishing a URL. [Flux Import
 - SFTP remembers the server's host key on the first connection and refuses a different one afterwards.
 - The template and the schedule stay the same: pick the SFTP source instead of the URL.
 
-On Cloudflare Workers, which can't open SFTP connections, [Flux Relay](/emdash/pro/relay/) fetches the file for the site. See [Connectors](/emdash/pro/connectors/) for every setting.
+On Cloudflare Workers, which can't open SFTP connections, [Flux Relay](/emdash/pro/relay/) fetches the file for the site. Relay runs next to the server and needs a public HTTPS address, which the site reads as a URL source. It fetches each connection on its own timetable, every `refreshMinutes` minutes (60 by default), and serves the last file it staged. Set the schedule's time after Relay's next fetch, not just after the supplier's upload. See [Connectors](/emdash/pro/connectors/) for every setting.
 
 ## Limits and gotchas
 

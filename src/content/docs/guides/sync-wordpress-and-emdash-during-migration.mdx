@@ -51,7 +51,7 @@ Each run then creates the new posts, updates the edited ones and unpublishes the
 
 ## Before you start
 
-- Flux Importer is [installed](/emdash/), and you're signed in as an Administrator.
+- Flux Importer is [installed](/emdash/), and you're signed in as an Administrator. If the import wizard is new to you, start with [Import CSV, JSON, XML and Excel into EmDash](/guides/import-csv-json-xml-excel-into-emdash/).
 - WordPress is reachable over HTTPS at a public address.
 - EmDash has a **Posts** collection with a title, Portable Text content, a featured image, and the **Categories** and **Tags** taxonomies.
 - `EMDASH_ENCRYPTION_KEY` is set, so the site can store credentials. See [The encryption key](/emdash/guides/url-sources/#the-encryption-key).
@@ -81,7 +81,7 @@ In EmDash, open **Imports → Sources**, choose **Add a credential**, and enter:
 	caption="The credential is stored encrypted and never shown again."
 />
 
-The credential is sent only to the source's own host, on every page of the feed.
+The credential is sent only to the source's own host, on every page of the feed. Some hosts that run PHP as CGI or FastCGI drop the `Authorization` header before WordPress sees it, and the request then gets `401`. If that happens, ask the host how to pass the header through.
 
 ## Step 2: import the posts once
 
@@ -104,6 +104,8 @@ The credential is sent only to the source's own host, on every page of the feed.
    - **Featured image**: the expression ``_embedded.`wp:featuredmedia`[0].source_url``, as **Image**, with the alt text expression ``_embedded.`wp:featuredmedia`[0].alt_text``.
    - **Categories**: the expression ``_embedded.`wp:term`[0].name``, with **Match terms by** Label and **Create missing terms** on.
    - **Tags**: the expression ``_embedded.`wp:term`[1].name``, with the same settings.
+
+   `wp:term` holds one list per taxonomy, categories first and tags second on a standard site. A site with another taxonomy on posts can list it first, so check the order in the response and change the index if needed.
 
    Or skip the mapping: import [wordpress-posts-template.json](/samples/wordpress-posts-template.json) on the **Templates** tab and load it under **Start from a template**.
 
@@ -163,10 +165,10 @@ Switch the schedule off with its **Active** switch, or delete it. The entries st
 
 ## Limits and gotchas
 
-- **The publish date is the import's.** EmDash dates an entry from its first publication, so each post's date in EmDash is when it was first imported, not its WordPress date. If your theme shows or sorts by date, add a datetime field and map `date_gmt` to it with a **Date** mapping. EmDash's own importer keeps WordPress dates.
+- **The publish date is the import's.** EmDash dates an entry from its first publication, so each post's date in EmDash is when it was first imported, not its WordPress date. If your theme shows or sorts by date, add a datetime field, map `date_gmt` to it with a **Date** mapping, and have the theme sort by that field. EmDash's own importer keeps WordPress dates.
 - **Use one importer per collection.** Flux Importer finds entries by the keys it imported, not by slug. A post EmDash's importer already brought in can't be taken over: the record fails with `emdash_slug_conflict`, and no copy is made.
 - **Use WordPress's own address.** WordPress writes the next page's address with its configured site address. If your source address differs, say `example.com` against `www.example.com`, the fetch stops with `PAGING_OTHER_HOST`. Use the address in WordPress's **Settings → General**.
-- **Large sites:** WordPress returns at most 100 posts a page, and **Most pages** is 100 by default, so raise it above 10,000 posts.
+- **Large sites:** WordPress returns at most 100 posts a page, and **Most pages** is 100 by default, so raise it above 10,000 posts. `_embed` makes each page larger, and all pages share one size limit (50 MiB by default) and one 120-second limit.
 - **Edits made in EmDash can be overwritten** by a later run that imports the post. Tick **Never overwrite fields edited in the admin**, or use **Update only these fields**. See [Record rules](/emdash/guides/record-rules/).
 - **A safety limit on unpublishing.** If more than 25% of the posts leave the feed at once, the run unpublishes nothing and the schedule pauses until you check. See [Missing entries](/emdash/guides/missing-entries/).
 - **On Cloudflare Workers**, schedules need a Cron Trigger, and with images and taxonomies mapped they import 3 posts per trigger. See [Schedules](/emdash/guides/schedules/#on-cloudflare-workers).
