@@ -41,6 +41,11 @@ To deploy by hand: `pnpm deploy` (needs `npx wrangler login`).
 - API reference data: `src/data/api.ts`, written by hand from the plugin's route schemas
   (`packages/flux-import/src/plugin/routes.ts` in FluxImporter/emdash).
 - Admin screenshots: `src/assets/admin/*-{light,dark}.png`, shown by
-  `src/components/docs/AdminScreenshot.astro` in the reader's theme.
+  `src/components/docs/AdminScreenshot.astro` in the reader's theme. The WordPress admin has no
+  dark theme, so its screenshots (`wp-*.png`) are one image each.
+- WordPress docs: `src/content/docs/wordpress/`. Each product's pages show only that product's
+  sidebar groups (`src/starlightRouteData.ts`). The free plugin's download button is off until
+  `WORDPRESS_ORG_URL` in `src/site.ts` names its WordPress.org page; `WORDPRESS_VERSION` there is
+  the plugin's version, updated by hand with each release.
 - Design tokens and styles: `src/styles/flux.css` and `src/styles/site.css`, from the design
   handoff in the plugin repo (`docs/flux-design-handoff/website`).

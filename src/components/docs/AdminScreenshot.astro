@@ -1,6 +1,7 @@
 ---
 // A screenshot of the Flux Importer admin, in the reader's theme: the light capture under the
-// light theme, the dark one otherwise. Imported PNGs are copied as hashed assets (no Sharp in
+// light theme, the dark one otherwise. An admin with no dark theme (WordPress) gives only the light
+// capture, shown in both themes. Imported PNGs are copied as hashed assets (no Sharp in
 // this site); the hidden one is display: none and lazy, so the browser fetches only what it shows.
 import type { ImageMetadata } from "astro";
 
@@ -8,7 +9,7 @@ interface Props {
 	/** What the screenshot shows, for screen readers. */
 	alt: string;
 	light: ImageMetadata;
-	dark: ImageMetadata;
+	dark?: ImageMetadata;
 	caption?: string;
 }
 const { alt, light, dark, caption } = Astro.props;
@@ -16,8 +17,14 @@ const { alt, light, dark, caption } = Astro.props;
 
 <figure class="fx-admin-shot not-content">
 	<div class="frame">
-		<img class="light" src={light.src} width={light.width} height={light.height} alt={alt} loading="lazy" decoding="async" />
-		<img class="dark" src={dark.src} width={dark.width} height={dark.height} alt={alt} loading="lazy" decoding="async" />
+		{dark ? (
+			<>
+				<img class="light" src={light.src} width={light.width} height={light.height} alt={alt} loading="lazy" decoding="async" />
+				<img class="dark" src={dark.src} width={dark.width} height={dark.height} alt={alt} loading="lazy" decoding="async" />
+			</>
+		) : (
+			<img src={light.src} width={light.width} height={light.height} alt={alt} loading="lazy" decoding="async" />
+		)}
 	</div>
 	{caption && <figcaption>{caption}</figcaption>}
 </figure>

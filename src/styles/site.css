@@ -188,29 +188,19 @@ h1 {
 	color: #0f2233;
 }
 
-/* "soon": dashed pill. */
-.sl-badge.fx-soon {
-	margin-inline-start: auto;
-	padding: 1px 8px;
-	border: 1px dashed var(--fx-line-strong);
-	border-radius: var(--fx-radius-pill);
-	background: transparent;
-	font-family: var(--fx-font-body);
-	font-size: 12px;
-	font-weight: 600;
-	line-height: 18px;
-	color: var(--fx-text-3);
-}
-
-/* WordPress docs: last item, under a rule, muted. */
+/* The other product's docs: last item, under a rule, muted. */
 .sidebar-content .top-level > li:last-child {
 	margin-top: 16px;
 	padding-top: 16px;
 	border-top: 1px solid var(--fx-line);
 }
 
-.sidebar-content a.fx-soon-link {
+.sidebar-content a.fx-cross-link {
 	color: var(--fx-text-3);
+}
+
+.sidebar-content a.fx-cross-link:hover {
+	color: var(--fx-text);
 }
 
 /* ---- Search trigger (Header.dc.html) ---- */

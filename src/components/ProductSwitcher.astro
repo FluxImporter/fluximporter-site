@@ -1,24 +1,33 @@
 ---
-// Product switcher above the docs sidebar (Sidebar.dc.html): EmDash (available) and
-// WordPress (soon, not a link). A disclosure button with a small menu; Escape and a click
-// outside close it.
-import { DOCS_URL, EMDASH_VERSION } from "../site";
+// Product switcher above the docs sidebar (Sidebar.dc.html): EmDash and WordPress, the current
+// one on the trigger. A disclosure button with a small menu; Escape and a click outside close it.
+import { EMDASH_VERSION, PRODUCTS, WORDPRESS_ORG_URL, WORDPRESS_VERSION, productOf } from "../site";
+
+const current = productOf(Astro.url.pathname);
+// WordPress shows a version and "Available" once the WordPress.org listing is live.
+const versions = { emdash: EMDASH_VERSION, wordpress: WORDPRESS_ORG_URL ? WORDPRESS_VERSION : null };
+const available = { emdash: true, wordpress: WORDPRESS_ORG_URL !== null };
+const items = (Object.keys(PRODUCTS) as (keyof typeof PRODUCTS)[]).map((id) => ({ id, ...PRODUCTS[id] }));
+const product = PRODUCTS[current];
+const version = versions[current];
 ---
 
 <fx-product-switcher class="fx-switcher">
 	<button type="button" class="trigger" aria-expanded="false" aria-controls="fx-product-menu">
-		<span class="tile" aria-hidden="true">E</span>
-		<span class="names"><span class="kicker">Product</span><span>EmDash</span></span>
-		<span class="version">{EMDASH_VERSION}</span>
+		<span class="tile" aria-hidden="true">{product.tile}</span>
+		<span class="names"><span class="kicker">Product</span><span>{product.name}</span></span>
+		{version && <span class="version">{version}</span>}
 		<svg class="caret" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
 	</button>
 	<ul id="fx-product-menu" class="menu" hidden>
-		<li>
-			<a href={DOCS_URL} aria-current="true">EmDash<span class="available">Available</span></a>
-		</li>
-		<li>
-			<span class="soon-item" aria-disabled="true">WordPress<span class="soon">soon</span></span>
-		</li>
+		{items.map((item) => (
+			<li>
+				<a href={item.href} aria-current={item.id === current ? "true" : undefined}>
+					{item.name}
+					{available[item.id] && <span class="available">Available</span>}
+				</a>
+			</li>
+		))}
 	</ul>
 </fx-product-switcher>
 
@@ -112,6 +121,11 @@ import { DOCS_URL, EMDASH_VERSION } from "../site";
 		transition: transform 0.2s ease;
 	}
 
+	/* Without a version, the caret takes the end of the row. */
+	.names + .caret {
+		margin-inline-start: auto;
+	}
+
 	[aria-expanded="true"] .caret {
 		transform: rotate(180deg);
 	}
@@ -135,8 +149,7 @@ import { DOCS_URL, EMDASH_VERSION } from "../site";
 		box-shadow: 0 18px 40px rgb(15 34 51 / 0.14);
 	}
 
-	.menu a,
-	.soon-item {
+	.menu a {
 		display: flex;
 		align-items: center;
 		gap: 10px;
@@ -147,14 +160,22 @@ import { DOCS_URL, EMDASH_VERSION } from "../site";
 	}
 
 	.menu a {
-		background: var(--fx-bg-2);
-		color: var(--fx-text);
-		font-weight: 600;
+		color: var(--fx-text-2);
 		text-decoration: none;
 	}
 
-	.soon-item {
-		color: var(--fx-text-3);
+	.menu a:hover,
+	.menu a[aria-current="true"] {
+		background: var(--fx-bg-2);
+		color: var(--fx-text);
+	}
+
+	.menu a[aria-current="true"] {
+		font-weight: 600;
+	}
+
+	.menu li + li {
+		margin-top: 2px;
 	}
 
 	.available {
@@ -162,15 +183,6 @@ import { DOCS_URL, EMDASH_VERSION } from "../site";
 		font-size: 12px;
 		font-weight: 600;
 		color: var(--fx-success);
-	}
-
-	.soon {
-		margin-inline-start: auto;
-		font-size: 12px;
-		font-weight: 600;
-		padding: 1px 8px;
-		border-radius: var(--fx-radius-pill);
-		border: 1px dashed var(--fx-line-strong);
 	}
 
 	@keyframes fx-in {

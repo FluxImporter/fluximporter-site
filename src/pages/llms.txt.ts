@@ -20,7 +20,7 @@ export const GET: APIRoute = async ({ site }) => {
 	const body = [
 		"# Flux Importer",
 		"",
-		"> Flux Importer imports CSV, JSON, XML, XLSX and URL feeds into EmDash collections, with saved templates, dry runs, schedules and rollback. The core plugin is MIT licensed (npm: @fluximporter/emdash).",
+		"> Flux Importer imports CSV, JSON, XML, XLSX and URL feeds into EmDash collections and WordPress posts, pages, users and terms, with saved templates, dry runs, schedules and rollback. The EmDash plugin is MIT licensed (npm: @fluximporter/emdash); the WordPress plugin is GPL-2.0-or-later (slug: flux-importer). EmDash docs are under /emdash/, WordPress docs under /wordpress/.",
 		"",
 		"## Product",
 		"",
