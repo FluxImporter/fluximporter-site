@@ -1,0 +1,661 @@
+{
+  "recipes": [
+    {
+      "id": "rcp_001",
+      "title": "Tomato and lentil soup",
+      "course": "soup",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 40
+      },
+      "serves": 4,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Tomato and lentil soup, ready in 55 minutes.",
+      "updated_at": "2026-11-02T09:00:00Z"
+    },
+    {
+      "id": "rcp_002",
+      "title": "Lemon herb roast chicken",
+      "course": "main",
+      "time": {
+        "prep_minutes": 20,
+        "cook_minutes": 80
+      },
+      "serves": 6,
+      "diet": [],
+      "summary": "Lemon herb roast chicken, ready in 100 minutes.",
+      "updated_at": "2026-11-03T09:00:00Z"
+    },
+    {
+      "id": "rcp_003",
+      "title": "Mushroom risotto",
+      "course": "main",
+      "time": {
+        "prep_minutes": 10,
+        "cook_minutes": 35
+      },
+      "serves": 2,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Mushroom risotto, ready in 45 minutes.",
+      "updated_at": "2026-11-04T09:00:00Z"
+    },
+    {
+      "id": "rcp_004",
+      "title": "Chickpea and spinach curry",
+      "course": "main",
+      "time": {
+        "prep_minutes": 10,
+        "cook_minutes": 30
+      },
+      "serves": 4,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Chickpea and spinach curry, ready in 40 minutes.",
+      "updated_at": "2026-11-05T09:00:00Z"
+    },
+    {
+      "id": "rcp_005",
+      "title": "Carrot and ginger soup",
+      "course": "soup",
+      "time": {
+        "prep_minutes": 10,
+        "cook_minutes": 30
+      },
+      "serves": 6,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Carrot and ginger soup, ready in 40 minutes.",
+      "updated_at": "2026-11-06T09:00:00Z"
+    },
+    {
+      "id": "rcp_006",
+      "title": "Baked cod with crumb",
+      "course": "main",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 20
+      },
+      "serves": 2,
+      "diet": [],
+      "summary": "Baked cod with crumb, ready in 35 minutes.",
+      "updated_at": "2026-11-07T09:00:00Z"
+    },
+    {
+      "id": "rcp_007",
+      "title": "Halloumi traybake",
+      "course": "main",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 35
+      },
+      "serves": 4,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Halloumi traybake, ready in 50 minutes.",
+      "updated_at": "2026-11-08T09:00:00Z"
+    },
+    {
+      "id": "rcp_008",
+      "title": "Pea and mint soup",
+      "course": "soup",
+      "time": {
+        "prep_minutes": 5,
+        "cook_minutes": 20
+      },
+      "serves": 6,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Pea and mint soup, ready in 25 minutes.",
+      "updated_at": "2026-11-09T09:00:00Z"
+    },
+    {
+      "id": "rcp_009",
+      "title": "Beef and ale stew",
+      "course": "main",
+      "time": {
+        "prep_minutes": 25,
+        "cook_minutes": 150
+      },
+      "serves": 2,
+      "diet": [],
+      "summary": "Beef and ale stew, ready in 175 minutes.",
+      "updated_at": "2026-11-10T09:00:00Z"
+    },
+    {
+      "id": "rcp_010",
+      "title": "Roasted vegetable couscous",
+      "course": "side",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 30
+      },
+      "serves": 4,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Roasted vegetable couscous, ready in 45 minutes.",
+      "updated_at": "2026-11-11T09:00:00Z"
+    },
+    {
+      "id": "rcp_011",
+      "title": "Garlic flatbreads",
+      "course": "side",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 15
+      },
+      "serves": 6,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Garlic flatbreads, ready in 30 minutes.",
+      "updated_at": "2026-11-12T09:00:00Z"
+    },
+    {
+      "id": "rcp_012",
+      "title": "Apple and oat crumble",
+      "course": "dessert",
+      "time": {
+        "prep_minutes": 20,
+        "cook_minutes": 40
+      },
+      "serves": 2,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Apple and oat crumble, ready in 60 minutes.",
+      "updated_at": "2026-11-13T09:00:00Z"
+    },
+    {
+      "id": "rcp_013",
+      "title": "Lemon drizzle loaf",
+      "course": "dessert",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 50
+      },
+      "serves": 4,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Lemon drizzle loaf, ready in 65 minutes.",
+      "updated_at": "2026-11-14T09:00:00Z"
+    },
+    {
+      "id": "rcp_014",
+      "title": "Chocolate pots",
+      "course": "dessert",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 0
+      },
+      "serves": 6,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Chocolate pots, ready in 15 minutes.",
+      "updated_at": "2026-11-15T09:00:00Z"
+    },
+    {
+      "id": "rcp_015",
+      "title": "Sweet potato wedges",
+      "course": "side",
+      "time": {
+        "prep_minutes": 10,
+        "cook_minutes": 35
+      },
+      "serves": 2,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Sweet potato wedges, ready in 45 minutes.",
+      "updated_at": "2026-11-16T09:00:00Z"
+    },
+    {
+      "id": "rcp_016",
+      "title": "Salmon and dill fishcakes",
+      "course": "main",
+      "time": {
+        "prep_minutes": 25,
+        "cook_minutes": 20
+      },
+      "serves": 4,
+      "diet": [],
+      "summary": "Salmon and dill fishcakes, ready in 45 minutes.",
+      "updated_at": "2026-11-17T09:00:00Z"
+    },
+    {
+      "id": "rcp_017",
+      "title": "Leek and potato soup",
+      "course": "soup",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 35
+      },
+      "serves": 6,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Leek and potato soup, ready in 50 minutes.",
+      "updated_at": "2026-11-18T09:00:00Z"
+    },
+    {
+      "id": "rcp_018",
+      "title": "Black bean chilli",
+      "course": "main",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 45
+      },
+      "serves": 2,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Black bean chilli, ready in 60 minutes.",
+      "updated_at": "2026-11-19T09:00:00Z"
+    },
+    {
+      "id": "rcp_019",
+      "title": "Greek salad",
+      "course": "side",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 0
+      },
+      "serves": 4,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Greek salad, ready in 15 minutes.",
+      "updated_at": "2026-11-20T09:00:00Z"
+    },
+    {
+      "id": "rcp_020",
+      "title": "Banana bread",
+      "course": "dessert",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 60
+      },
+      "serves": 6,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Banana bread, ready in 75 minutes.",
+      "updated_at": "2026-11-21T09:00:00Z"
+    },
+    {
+      "id": "rcp_021",
+      "title": "Pork and apple burgers",
+      "course": "main",
+      "time": {
+        "prep_minutes": 20,
+        "cook_minutes": 15
+      },
+      "serves": 2,
+      "diet": [],
+      "summary": "Pork and apple burgers, ready in 35 minutes.",
+      "updated_at": "2026-11-22T09:00:00Z"
+    },
+    {
+      "id": "rcp_022",
+      "title": "Spiced red lentil dal",
+      "course": "main",
+      "time": {
+        "prep_minutes": 10,
+        "cook_minutes": 30
+      },
+      "serves": 4,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Spiced red lentil dal, ready in 40 minutes.",
+      "updated_at": "2026-11-23T09:00:00Z"
+    },
+    {
+      "id": "rcp_023",
+      "title": "Minestrone",
+      "course": "soup",
+      "time": {
+        "prep_minutes": 20,
+        "cook_minutes": 40
+      },
+      "serves": 6,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Minestrone, ready in 60 minutes.",
+      "updated_at": "2026-11-24T09:00:00Z"
+    },
+    {
+      "id": "rcp_024",
+      "title": "Cheese and onion tart",
+      "course": "main",
+      "time": {
+        "prep_minutes": 25,
+        "cook_minutes": 40
+      },
+      "serves": 2,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Cheese and onion tart, ready in 65 minutes.",
+      "updated_at": "2026-11-25T09:00:00Z"
+    },
+    {
+      "id": "rcp_025",
+      "title": "Coleslaw",
+      "course": "side",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 0
+      },
+      "serves": 4,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Coleslaw, ready in 15 minutes.",
+      "updated_at": "2026-11-26T09:00:00Z"
+    },
+    {
+      "id": "rcp_026",
+      "title": "Rice pudding",
+      "course": "dessert",
+      "time": {
+        "prep_minutes": 5,
+        "cook_minutes": 90
+      },
+      "serves": 6,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Rice pudding, ready in 95 minutes.",
+      "updated_at": "2026-11-27T09:00:00Z"
+    },
+    {
+      "id": "rcp_027",
+      "title": "Prawn noodle stir-fry",
+      "course": "main",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 10
+      },
+      "serves": 2,
+      "diet": [],
+      "summary": "Prawn noodle stir-fry, ready in 25 minutes.",
+      "updated_at": "2026-11-28T09:00:00Z"
+    },
+    {
+      "id": "rcp_028",
+      "title": "Butternut squash soup",
+      "course": "soup",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 40
+      },
+      "serves": 4,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Butternut squash soup, ready in 55 minutes.",
+      "updated_at": "2026-11-01T09:00:00Z"
+    },
+    {
+      "id": "rcp_029",
+      "title": "Herby potato salad",
+      "course": "side",
+      "time": {
+        "prep_minutes": 10,
+        "cook_minutes": 20
+      },
+      "serves": 6,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Herby potato salad, ready in 30 minutes.",
+      "updated_at": "2026-11-02T09:00:00Z"
+    },
+    {
+      "id": "rcp_030",
+      "title": "Berry pavlova",
+      "course": "dessert",
+      "time": {
+        "prep_minutes": 30,
+        "cook_minutes": 90
+      },
+      "serves": 2,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Berry pavlova, ready in 120 minutes.",
+      "updated_at": "2026-11-03T09:00:00Z"
+    },
+    {
+      "id": "rcp_031",
+      "title": "Chicken and leek pie",
+      "course": "main",
+      "time": {
+        "prep_minutes": 30,
+        "cook_minutes": 45
+      },
+      "serves": 4,
+      "diet": [],
+      "summary": "Chicken and leek pie, ready in 75 minutes.",
+      "updated_at": "2026-11-04T09:00:00Z"
+    },
+    {
+      "id": "rcp_032",
+      "title": "Falafel wraps",
+      "course": "main",
+      "time": {
+        "prep_minutes": 20,
+        "cook_minutes": 25
+      },
+      "serves": 6,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Falafel wraps, ready in 45 minutes.",
+      "updated_at": "2026-11-05T09:00:00Z"
+    },
+    {
+      "id": "rcp_033",
+      "title": "French onion soup",
+      "course": "soup",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 70
+      },
+      "serves": 2,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "French onion soup, ready in 85 minutes.",
+      "updated_at": "2026-11-06T09:00:00Z"
+    },
+    {
+      "id": "rcp_034",
+      "title": "Honey roast carrots",
+      "course": "side",
+      "time": {
+        "prep_minutes": 5,
+        "cook_minutes": 35
+      },
+      "serves": 4,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Honey roast carrots, ready in 40 minutes.",
+      "updated_at": "2026-11-07T09:00:00Z"
+    },
+    {
+      "id": "rcp_035",
+      "title": "Sticky toffee pudding",
+      "course": "dessert",
+      "time": {
+        "prep_minutes": 20,
+        "cook_minutes": 35
+      },
+      "serves": 6,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Sticky toffee pudding, ready in 55 minutes.",
+      "updated_at": "2026-11-08T09:00:00Z"
+    },
+    {
+      "id": "rcp_036",
+      "title": "Vegetable lasagne",
+      "course": "main",
+      "time": {
+        "prep_minutes": 30,
+        "cook_minutes": 50
+      },
+      "serves": 2,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Vegetable lasagne, ready in 80 minutes.",
+      "updated_at": "2026-11-09T09:00:00Z"
+    },
+    {
+      "id": "rcp_037",
+      "title": "Cauliflower cheese",
+      "course": "side",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 30
+      },
+      "serves": 4,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Cauliflower cheese, ready in 45 minutes.",
+      "updated_at": "2026-11-10T09:00:00Z"
+    },
+    {
+      "id": "rcp_038",
+      "title": "Thai green curry",
+      "course": "main",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 25
+      },
+      "serves": 6,
+      "diet": [],
+      "summary": "Thai green curry, ready in 40 minutes.",
+      "updated_at": "2026-11-11T09:00:00Z"
+    },
+    {
+      "id": "rcp_039",
+      "title": "Gazpacho",
+      "course": "soup",
+      "time": {
+        "prep_minutes": 20,
+        "cook_minutes": 0
+      },
+      "serves": 2,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Gazpacho, ready in 20 minutes.",
+      "updated_at": "2026-11-12T09:00:00Z"
+    },
+    {
+      "id": "rcp_040",
+      "title": "Plum and almond cake",
+      "course": "dessert",
+      "time": {
+        "prep_minutes": 20,
+        "cook_minutes": 45
+      },
+      "serves": 4,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Plum and almond cake, ready in 65 minutes.",
+      "updated_at": "2026-11-13T09:00:00Z"
+    },
+    {
+      "id": "rcp_041",
+      "title": "Shakshuka",
+      "course": "main",
+      "time": {
+        "prep_minutes": 10,
+        "cook_minutes": 25
+      },
+      "serves": 6,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Shakshuka, ready in 35 minutes.",
+      "updated_at": "2026-11-14T09:00:00Z"
+    },
+    {
+      "id": "rcp_042",
+      "title": "Braised red cabbage",
+      "course": "side",
+      "time": {
+        "prep_minutes": 10,
+        "cook_minutes": 60
+      },
+      "serves": 2,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Braised red cabbage, ready in 70 minutes.",
+      "updated_at": "2026-11-15T09:00:00Z"
+    },
+    {
+      "id": "rcp_043",
+      "title": "Fish pie",
+      "course": "main",
+      "time": {
+        "prep_minutes": 30,
+        "cook_minutes": 40
+      },
+      "serves": 4,
+      "diet": [],
+      "summary": "Fish pie, ready in 70 minutes.",
+      "updated_at": "2026-11-16T09:00:00Z"
+    },
+    {
+      "id": "rcp_044",
+      "title": "Mango sorbet",
+      "course": "dessert",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 0
+      },
+      "serves": 6,
+      "diet": [
+        "vegan"
+      ],
+      "summary": "Mango sorbet, ready in 15 minutes.",
+      "updated_at": "2026-11-17T09:00:00Z"
+    },
+    {
+      "id": "rcp_045",
+      "title": "Corn chowder",
+      "course": "soup",
+      "time": {
+        "prep_minutes": 15,
+        "cook_minutes": 35
+      },
+      "serves": 2,
+      "diet": [
+        "vegetarian"
+      ],
+      "summary": "Corn chowder, ready in 50 minutes.",
+      "updated_at": "2026-11-18T09:00:00Z"
+    }
+  ]
+}
