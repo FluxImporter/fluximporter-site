@@ -1,0 +1,106 @@
+{
+  "park": "Fernvale Country Park (sample data)",
+  "generated_at": "2026-12-09T06:00:00Z",
+  "trails": [
+    {
+      "id": "TR-01",
+      "name": "Lakeside loop",
+      "area": "North shore",
+      "length_km": 4.2,
+      "difficulty": "easy",
+      "status": "open",
+      "note": "Boardwalk dry, all benches in place.",
+      "checked_at": "2026-12-09T05:45:00Z"
+    },
+    {
+      "id": "TR-02",
+      "name": "Beacon Hill climb",
+      "area": "Beacon Hill",
+      "length_km": 6.8,
+      "difficulty": "hard",
+      "status": "caution",
+      "note": "Loose stones above the second stile.",
+      "checked_at": "2026-12-09T05:45:00Z"
+    },
+    {
+      "id": "TR-03",
+      "name": "Old quarry path",
+      "area": "West woods",
+      "length_km": 3.1,
+      "difficulty": "easy",
+      "status": "open",
+      "note": "Gravel resurfaced last week.",
+      "checked_at": "2026-12-09T05:45:00Z"
+    },
+    {
+      "id": "TR-04",
+      "name": "Ridge traverse",
+      "area": "Beacon Hill",
+      "length_km": 11.5,
+      "difficulty": "hard",
+      "status": "closed",
+      "note": "Closed for path repairs until further notice.",
+      "checked_at": "2026-12-09T05:45:00Z"
+    },
+    {
+      "id": "TR-05",
+      "name": "Bluebell wood walk",
+      "area": "West woods",
+      "length_km": 2.4,
+      "difficulty": "easy",
+      "status": "open",
+      "note": "Muddy near the footbridge after rain.",
+      "checked_at": "2026-12-09T05:45:00Z"
+    },
+    {
+      "id": "TR-06",
+      "name": "River meadow trail",
+      "area": "South meadows",
+      "length_km": 5.0,
+      "difficulty": "moderate",
+      "status": "open",
+      "note": "Cattle grazing in the lower field.",
+      "checked_at": "2026-12-09T05:45:00Z"
+    },
+    {
+      "id": "TR-07",
+      "name": "Heron hide spur",
+      "area": "North shore",
+      "length_km": 1.2,
+      "difficulty": "easy",
+      "status": "open",
+      "note": "Hide open from 8:00 to dusk.",
+      "checked_at": "2026-12-09T05:45:00Z"
+    },
+    {
+      "id": "TR-08",
+      "name": "Pine ridge circuit",
+      "area": "East plantation",
+      "length_km": 7.9,
+      "difficulty": "moderate",
+      "status": "caution",
+      "note": "Forestry work on the east side; follow signs.",
+      "checked_at": "2026-12-09T05:45:00Z"
+    },
+    {
+      "id": "TR-09",
+      "name": "Waterfall steps",
+      "area": "East plantation",
+      "length_km": 2.9,
+      "difficulty": "moderate",
+      "status": "open",
+      "note": "Steps wet and slippery near the falls.",
+      "checked_at": "2026-12-09T05:45:00Z"
+    },
+    {
+      "id": "TR-10",
+      "name": "Moorland edge path",
+      "area": "Beacon Hill",
+      "length_km": 9.3,
+      "difficulty": "moderate",
+      "status": "open",
+      "note": "Exposed in high wind; no shelter.",
+      "checked_at": "2026-12-09T05:45:00Z"
+    }
+  ]
+}

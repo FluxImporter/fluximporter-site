@@ -1,0 +1,189 @@
+---
+title: Import any JSON API into EmDash, with paging and API keys
+description: How to import records from a paged JSON API into an EmDash collection with Flux Importer. Send an API key as a header, follow every page, and map nested values.
+lede: Import a paged JSON API into an EmDash collection. You store the API key as a credential, tell the importer how the API pages, map nested values, and check a dry run of every page before anything is written.
+platform: emdash
+plan: free
+published: 2026-12-09
+updated: 2026-12-09
+sidebar:
+  label: Import any JSON API
+  order: 6
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can EmDash import data from a REST API?
+    a: Not on its own. EmDash's built-in importer reads WordPress content. Flux Importer, a free plugin, adds URL sources, so you can import a JSON, JSON Lines, CSV or XML address into any collection, and follow every page of a paged JSON API.
+  - q: How do I send an API key with the request?
+    a: Store it as a credential on the Sources tab, with the header the API expects, such as X-Api-Key or Authorization, and pick that credential on the source. It is sent with every page, only to the source's own host, and never shown again after you save it.
+  - q: What if my API needs OAuth?
+    a: Flux Importer sends a fixed header, so a long-lived API key or token works. It doesn't run an OAuth sign-in or refresh a token by itself. OAuth support is planned.
+  - q: Why does the Source step say 20+ records when the API has more?
+    a: The Source step reads the first page only, to show you a sample. The dry run, the import and every scheduled run fetch all the pages. Fetch now on the Sources tab also reads the first page only, to check the address and the key.
+  - q: What happens when the API has more pages than I expected?
+    a: Most pages, 100 by default, is a safety cap. A feed that still has records after that many pages fails with TOO_MANY_PAGES and imports nothing, so you never get half a feed. Raise it, up to 1,000, if the API really is that long.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import CredentialLight from "../../../assets/guides/import-json-api-into-emdash/credential-light.png";
+import CredentialDark from "../../../assets/guides/import-json-api-into-emdash/credential-dark.png";
+import SourceLight from "../../../assets/guides/import-json-api-into-emdash/source-light.png";
+import SourceDark from "../../../assets/guides/import-json-api-into-emdash/source-dark.png";
+import MapLight from "../../../assets/guides/import-json-api-into-emdash/map-light.png";
+import MapDark from "../../../assets/guides/import-json-api-into-emdash/map-dark.png";
+import PreviewLight from "../../../assets/guides/import-json-api-into-emdash/preview-light.png";
+import PreviewDark from "../../../assets/guides/import-json-api-into-emdash/preview-dark.png";
+
+## The short answer
+
+EmDash can't fetch a third-party API into a collection by itself. [Flux Importer](/emdash/), a free plugin, can: it saves the API's address as a URL source, sends your API key as a header, follows every page, and imports the records with a mapping you check first.
+
+1. On **Imports → Sources**, add a **credential** with the header your API wants, such as `X-Api-Key`.
+2. Start a **New import**, choose **From a URL**, enter the address and pick the credential.
+3. Set **Format** to JSON and the **Records path** to the list that holds the records.
+4. Under **Pages**, tell the importer how the API asks for the next page.
+5. Map the keys to your fields, check the dry run, and run the import.
+
+The rest of this guide does that with a small recipes API, then shows the other ways an API can page.
+
+## The sample API
+
+The example is a made-up recipes API. It holds 45 recipes and returns at most 20 a page:
+
+```http
+GET /v1/recipes?per_page=20&page=1
+X-Api-Key: <your key>
+```
+
+```json
+{
+  "recipes": [
+    {
+      "id": "rcp_001",
+      "title": "Tomato and lentil soup",
+      "course": "soup",
+      "time": { "prep_minutes": 15, "cook_minutes": 40 },
+      "serves": 4,
+      "diet": ["vegetarian"],
+      "summary": "Tomato and lentil soup, ready in 55 minutes.",
+      "updated_at": "2026-11-02T09:00:00Z"
+    }
+  ],
+  "page": 1,
+  "per_page": 20,
+  "total": 45,
+  "next": "/v1/recipes?page=2&per_page=20"
+}
+```
+
+Without the `X-Api-Key` header it answers `401` with `{ "error": { "code": "UNAUTHORIZED", … } }`.
+
+You can run the same API on your machine: download [recipes.json](/samples/recipes.json) and [recipes-api.mjs](/samples/recipes-api.mjs) into one folder and run `node recipes-api.mjs`. It listens on `http://127.0.0.1:4432/v1/recipes`, with the key `demo-key-123`. Flux Importer refuses local addresses, so try it on a dev site with [`allowPrivateNetwork`](/emdash/guides/url-sources/#fetch-from-your-own-network-in-development) turned on.
+
+## Before you start
+
+- Flux Importer is [installed](/emdash/), and you're signed in as an Administrator.
+- The site has `EMDASH_ENCRYPTION_KEY` set. Credentials are stored encrypted, and without the key, saving one fails with `CREDENTIALS_UNAVAILABLE`. See [The encryption key](/emdash/guides/url-sources/#the-encryption-key).
+- A **Recipes** collection with the fields you want: here Title, Course (a select), Prep (minutes), Cook (minutes) and Serves (integers), Diet (a multi-select) and Summary. The wizard can also propose fields for you, as the [CSV, JSON, XML and Excel guide](/guides/import-csv-json-xml-excel-into-emdash/) shows.
+
+## Import the API
+
+<Steps>
+
+1. **Store the API key.** Open **Imports**, then the **Sources** tab, and choose **Add a credential**. Give it a **Name** such as `recipes-api-key`, keep **Sent as a header**, enter the **Header** (`X-Api-Key`) and the key as the **Value**, and choose **Save credential**.
+
+   <AdminScreenshot
+   	alt="the Add a credential dialog: the name recipes-api-key, sent as a header, the header X-Api-Key and a hidden value"
+   	light={CredentialLight}
+   	dark={CredentialDark}
+   	maxWidth={512}
+   	caption="A credential: the header and value the importer sends to the API."
+   />
+
+   The value is write-only: the list shows the name and the header, never the key. For a bearer token, use the header `Authorization` and a value such as `Bearer sk_live_…`.
+
+2. **Fetch the first page.** Choose **New import**, then the **From a URL** tab. Enter the **Address**, here `https://api.example.com/v1/recipes?per_page=20`, a **Name** to save the source under, such as "Recipes API", and pick the **Credential**. Choose **Fetch**.
+
+   The address has no file extension, so the wizard says "The address names no format, so CSV was assumed." Set **Format** to **JSON**.
+
+3. **Point at the records.** The wizard now says "The document is an object; set source.records to the path of its records array". Set **Records path** to `recipes`. The source card shows "20+ records · 9 keys": the sample is the first page only.
+
+4. **Set the paging.** Under **Pages**, set **Next page** to **A page number** and **Page parameter** to `page`. Leave **First page** empty for 1, and **Most pages** empty for 100.
+
+   <AdminScreenshot
+   	alt="the Source step: the recipes API address, the recipes-api-key credential, format JSON, records path recipes, and Pages set to a page number with the parameter page"
+   	light={SourceLight}
+   	dark={SourceDark}
+   	caption="Source: a URL source with a credential, a records path and page-number paging."
+   />
+
+5. **Choose the collection.** Choose **Next: Target** and pick **Recipes**.
+
+6. **Map the keys.** Choose **Next: Map**. Nested values appear with dots, such as `time.prep_minutes`. Here name matching maps all of them: `id` to the **Key** row, `title` to **Title**, `time.prep_minutes` to **Prep (minutes)**, `diet` (a list) to the **Diet** multi-select, and so on. Only `updated_at` is left unused.
+
+   <AdminScreenshot
+   	alt="the Map step: nine source keys including time.prep_minutes and time.cook_minutes, mapped by name to the Recipes fields, with id as the import key"
+   	light={MapLight}
+   	dark={MapDark}
+   	caption="Map: nested keys are named with dots and map like any other key."
+   />
+
+   A suggestion marked "Check: the suggestion was not sure." is worth a look before you go on. To map a key by hand, drag it onto a field, or select the field and choose its key.
+
+7. **Save it as a template.** On **Options**, keep **Create and update** and **Publish**, tick **Save as template** and give it a **Template name**. The template keeps the paging, so a [schedule](/emdash/guides/schedules/) can run it later.
+
+8. **Check the dry run.** Choose **Next: Preview**. Before its dry run the wizard fetches the feed again, this time every page, and the dry run says "Dry run of 45 records. Nothing is written yet.", with **45 to create**.
+
+   <AdminScreenshot
+   	alt="the Preview step: a dry run of 45 records, 45 to create, with each recipe's field values"
+   	light={PreviewLight}
+   	dark={PreviewDark}
+   	caption="Preview: the dry run covers all 45 records, from every page."
+   />
+
+9. **Run it.** Choose **Run import**. The run imports the dry run's own copy of the feed: "Import complete." and **45 created**.
+
+</Steps>
+
+On the test API, the dry run's fetch made four requests, `page=1` to `page=4`, each with the key. Page 3 held the last five recipes and page 4 was empty, which ended the feed.
+
+## How your API pages
+
+APIs ask for the next page in four common ways. Pick the one in your API's docs under **Next page**. All four were run against the sample API, and each read all 45 recipes:
+
+- **A page number** (`?page=2`). Set the **Page parameter**, and **First page** if the API counts from 0. The importer keeps asking until a page comes back empty, so expect one extra request.
+- **An offset** (`?offset=40&limit=20`). Set the **Offset parameter** (`offset`), a **Page size** and the **Size parameter** (`limit`). The offset moves on by the records each page returned, so an API that caps the page size skips nothing. Asked for 50 a page, the sample API sent 20, and the importer asked for offsets 0, 20, 40 and 45.
+- **From the Link header**: the API sends `Link: </v1/recipes?page=2>; rel="next"`, as GitHub's does. The feed ends at the page with no `next` link: three requests here.
+- **A next URL in the response**: the page's JSON holds the next address. Set **Next URL path** to where it is, such as `next` or `meta.next`. An empty or `null` value ends the feed.
+
+A relative next address, as in the sample, is read against the page's own address. A next address on another host is refused with `PAGING_OTHER_HOST` before anything is sent to it, so your key never leaves the API's origin. See [APIs that return pages](/emdash/guides/url-sources/#apis-that-return-pages) for the full rules.
+
+## Run it again, or on a schedule
+
+The template and the saved source are all a later import needs. On the test site:
+
+- run again with nothing changed in the API, the import read all 45 recipes and counted **45 unchanged**;
+- the next run from the same source and template was skipped, because the content was the same as at the last import;
+- after one recipe's title changed in the API, the run counted **1 updated** and **44 unchanged**.
+
+To keep the collection in step with the API, put the template and source on a [schedule](/emdash/guides/schedules/). [Scheduled data feeds for Astro sites](/guides/scheduled-data-feeds-for-astro-sites/) walks through one, and [Sync WordPress and EmDash](/guides/sync-wordpress-and-emdash-during-migration/) schedules the WordPress REST API, which pages with the Link header.
+
+## Limits and gotchas
+
+- **Never put the key in the address.** A source's address is stored as plain text and shown in full when you edit it. If your API only takes a key in the query string, it ends up there; use a header when the API offers one.
+- **No OAuth sign-in.** The importer sends a fixed header. A token that expires needs replacing by hand: **Replace** on the credential keeps its name, so the sources that use it pick up the new value. OAuth is planned.
+- **The saved source starts as CSV.** Choosing the source again on the wizard's **Saved source** tab assumes CSV, and the read fails until you set **Format** to JSON again.
+- **Fetch now reads the first page only.** It checks the address and the key. A source without its key shows the API's own answer, such as "HTTP 401 · UNAUTHORIZED".
+- **One feed, all or nothing.** A failure on any page fails the whole fetch, and nothing from it is staged. With **Most pages** at 2, the sample API failed with `TOO_MANY_PAGES` and imported nothing.
+- **Size and time.** All pages share the source's size limit, 50 MiB by default, and one 120-second limit. On Cloudflare Workers, pages are held in memory: at most 8 MiB each and 32 MiB together.
+- **JSON and JSON Lines only.** Paging works for URL sources read as JSON or JSON Lines, not CSV or XML.
+- **Your own network is refused.** On a live site, `localhost` and private addresses fail with `URL_BLOCKED`. `allowPrivateNetwork` works under `astro dev` only.
+
+## Questions
+
+<GuideFAQ />
+
+<GuideCTA platform="emdash" plan="free" />

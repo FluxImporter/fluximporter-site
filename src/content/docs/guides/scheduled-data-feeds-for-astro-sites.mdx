@@ -1,0 +1,197 @@
+---
+title: Scheduled data feeds for Astro sites, with EmDash
+description: How to pull a JSON, CSV or XML feed into an Astro site on a timetable, without rebuilding it. Import the feed into EmDash with a Flux Importer schedule, on Node or Cloudflare Workers.
+lede: Keep an Astro site in step with a feed that changes during the day, without a rebuild. A trail status feed goes into an EmDash collection every 15 minutes, the page reads the latest on its next request, and the same setup runs on Node and on Cloudflare Workers.
+platform: emdash
+plan: free
+published: 2026-12-09
+updated: 2026-12-09
+sidebar:
+  label: Scheduled data feeds for Astro
+  order: 5
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Do I need to rebuild the Astro site when the feed changes?
+    a: Not for pages that are rendered on request. EmDash pages read the collection when they render, so the next request after an import shows the new data. A page you prerender stays as it was built until you rebuild it.
+  - q: How often can a schedule run?
+    a: As often as a five-field cron expression allows, such as every 15 minutes. On Node a run starts within seconds of its time. On Cloudflare Workers it starts at the next Cron Trigger, so the trigger's own timetable, every minute in EmDash's templates, is the limit.
+  - q: Does it work on Cloudflare Workers?
+    a: Yes. The Worker needs a Cron Trigger in wrangler.jsonc and EmDash's scheduled handler in its entry point, as EmDash's Cloudflare templates set up. Without them, scheduled imports don't run, though imports from the wizard still work.
+  - q: What happens when the feed is down?
+    a: The run fails and imports nothing, so the site keeps the last good data. With an email address on the schedule you get an alert, and after three failed launches in a row the schedule pauses itself until you switch it back on.
+  - q: Can the feed trigger an import as soon as it changes?
+    a: Yes. Create a trigger token on the schedule and have the service POST to the trigger URL with the token in the X-Flux-Trigger-Token header. The run starts as Run now's does, at most once a minute.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import ScheduleLight from "../../../assets/guides/scheduled-data-feeds-for-astro-sites/schedule-light.png";
+import ScheduleDark from "../../../assets/guides/scheduled-data-feeds-for-astro-sites/schedule-dark.png";
+import SchedulesLight from "../../../assets/guides/scheduled-data-feeds-for-astro-sites/schedules-light.png";
+import SchedulesDark from "../../../assets/guides/scheduled-data-feeds-for-astro-sites/schedules-dark.png";
+
+## The short answer
+
+Data that an Astro page reads at build time stays the same until the next build. To show a feed that changes during the day, put [EmDash](https://docs.emdashcms.com/why-emdash/) in the Astro site and import the feed into a collection on a timetable with [Flux Importer](/emdash/). EmDash pages read the collection when they render, so the next request after an import shows the new data, with no rebuild.
+
+1. Import the feed once in the wizard, from its URL, and tick **Save as template**.
+2. On the **Schedules** tab, create a schedule with that template and source, and a time: hourly, daily, weekly or a cron expression.
+3. Query the collection in your page with `getEmDashCollection()`.
+
+On Node, EmDash's scheduler runs the schedule as long as the server process runs. On Cloudflare Workers, it needs a Cron Trigger.
+
+## Three ways to get a feed into Astro
+
+- **Fetch it at build time.** A content collection loader reads the feed during the build. The pages are fast and static, but the data is as old as the last build, so you rebuild on a timer or from the feed's webhook.
+- **Fetch it on every request.** A server-rendered page calls the feed itself. The data is always fresh, but every render depends on the feed being up and quick, and editors can't see or correct what it returned.
+- **Import it into EmDash on a schedule.** The feed becomes entries in a collection that pages read on request. A slow or broken feed fails one import, not the page, and every run is logged, can be checked in the admin and [rolled back](/guides/undo-a-bad-import-in-emdash/).
+
+This guide does the third.
+
+## The sample feed
+
+The example is a made-up country park's trail status feed, [trail-status.json](/samples/trail-status.json): 10 trails, each with an ID, a name, an area, a length, a difficulty, a status and a note. Rangers update it during the day.
+
+```json title="trail-status.json"
+{
+  "park": "Fernvale Country Park (sample data)",
+  "generated_at": "2026-12-09T06:00:00Z",
+  "trails": [
+    {
+      "id": "TR-01",
+      "name": "Lakeside loop",
+      "area": "North shore",
+      "length_km": 4.2,
+      "difficulty": "easy",
+      "status": "open",
+      "note": "Boardwalk dry, all benches in place.",
+      "checked_at": "2026-12-09T05:45:00Z"
+    }
+  ]
+}
+```
+
+The site has a **Trails** collection with Title, Area, Length (km), Difficulty, Trail status, Note and Checked at. The status field can't be called `status`: EmDash [reserves that slug](https://docs.emdashcms.com/reference/field-types/#reserved-field-slugs), with `id`, `slug` and a few others.
+
+## Import the feed once
+
+<Steps>
+
+1. **Fetch it.** Open **Imports**, choose **New import**, then **From a URL**. Enter the feed's address, a **Name** such as "Trail status", and choose **Fetch**. The `.json` address is read as JSON. If your feed needs a key, add a [credential](/guides/import-json-api-into-emdash/) first.
+
+2. **Point at the records.** Set **Records path** to `trails`. The source card shows "10 records · 8 keys".
+
+3. **Map it.** Choose **Next: Target**, pick **Trails**, then **Next: Map**. Name matching maps `id` to the **Key** row, `name` to **Title**, and the rest by name. It maps `status` to **Trail status** too, marked "Check: the suggestion was not sure.", which is right here.
+
+4. **Save the template.** On **Options**, tick **Save as template** and name it "Trail status". Then, under **Missing from the feed**, choose **Unpublish them**, so a trail the feed drops stops showing on the site. That choice needs a saved template, because a one-off run has nothing to compare with.
+
+5. **Run it.** Check the dry run on **Preview** ("10 to create") and choose **Run import**: **10 created**.
+
+</Steps>
+
+The URL is now a saved source, and the mapping a saved template. See [The import wizard](/emdash/guides/wizard/) for every setting.
+
+## Put it on a timetable
+
+<Steps>
+
+1. Open the **Schedules** tab and choose **New schedule**.
+2. Enter a **Name**, and pick the **Template** and the **Source**, both "Trail status".
+3. Under **When it runs**, choose **Custom** and enter `*/15 * * * *`, every 15 minutes. **Hourly**, **Daily** and **Weekly** need no cron. Times are in UTC.
+4. Set **Fail the run when the source has fewer than this many records** to a number the feed never goes below, such as 5. A feed that comes back empty or short then fails the run instead of unpublishing every trail.
+5. Optionally add an address under **Notifications**, then choose **Create schedule**.
+
+</Steps>
+
+<AdminScreenshot
+	alt="the New schedule form: the Trail status template and source, Custom with the cron expression every 15 minutes, publish, and a minimum of 5 records"
+	light={ScheduleLight}
+	dark={ScheduleDark}
+	maxWidth={640}
+	caption="New schedule: a custom cron expression, in UTC, and a minimum record count."
+/>
+
+The schedule is active straight away, and the list shows its next run. For a daily feed with email alerts, see [Import a supplier product catalog](/guides/import-supplier-product-catalog-into-emdash/).
+
+## Show it on a page
+
+The page queries the collection like any other EmDash content. This is the page used on the test site:
+
+```astro title="src/pages/trails.astro"
+---
+import { getEmDashCollection } from "emdash";
+
+const { entries: trails, error, cacheHint } = await getEmDashCollection("trails", {
+  orderBy: { title: "asc" },
+});
+
+if (error) throw error;
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+---
+
+<h1>Trail conditions</h1>
+<ul>
+  {trails.map((trail) => (
+    <li>
+      <strong>{trail.data.title}</strong>: {trail.data.trail_status}. {trail.data.note}
+    </li>
+  ))}
+</ul>
+```
+
+Public queries return published entries only, so a trail the import unpublished drops off the page. Don't prerender the page: a prerendered page stays as it was built. See EmDash's [Querying content](https://docs.emdashcms.com/guides/querying-content/) for filters and paging.
+
+## What the runs did
+
+On the test site, with the page above in place:
+
+- **Run now**, straight after the wizard import, read the whole feed: "Started an import.", **10 unchanged**.
+- The feed then changed: one trail closed, one reopened, and the Heron hide spur was left out. At the next quarter hour the schedule ran on its own, 10 seconds after its time, with **2 updated** and the missing trail unpublished. Reloading the page showed the new statuses, and nine trails.
+- **Run now** again, with no change: "The feed had not changed, so nothing was imported."
+- Once the Heron hide spur was back in the feed, the next run updated it and published it again.
+
+<AdminScreenshot
+	alt="the Schedules tab: Trail status, every 15 minutes, custom cron, next run at 18:00 UTC, last run: the feed had not changed, so nothing was imported"
+	light={SchedulesLight}
+	dark={SchedulesDark}
+	caption="Schedules: the timetable, the next run and how the last launch went."
+/>
+
+To import as soon as the feed changes, rather than at the next quarter hour, give the schedule a [webhook trigger](/emdash/guides/schedules/#start-a-run-from-a-webhook). On the test site, a `POST` with the token got `202` and the run started 4 seconds later. A wrong token gets `401`, and a second call within 60 seconds gets `429`.
+
+## On Node and on Cloudflare Workers
+
+Flux Importer runs its schedules on EmDash's own scheduler, so how they run depends on where the site runs.
+
+**On Node**, EmDash's built-in scheduler runs while the Node process runs, and handles scheduled publishing and plugin tasks. Flux Importer checks for due work every 10 seconds, so a run starts within seconds of its time, and imports in batches of the schedule's **Batch size**, 50 by default. Keep at least one Node process running in production: when every process stops or sleeps, scheduled imports wait too. See EmDash's [Node.js deployment guide](https://docs.emdashcms.com/deployment/nodejs/#scheduled-tasks).
+
+**On Cloudflare Workers**, EmDash runs scheduled tasks from the Worker's `scheduled` handler, which Cloudflare calls on a Cron Trigger. The Worker needs both:
+
+```jsonc title="wrangler.jsonc"
+{
+  "triggers": { "crons": ["* * * * *"] }
+}
+```
+
+and EmDash's `scheduled` handler in the Worker entry point, as EmDash's Cloudflare templates set up. Run `npx emdash doctor` to check the wiring, and see EmDash's [Cloudflare deployment guide](https://docs.emdashcms.com/deployment/cloudflare/#scheduled-publishing).
+
+On Workers, a run starts at the next Cron Trigger after its time. To stay within Cloudflare's limits, the importer takes one step per trigger: it starts a run, or imports one small batch of at most 6 records, or 3 when the template maps taxonomies, references, bylines, translations or media. With the every-minute trigger, a feed of 600 records takes about 100 minutes. The **Batch size** can't raise that cap, and imports you run from the wizard aren't affected. See [Schedules on Cloudflare Workers](/emdash/guides/schedules/#on-cloudflare-workers).
+
+## Limits and gotchas
+
+- **No Cron Trigger, no scheduled imports** on Workers. Preview deployments run no Cron Triggers, and Cloudflare can take up to 15 minutes to start a new or changed one.
+- **`astro dev` proves little about Workers.** Under `astro dev`, EmDash runs scheduled tasks on a timer, so a schedule that runs locally doesn't confirm the deployed Worker's wiring.
+- **Times are UTC.** A daily 06:00 run is 06:00 UTC, whatever the site's timezone.
+- **The schedule pins its template and source.** When you edit either, the dialog offers to update the schedule too. If you don't, the schedule pauses at its next run until you switch it back on.
+- **A failing feed pauses the schedule.** After three failed launches in a row, the schedule pauses itself. So does a run with too few records or too many missing entries.
+- **At most 20 schedules** per site, and only Administrators can create them.
+- **Local feeds don't work on a live site.** `localhost` and private addresses are refused with `URL_BLOCKED`.
+
+## Questions
+
+<GuideFAQ />
+
+<GuideCTA platform="emdash" plan="free" />

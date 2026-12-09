@@ -1,0 +1,152 @@
+---
+title: "Undo a bad import in EmDash: dry runs and rollback"
+description: How to catch a bad import in EmDash before it writes, with a dry run, and undo one that already ran, with Flux Importer's rollback. Editors' later changes are kept.
+lede: A bad file can rewrite hundreds of entries in seconds. Here a price list in pence goes through EmDash's import twice, once caught by the dry run and once run by mistake, and the rollback puts the prices back without touching an editor's later work.
+platform: emdash
+plan: free
+published: 2026-12-09
+updated: 2026-12-09
+sidebar:
+  label: Undo a bad import
+  order: 7
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can I undo an import in EmDash?
+    a: Yes, when the import ran through Flux Importer. Every real import keeps a journal of what it changed, and Roll back on the Jobs tab deletes the entries it created, puts back the ones it updated and brings back the ones it unpublished or moved to the trash.
+  - q: Will a rollback delete changes my editors made after the import?
+    a: No. An entry someone edited after the import is counted as kept and left exactly as it is, bad values included. The rollback's log lists each one with the reason, so you can fix it by hand.
+  - q: Does a dry run write anything?
+    a: No. The wizard's Preview step is a dry run of the whole import. It counts what each record would create or change and lists the changes field by field, and nothing is written until you choose Run import.
+  - q: How long can I roll back an import?
+    a: As long as its job record exists. Finished jobs are deleted after Keep import logs for (days), 30 by default, in the plugin's settings. After that the entries stay as they are, but the import can't be rolled back.
+  - q: Can I roll back an import a schedule ran?
+    a: Yes, in the same way. Rolling it back also pauses the schedule, so it doesn't import the same feed again straight away. Switch the schedule back on once the feed is right.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import PreviewLight from "../../../assets/guides/undo-a-bad-import-in-emdash/preview-light.png";
+import PreviewDark from "../../../assets/guides/undo-a-bad-import-in-emdash/preview-dark.png";
+import RollbackLight from "../../../assets/guides/undo-a-bad-import-in-emdash/rollback-light.png";
+import RollbackDark from "../../../assets/guides/undo-a-bad-import-in-emdash/rollback-dark.png";
+import JobsLight from "../../../assets/guides/undo-a-bad-import-in-emdash/jobs-light.png";
+import JobsDark from "../../../assets/guides/undo-a-bad-import-in-emdash/jobs-dark.png";
+
+## The short answer
+
+With [Flux Importer](/emdash/), you get two chances to stop a bad import in EmDash:
+
+- **Before it writes:** the wizard's **Preview** step is a dry run of the whole import. It counts what would be created, updated or left alone and lists every field change, with nothing written.
+- **After it ran:** open **Imports → Jobs**, choose **Roll back** on the import, check the dry rollback's counts, and confirm. The rollback deletes what the import created, puts back what it changed, and keeps anything an editor changed since.
+
+The rest of this guide makes a real mistake on purpose and undoes it.
+
+## The mistake
+
+The site already has the 12 products from the [CSV, JSON, XML and Excel guide](/guides/import-csv-json-xml-excel-into-emdash/), imported from [products.csv](/samples/products.csv) with **Save as template** ticked, so a template called "Products" maps `sku` to the key and `price` to **Price**.
+
+Then a price update arrives: [products-price-update.csv](/samples/products-price-update.csv). Same SKUs, same columns, but the system that exported it wrote prices in pence:
+
+```csv title="products-price-update.csv"
+sku,name,price,stock,category,description
+LMP-100,Desk lamp,3950,24,Lighting,"Adjustable arm, warm white bulb included."
+LMP-101,Floor lamp,8900,8,Lighting,"Linen shade, oak base, 1.6 m tall."
+```
+
+Imported as it is, every product would cost a hundred times too much.
+
+## Catch it with a dry run
+
+<Steps>
+
+1. Open **Imports**, choose **New import** and upload `products-price-update.csv`.
+2. Under **Start from a template**, pick **Products** and choose **Load template**. The wizard fills in the target, mapping and options and goes straight to **Preview**.
+3. Read the counts. "Dry run of 12 records. Nothing is written yet." with **12 to update**. A price update for 12 products, so far so good.
+4. Read the changes. Each row lists the fields it would change, old value first: `price 39.5 → 3950`, `89 → 8900`, and so on. That's the mistake.
+
+</Steps>
+
+<AdminScreenshot
+	alt="the Preview step: a dry run of 12 records, 12 to update, and each record's price change such as 39.5 to 3950"
+	light={PreviewLight}
+	dark={PreviewDark}
+	caption="Preview: the dry run shows every change before anything is written."
+/>
+
+The filter above the table helps on a big file: **Will change** hides the records that stay as they are, and **Warnings**, **Failed**, **Conflicts** and **Locked** show the records that need a look.
+
+You have two ways out. Choose **Cancel** and ask for a corrected file. Or fix it in the mapping: choose **Back** to the **Map** step, select **Price**, switch **Value from** to **Expression** and enter `$number(price) / 100`. CSV values are text, so `$number` converts first. On the test site, a dry run with that expression read `3950` as `39.5` again.
+
+## Undo it with a rollback
+
+Now suppose nobody read the dry run, and **Run import** wrote 12 updates. Prices are wrong on the live site. Meanwhile an editor opened the desk lamp and changed its description.
+
+<Steps>
+
+1. Open **Imports** and stay on the **Jobs** tab. The newest import is at the top.
+2. Open the actions menu (**⋯**) on its row and choose **Roll back**.
+3. The dialog first runs a dry rollback, which writes nothing, then shows what it found. Here: "A dry rollback found 12 entries. 11 will change.", with **11 to restore** and **1 kept**.
+4. Choose **Roll back 11 entries** and wait for **Rollback finished.**
+
+</Steps>
+
+<AdminScreenshot
+	alt="the Roll back dialog: a dry rollback found 12 entries, 11 will change, 0 to delete, 11 to restore, 0 to bring back, 1 kept"
+	light={RollbackLight}
+	dark={RollbackDark}
+	maxWidth={546}
+	caption="Roll back: one entry was edited since the import, so it is kept."
+/>
+
+Afterwards, 11 products have their old prices back. The desk lamp is the one **kept**: someone edited it after the import, so the rollback leaves it exactly as it is, with the editor's new description and the bad price of 3950. The rollback's log says why: "Not rolled back: the entry changed after the import wrote it (an editor or a later import); roll back later imports first or revert it by hand". Fix that price by hand.
+
+The **Jobs** tab now shows the import as **Rolled back**, and the rollback as its own row, "Rollback of Products", with **11 restored** and **1 kept**.
+
+<AdminScreenshot
+	alt="the Jobs tab: Rollback of Products completed with 11 restored and 1 kept, the bad import marked Rolled back, and the first import completed"
+	light={JobsLight}
+	dark={JobsDark}
+	caption="Jobs: the bad import is rolled back; the first import is untouched."
+/>
+
+## What a rollback does
+
+Every real import keeps a **journal**: before it first writes to an entry, it stores what the entry held, or that it didn't exist yet. A rollback walks that journal backwards:
+
+- **to delete**: entries the import created are deleted.
+- **to restore**: entries it updated get back their fields, slug, terms, bylines, references, status and schedule.
+- **to bring back**: entries it moved to the trash or unpublished, because they were [missing from the feed](/emdash/guides/missing-entries/), are restored from the trash, or published again if they were published before.
+- **kept**: entries edited since, open in the editor (locked), or refused by another plugin are left alone.
+
+An entry that is locked only because someone has it open can be tried again: once they close it, use **Retry the rollback** on the rollback's row. See [Roll back an import](/emdash/guides/rollback/) for every case.
+
+## Guards for imports nobody watches
+
+A [schedule](/emdash/guides/schedules/) has no Preview step, so nobody reads its dry run. Three settings stop a bad feed before it writes:
+
+- **Test the template in the wizard first.** Run it once on the feed and read the **Preview**, as above, before you schedule it.
+- **Fail the run when the source has fewer than this many records.** A feed that comes back short fails with `TOO_FEW_RECORDS` and imports and removes nothing.
+- **Stop the run if more than this share is missing (%).** When the template unpublishes or trashes [missing entries](/emdash/guides/missing-entries/), a run that finds too many missing leaves them all alone. It's 25% unless you change it.
+
+If a bad run still gets through, roll it back as above. Rolling back an import a schedule ran also pauses the schedule, so it doesn't import the same feed again straight away. [Import a supplier product catalog](/guides/import-supplier-product-catalog-into-emdash/) rolls back a scheduled run this way.
+
+## Limits and gotchas
+
+- **Kept means kept, bad values included.** The rollback never overwrites later work, so an entry edited after a bad import keeps the bad value too. Read the rollback's log and fix those entries by hand.
+- **Roll back the newest import first.** A later import counts as an edit. To undo two imports, roll back the newer one, then the older one.
+- **A rollback can't be rolled back.** If you rolled back the wrong import, run that import again.
+- **Fixing it with a re-import can overwrite editors' work.** On the test site, a dry run of the corrected prices would also have reset the desk lamp's description. With only **Price** ticked under **Update only these fields**, it changed the price alone. **Never overwrite fields edited in the admin** is the other guard; see [Record rules](/emdash/guides/record-rules/).
+- **Media and terms stay.** Images the import downloaded stay in the media library, and categories or tags it created stay too. The rollback's warnings list the media IDs and say how many terms it left, so you can remove them yourself.
+- **Fields the wizard added stay** in the collection.
+- **30 days by default.** An import can be rolled back only while its job record exists. **Keep import logs for (days)** sets how long; see [Configuration and settings](/emdash/configuration/).
+- **Dry runs aren't listed as imports.** They appear under **Dry runs** at the foot of the **Jobs** tab, "Not written to the site.", with **Clear dry runs**.
+- **Imports from AI agents** roll back the same way, from the **Jobs** tab. The agents have no rollback tool of their own.
+
+## Questions
+
+<GuideFAQ />
+
+<GuideCTA platform="emdash" plan="free" />
