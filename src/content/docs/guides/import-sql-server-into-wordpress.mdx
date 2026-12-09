@@ -1,0 +1,212 @@
+---
+title: Import a SQL Server database into WordPress
+description: How to import SQL Server query results into WordPress posts, custom fields and categories with Flux Importer Pro and Flux Relay, then keep them in sync on a schedule.
+lede: Run a SQL Server query next to the database with Flux Relay, read its rows in WordPress as an ordinary feed, map them to a post type, and keep the site in step with the database every hour.
+platform: wordpress
+plan: pro
+published: 2026-12-09
+updated: 2026-12-09
+sidebar:
+  label: Import a SQL Server database
+  order: 8
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can WordPress connect to SQL Server directly?
+    a: Flux Importer never opens a database connection from the WordPress site. Flux Relay, a small service you run near the database, runs your query and serves the rows over HTTPS, and the site fetches them like any other feed. The database itself never has to be reachable from the web server.
+  - q: Does it work with Windows authentication?
+    a: No. Relay logs in with SQL Server authentication, a login and a password. Create a SQL Server login that can only read the tables the query uses.
+  - q: How quickly does a change in the database reach WordPress?
+    a: Two timers add up. Relay runs the query every refreshMinutes minutes, 60 by default, and the WordPress schedule fetches Relay's latest result on its own timetable. With Relay at 15 minutes and an hourly schedule, a change can take up to about 75 minutes, plus the few minutes WP-Cron takes to start a run. Run now, or a webhook from another system, starts the WordPress side without waiting for its timetable.
+  - q: Can I import from MySQL or PostgreSQL the same way?
+    a: Not yet. Relay connects to SQL Server, and to FTP, FTPS and SFTP servers. MySQL and PostgreSQL are planned. A database that can export a CSV or JSON file to a server or a URL can be imported with the other sources already.
+  - q: Does Flux Relay use one of my licence's sites?
+    a: No. A Relay instance never uses a seat. It does need a Flux Importer Pro licence key, which it checks when it starts and once a day.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import { CHECKOUT } from "../../../data/checkout";
+import { WORDPRESS_ORG_URL } from "../../../site";
+import RelaySource from "../../../assets/guides/import-sql-server-into-wordpress/relay-source.png";
+import Sources from "../../../assets/guides/import-sql-server-into-wordpress/sources.png";
+import SourceStep from "../../../assets/guides/import-sql-server-into-wordpress/source-step.png";
+import Map from "../../../assets/guides/import-sql-server-into-wordpress/map.png";
+import Preview from "../../../assets/guides/import-sql-server-into-wordpress/preview.png";
+import Sync from "../../../assets/guides/import-sql-server-into-wordpress/sync.png";
+
+## The short answer
+
+WordPress keeps its own data in MySQL or MariaDB, and its importers read files. To bring rows from a SQL Server database into WordPress, and keep them up to date, you need something that runs the query and hands the result to the site. With Flux Importer that is three pieces:
+
+1. **Flux Relay**, a small Docker service next to the database, runs your `SELECT` every few minutes and serves the rows as JSON Lines over HTTPS.
+2. **Flux Importer Pro** adds a **SQL Server (through Flux Relay)** source to the WordPress admin, which checks Relay and saves it as a feed.
+3. **Flux Importer**, the free plugin, maps each row to a post, with custom fields and categories, shows a dry run, imports, and repeats on a schedule.
+
+The site never connects to the database. It only makes HTTPS requests to Relay, which is why Relay needs **a public HTTPS address**.
+
+<Aside type="note" title="What you need">
+	SQL Server needs Flux Importer Pro, a paid add-on whose sources need a licence key.{" "}
+	{CHECKOUT.mode === "off"
+		? <>Flux Importer Pro goes on sale at launch, and Relay's Docker image is published then too; the <a href="/pricing/#waitlist">waitlist</a> says when.</>
+		: <>See <a href="/pricing/">Pricing</a> for the plans.</>}{" "}
+	{WORDPRESS_ORG_URL
+		? <>Pro needs the free Flux Importer plugin, from <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
+		: <>Pro needs the free Flux Importer plugin, which is coming to WordPress.org.</>}
+</Aside>
+
+## The sample database
+
+The example is a made-up bike workshop's parts catalogue: 12 parts in a `dbo.Parts` table, one of them inactive. [parts.sql](/samples/parts.sql) creates the `Catalogue` database, fills the table and adds a login, `flux_reader`, that can only read it. Run it in SQL Server Management Studio, Azure Data Studio or `sqlcmd`, and choose your own password first.
+
+The WordPress site has a **Parts** post type with a **Part categories** taxonomy, as a theme or a plugin would register them. Each part becomes one post, its part number is the import key, and its price and stock become custom fields.
+
+## Set up Flux Relay
+
+Relay reads one configuration file. This one has a single connection, `parts`, with the query:
+
+```json title="relay.json"
+{
+  "licenceKey": { "env": "FLUX_LICENCE_KEY" },
+  "publicHost": "relay.example.com",
+  "tokens": [{ "env": "RELAY_TOKEN" }],
+  "listen": { "port": 8443 },
+  "tls": { "cert": "/config/tls/fullchain.pem", "key": "/config/tls/privkey.pem" },
+  "refreshMinutes": 15,
+  "connections": {
+    "parts": {
+      "kind": "sqlserver",
+      "host": "db.internal.example.com",
+      "database": "Catalogue",
+      "user": "flux_reader",
+      "password": { "env": "CATALOGUE_DB_PASSWORD" },
+      "query": "SELECT PartNo AS part_no, Name AS name, Description AS description, Category AS category, Price AS price, InStock AS in_stock, ModifiedAt AS modified_at FROM dbo.Parts WHERE Active = 1"
+    }
+  }
+}
+```
+
+- **`publicHost`** is the name the site reaches Relay at. Relay's licence is activated for it.
+- **`tokens`** are the Bearer tokens the site sends: 43 to 512 letters, digits, `-` and `_`. Make one with `openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`.
+- **`tls`** points at the certificate and key for `publicHost`, so Relay serves HTTPS itself. A reverse proxy or a tunnel that serves HTTPS works too: set `"behindProxy": true` instead of `tls`.
+- **`refreshMinutes`** is how often the query runs, 60 when you leave it out.
+- **The query** runs as written. Name every column with `AS`: the names become the keys you map in WordPress. `WHERE Active = 1` keeps the inactive part out.
+- If SQL Server has no certificate from a trusted authority, it uses a self-signed one: add `"trustServerCertificate": true` to the connection. Encryption stays on.
+
+Start it with Docker, with the secrets in the environment:
+
+```sh
+docker run -d --name relay --restart unless-stopped \
+  -p 443:8443 \
+  -v /srv/relay/relay.json:/config/relay.json:ro \
+  -v /srv/relay/tls:/config/tls:ro \
+  -v relay-data:/data \
+  -e FLUX_LICENCE_KEY -e RELAY_TOKEN -e CATALOGUE_DB_PASSWORD \
+  ghcr.io/fluximporter/relay:1
+```
+
+Its log says it is serving, then `parts: fetched query.jsonl`. Every option is in the [Flux Relay reference](/emdash/pro/relay/), which is the same for WordPress and EmDash.
+
+## Add the source in WordPress
+
+<Steps>
+
+1. **Add the source.** Open **Flux Importer → Imports**, then **Sources**, and choose **Add a source**. Under **Kind**, choose **SQL Server (through Flux Relay)**. Give it a **Name** (Parts catalogue), the **Relay address** (`https://relay.example.com`), the **Connection name** (`parts`) and the **Token**.
+
+   <AdminScreenshot
+   	alt="the Add a source dialog with SQL Server (through Flux Relay) chosen, the Relay address https://relay.example.com, the connection name parts and a hidden token"
+   	light={RelaySource}
+   	maxWidth={560}
+   	caption="The Relay setup asks for Relay's address, the connection's name and one of its tokens."
+   />
+
+2. **Save it.** Saving checks the licence, then asks Relay for its health and for the connection with the token. Only when all of that works is the source saved. The tab then says "Flux Relay 1.0.0 answered, and parts is ready to fetch."
+
+   <AdminScreenshot
+   	alt="the Sources tab: Saved Parts catalogue. Flux Relay 1.0.0 answered, and parts is ready to fetch. The source reads relay.example.com/v1/sources/parts with the credential parts-catalogue-token"
+   	light={Sources}
+   	caption="What it saved: a feed of Relay's address, and the token as a credential."
+   />
+
+   What it saves is a plain feed of `https://relay.example.com/v1/sources/parts`, and the token as a credential that is sent as `Authorization: Bearer …`. The token is stored encrypted and never shown again. See [SQL Server through Flux Relay](/wordpress/pro/relay/) for every check and error.
+
+</Steps>
+
+## Import the rows
+
+<Steps>
+
+1. **Choose the source.** Choose **New import**, open the **Saved source** tab and choose **Use** next to Parts catalogue. Relay's rows are JSON Lines, and the wizard sets **Format** to **JSON Lines** for you. The sample says "11 records · 7 keys": the inactive part isn't in the query's result.
+
+   <AdminScreenshot
+   	alt="the Source step reading the Parts catalogue source as JSON Lines: 11 records, 7 keys, with part_no, name, description, category, price, in_stock and modified_at"
+   	light={SourceStep}
+   	caption="Each column of the query is a key. price and in_stock look like numbers, modified_at like a date."
+   />
+
+2. **Map the columns.** Choose **Next: Map** and set **Import as** to **Parts**. Then set:
+   - **Key**: `part_no`. Each part's post is found by it on later runs.
+   - **Title**: `name` (the wizard matches it by name), and **Content**: `description`.
+   - **Part categories**: `category`. Select the row and tick **Create missing terms** in its details, so Brakes, Cockpit, Drivetrain and Wheels and tyres are created on the first run.
+   - **Custom fields**: type `price` under **Custom field key** and choose **Add a custom field**, then do the same for `in_stock`. Map each to its column and set **Mapping type** to **Number** in its details.
+
+   <AdminScreenshot
+   	alt="the Map step for Parts: part_no as the key, name as the title, description as the content, category as Part categories, and price and in_stock as number custom fields"
+   	light={Map}
+   	caption="One SQL row becomes one post, with its category as a term and two custom fields."
+   />
+
+3. **Choose the options.** Under **Options**, tick **Save as template** and name it (Parts from SQL Server). A template is what a schedule runs. Set **Missing from the feed** to **Move them to the trash**: a part that leaves the query's result, because it was made inactive, then leaves the site too.
+
+4. **Check the dry run.** **Next: Preview** runs the whole import without writing. It says "Dry run of 11 records. Nothing is written yet." and **11 to create**, with each post's title, content, custom fields and its category, marked "(new term)".
+
+   <AdminScreenshot
+   	alt="the Preview step: Dry run of 11 records, 11 to create, and each part's title, content, price, stock and new category term"
+   	light={Preview}
+   	caption="The dry run shows each post the import would create, field by field."
+   />
+
+5. **Run it.** **Run import** ends with "Import complete." and **11 created**.
+
+</Steps>
+
+## Keep it in sync
+
+A schedule repeats the import from Relay's latest result. Open the **Schedules** tab, choose **New schedule**, pick the template and the source, choose **Hourly**, set the minute, and under **Entries missing from the feed** choose **As the template sets**. Schedule times are in UTC. See [Schedules](/wordpress/guides/schedules/) for every setting.
+
+To try it, change two rows in SQL Server: a new price for the chain, and the stem made inactive.
+
+```sql
+UPDATE dbo.Parts SET Price = 34.00, ModifiedAt = SYSUTCDATETIME() WHERE PartNo = 'DRV-1101';
+UPDATE dbo.Parts SET Active = 0, ModifiedAt = SYSUTCDATETIME() WHERE PartNo = 'CKP-4402';
+```
+
+After Relay's next refresh, the schedule's next run (or **Run now**) imports **1 updated · 1 removed**: the chain's price is 34, and the stem's post is in the Trash.
+
+<AdminScreenshot
+	alt="the Jobs tab: the scheduled run of Parts from SQL Server with 1 updated and 1 removed, and the wizard's first import with 11 created"
+	light={Sync}
+	caption="The scheduled run updated one part and moved the inactive one to the Trash."
+/>
+
+When nothing changed in the database, Relay's result is the same file, and the run says "The feed had not changed, so nothing was imported." Every run can be [rolled back](/wordpress/guides/rollback/) from the **Jobs** tab: posts it created are deleted, the ones it changed are restored, and trashed ones come back.
+
+## Limits and gotchas
+
+- **Relay needs a public HTTPS address.** On a production site the importer refuses private and local addresses, so `https://10.0.0.5` or `http://relay.internal` won't save. Plain `http://` works only for Relay on the site's own server, and only on a site whose environment type is `local` or `development`. See [Allowed hosts](/wordpress/guides/url-sources/#allowed-hosts).
+- **SQL Server authentication only.** Windows authentication isn't supported. Give Relay a login that can only `SELECT`, as `parts.sql` does.
+- **One result set, named columns.** A query that returns two result sets, or a column with no name or a duplicate name, fails with `QUERY_FAILED`. Types such as `sql_variant` and `geography` aren't supported: `CAST` them in the query.
+- **Exact numbers arrive as text.** `decimal`, `numeric` and `money` come as strings, such as `"34.00"`, so no precision is lost. Set the custom field's **Mapping type** to **Number** to store a number. `datetime2` values have no timezone: set the **Timezone** in a date mapping's details. The full list is in [What the query produces](/emdash/pro/connectors/#what-the-query-produces).
+- **Relay serves its last result.** The site never waits for the database: Relay answers from the result of its last run. If a run fails, it keeps serving the last good one. Before its first run has finished, a fetch fails with `503 NOT_STAGED` and imports nothing: fetch again a minute later.
+- **Size.** Relay stages at most 50 MiB per connection by default (`maxBytes`), and the site accepts at most its upload limit.
+- **Missing entries only touch the template's own posts.** Parts posts written by hand, or by another import, are never trashed. When more than 25% of the template's posts would go, the run leaves them all alone, and a schedule pauses. See [Missing entries](/wordpress/guides/missing-entries/).
+
+## Questions
+
+<GuideFAQ />
+
+The same wizard reads files too: see [Import CSV, JSON, XML and Excel into EmDash](/guides/import-csv-json-xml-excel-into-emdash/) for EmDash, and [Import files from SFTP or FTP into WordPress on a schedule](/guides/import-sftp-ftp-files-into-wordpress/) for files on a server.
+
+<GuideCTA platform="wordpress" plan="pro" />

@@ -1,0 +1,133 @@
+{
+  "data": [
+    {
+      "id": "JOB-2041",
+      "title": "Support specialist",
+      "department": "Customer support",
+      "location": "Remote",
+      "type": "Full time",
+      "closing_date": "2027-01-15",
+      "description": "Answer customer questions by email and chat, and write help articles."
+    },
+    {
+      "id": "JOB-2042",
+      "title": "Warehouse team leader",
+      "department": "Operations",
+      "location": "Leeds",
+      "type": "Full time",
+      "closing_date": "2027-01-08",
+      "description": "Run a shift of eight in the dispatch warehouse."
+    },
+    {
+      "id": "JOB-2043",
+      "title": "Junior web developer",
+      "department": "Engineering",
+      "location": "Remote",
+      "type": "Full time",
+      "closing_date": "2027-01-22",
+      "description": "Build and test features on the public website."
+    },
+    {
+      "id": "JOB-2044",
+      "title": "Payroll administrator",
+      "department": "Finance",
+      "location": "Manchester",
+      "type": "Part time",
+      "closing_date": "2027-01-12",
+      "description": "Prepare the monthly payroll and answer staff queries."
+    },
+    {
+      "id": "JOB-2045",
+      "title": "Delivery driver",
+      "department": "Operations",
+      "location": "Leeds",
+      "type": "Full time",
+      "closing_date": "2027-01-05",
+      "description": "Deliver orders on a fixed local route. Licence needed."
+    },
+    {
+      "id": "JOB-2046",
+      "title": "Content editor",
+      "department": "Marketing",
+      "location": "Remote",
+      "type": "Contract",
+      "closing_date": "2027-01-19",
+      "description": "Edit product pages and the monthly newsletter."
+    },
+    {
+      "id": "JOB-2047",
+      "title": "Data analyst",
+      "department": "Finance",
+      "location": "Manchester",
+      "type": "Full time",
+      "closing_date": "2027-01-26",
+      "description": "Build the weekly sales and stock reports."
+    },
+    {
+      "id": "JOB-2048",
+      "title": "Customer support lead",
+      "department": "Customer support",
+      "location": "Remote",
+      "type": "Full time",
+      "closing_date": "2027-01-29",
+      "description": "Lead a team of six support specialists."
+    },
+    {
+      "id": "JOB-2049",
+      "title": "Stock controller",
+      "department": "Operations",
+      "location": "Leeds",
+      "type": "Full time",
+      "closing_date": "2027-01-14",
+      "description": "Count, check and record stock across two sites."
+    },
+    {
+      "id": "JOB-2050",
+      "title": "Social media assistant",
+      "department": "Marketing",
+      "location": "Remote",
+      "type": "Part time",
+      "closing_date": "2027-01-21",
+      "description": "Plan and post on the company's social channels."
+    },
+    {
+      "id": "JOB-2051",
+      "title": "QA tester",
+      "department": "Engineering",
+      "location": "Remote",
+      "type": "Contract",
+      "closing_date": "2027-01-30",
+      "description": "Test releases of the website and the mobile app."
+    },
+    {
+      "id": "JOB-2052",
+      "title": "Office coordinator",
+      "department": "People",
+      "location": "Manchester",
+      "type": "Full time",
+      "closing_date": "2027-01-11",
+      "description": "Keep the office running and welcome visitors."
+    },
+    {
+      "id": "JOB-2053",
+      "title": "Recruitment partner",
+      "department": "People",
+      "location": "Remote",
+      "type": "Full time",
+      "closing_date": "2027-01-25",
+      "description": "Run hiring for the operations and support teams."
+    },
+    {
+      "id": "JOB-2054",
+      "title": "Forklift operator",
+      "department": "Operations",
+      "location": "Leeds",
+      "type": "Full time",
+      "closing_date": "2027-01-07",
+      "description": "Load and unload deliveries safely. Certificate needed."
+    }
+  ],
+  "meta": {
+    "total": 14
+  }
+}
