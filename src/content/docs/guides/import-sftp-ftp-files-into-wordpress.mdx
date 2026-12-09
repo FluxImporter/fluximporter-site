@@ -1,0 +1,181 @@
+---
+title: Import files from SFTP or FTP into WordPress on a schedule
+description: Fetch the newest CSV from an SFTP, FTPS or FTP server every night and import it into WordPress with Flux Importer Pro, updating only the fields the file owns.
+lede: A supplier drops a new file on its SFTP server every night. Fetch the newest one, map it to a post type once, and let a schedule import it at dawn, changing only the prices and stock levels.
+platform: wordpress
+plan: pro
+published: 2026-12-09
+updated: 2026-12-09
+sidebar:
+  label: Import files from SFTP or FTP
+  order: 9
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can the free plugin import from SFTP or FTP?
+    a: No. The free Flux Importer reads uploaded files and URL feeds. FTP, FTPS and SFTP sources come with Flux Importer Pro. If the file can also be published at an HTTPS address, a URL source in the free plugin can fetch it on the same kind of schedule.
+  - q: Which file does it import when the folder holds several?
+    a: With a pattern such as outgoing/availability-*.csv, the newest matching file by modification time, and on a tie the one with the greatest name. A path without a pattern names one file.
+  - q: Will it import the same file again every night?
+    a: No. Before downloading, it compares the file's path, size and modification time with the last fetch, and after downloading it compares a hash of the content. An unchanged file imports nothing, and the schedule's last run says the feed had not changed.
+  - q: Does it support FTPS on port 990?
+    a: No. Implicit FTPS, the kind on port 990, isn't supported. Explicit FTPS is, the kind that starts as plain FTP on port 21 and switches to TLS before logging in. It always verifies the server's certificate.
+  - q: What if the supplier sends an empty or cut-off file?
+    a: Set Fail the run when the source has fewer than this many records on the schedule, a little below the usual count. A shorter file then fails the run before anything is written, and the schedule pauses until you switch it back on. A download that fails part-way keeps nothing, and the last good file stays.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import { CHECKOUT } from "../../../data/checkout";
+import { WORDPRESS_ORG_URL } from "../../../site";
+import SftpSource from "../../../assets/guides/import-sftp-ftp-files-into-wordpress/sftp-source.png";
+import Format from "../../../assets/guides/import-sftp-ftp-files-into-wordpress/format.png";
+import Options from "../../../assets/guides/import-sftp-ftp-files-into-wordpress/options.png";
+import Schedule from "../../../assets/guides/import-sftp-ftp-files-into-wordpress/schedule.png";
+import Sync from "../../../assets/guides/import-sftp-ftp-files-into-wordpress/sync.png";
+
+## The short answer
+
+Suppliers, warehouses and ERP systems often deliver their data as a file on an SFTP or FTP server, a new one every night. To import that file into WordPress on a schedule with Flux Importer:
+
+1. Add an **SFTP**, **FTPS** or **FTP** source, with a path pattern that picks the newest file.
+2. Import it once in the wizard: confirm the format, map the columns, tick the fields the file may update, and save the mapping as a template.
+3. Create a **schedule** that runs the template on the source every night.
+
+Each run downloads the newest file only when it changed, shows in the **Jobs** tab with what it created and updated, and can be rolled back.
+
+<Aside type="note" title="What you need">
+	FTP, FTPS and SFTP sources come with Flux Importer Pro, a paid add-on whose sources need a licence key.{" "}
+	{CHECKOUT.mode === "off"
+		? <>Flux Importer Pro goes on sale at launch; the <a href="/pricing/#waitlist">waitlist</a> says when.</>
+		: <>See <a href="/pricing/">Pricing</a> for the plans.</>}{" "}
+	{WORDPRESS_ORG_URL
+		? <>Pro needs the free Flux Importer plugin, from <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
+		: <>Pro needs the free Flux Importer plugin, which is coming to WordPress.org.</>}
+</Aside>
+
+## The sample file
+
+The example is a made-up garden centre. Its site has a **Plants** post type, and its nursery puts an availability file in `outgoing/` on its SFTP server every night, named by date: `availability-2026-12-08.csv`, `availability-2026-12-09.csv`, and so on. [plant-availability.csv](/samples/plant-availability.csv) is one of those files, with 12 plants:
+
+```csv title="plant-availability.csv"
+sku,name,latin_name,pot,price,stock
+PL-1001,Lavender 'Hidcote',Lavandula angustifolia,2 L,8.50,64
+PL-1002,Rosemary,Salvia rosmarinus,2 L,7.95,40
+```
+
+The `sku` column is the **import key**: it tells the importer which post each row belongs to, so the next night's file updates the same posts. The garden centre's editors write their own plant names and descriptions, so the nightly import may change only `price` and `stock`.
+
+## Add the SFTP source
+
+<Steps>
+
+1. Open **Flux Importer → Imports**, then **Sources**, and choose **Add a source**. Under **Kind**, choose **SFTP**.
+2. Fill in the server's details:
+   - **Name**: Nursery availability.
+   - **Host**: `sftp.example.com`, without `sftp://`, a port or a path. **Port**: 22, the default.
+   - **User**, and either a **Password** or a **Private key**, not both. A key is an OpenSSH or PEM key (RSA, ECDSA or Ed25519); a **Key passphrase** only if the key is encrypted.
+   - **Path**: `outgoing/availability-*.csv`. A relative path starts in the login directory, and the `*` makes it a pattern: the newest matching file is fetched.
+3. Choose **Save**, then **Fetch now** on the source's row. It says "Fetched Nursery availability: new content."
+
+</Steps>
+
+The password or key is saved as a credential, encrypted, and never shown again: the source's **Edit** dialog says **Saved**, with **Replace** and **Remove**. The first connection also stores the server's **Host key**. From then on, a server that offers a different key is refused before anything is sent, so nobody can pose as the server. If the supplier changes its key on purpose, choose **Forget** and save, and the next connection stores the new one.
+
+<AdminScreenshot
+	alt="the Edit Nursery availability dialog for an SFTP source: host sftp.example.com, port 22, the private key Saved with Replace and Remove, the path outgoing/availability-*.csv, and the pinned host key fingerprint with Forget"
+	light={SftpSource}
+	maxWidth={560}
+	caption="After the first fetch: the private key is saved as a credential, and the server's host key is pinned."
+/>
+
+### FTP and FTPS instead
+
+The same dialog has **FTP** and **FTPS (explicit TLS)**. Their settings are those of SFTP without the key, plus:
+
+- **Passive mode**, on by default. Turn it off only for a server that needs active mode.
+- **Plain FTP is not encrypted.** The dialog says so: "Plain FTP sends the password and the file in clear text. Use FTPS or SFTP when the server supports them."
+- **FTPS always checks the server's certificate.** For a server with a self-signed certificate or a private authority, paste its certificate under **Extra CA certificates**. There is no setting that skips the check.
+
+Every setting and error is in [FTP, FTPS and SFTP](/wordpress/pro/connectors/).
+
+## Import the file once
+
+<Steps>
+
+1. **Choose the source.** Choose **New import**, open **Saved source** and choose **Use** next to Nursery availability. A server can't say what kind of file it sent, so the wizard asks: "The file is read as CSV, from its extension. Is that its format?" Choose **Yes, it is CSV**. The sample shows 12 records and 6 keys, read from the newest file.
+
+   <AdminScreenshot
+   	alt="the Source step for the SFTP source: the question Is that its format? with Yes, it is CSV, the CSV format with a comma delimiter, and a sample of 12 records with 6 keys"
+   	light={Format}
+   	caption="The wizard reads the file as its extension says, once you confirm it."
+   />
+
+2. **Map the columns.** Choose **Next: Map** and set **Import as** to **Plants**. Map **Key** to `sku` and **Title** to `name`. For `latin_name`, `pot`, `price` and `stock`, type the name under **Custom field key**, choose **Add a custom field** and map it to its column. Set the **Mapping type** of `price` and `stock` to **Number** in their details.
+
+3. **Say what the file owns.** Under **Options**, keep **Create and update**, so a new plant in the file becomes a new post. Under **Update only these fields**, tick **Custom field price** and **Custom field stock**. A plant the site already has then gets only its price and stock from the file; its title and everything else stay as the editors left them. New plants still get every mapped field.
+
+4. **Save it as a template.** Tick **Save as template** and name it (Nursery availability). A schedule runs a template.
+
+   <AdminScreenshot
+   	alt="the Options of the Map step: Create and update, Update only these fields with Custom field price and Custom field stock ticked, Publish, and Save as template named Nursery availability"
+   	light={Options}
+   	caption="Only the price and stock fields are updated on plants the site already has."
+   />
+
+5. **Check and run.** **Next: Preview** shows a dry run of 12 records, **12 to create**, with nothing written. **Run import** ends with "Import complete." and **12 created**.
+
+</Steps>
+
+## Run it every night
+
+<Steps>
+
+1. Open the **Schedules** tab and choose **New schedule**.
+2. Name it, pick the **Template** and the **Source** (both Nursery availability), choose **Daily** and set the **Time (UTC)**: 05:30, after the nursery's file usually lands. Schedule times are always UTC.
+3. Set **Fail the run when the source has fewer than this many records** a little below the usual count, such as 10. Set it here: the same field in the wizard applies only to that one run.
+4. Under **Notifications**, add an address and choose **Only when something went wrong**. An address also gets an alert when the file can't be fetched or read, or the schedule pauses itself.
+5. Choose **Create schedule**.
+
+</Steps>
+
+<AdminScreenshot
+	alt="the New schedule dialog: Daily at 05:30 UTC, the Nursery availability template and source, fewer than 10 records fails the run, and an email address for problems only"
+	light={Schedule}
+	maxWidth={560}
+	caption="A nightly schedule with a guard against a short file, and an email when something goes wrong."
+/>
+
+Schedules run on WP-Cron, which starts due runs every 5 minutes while the site has visitors. On a quiet site, call the importer's cron endpoint from a real cron job instead: see [Run schedules from a real cron job](/wordpress/guides/schedules/#run-schedules-from-a-real-cron-job).
+
+### What a nightly run does
+
+When `availability-2026-12-10.csv` arrives with new prices and stock for three plants, the next run (or **Run now** on the schedule) picks it as the newest file and imports **3 updated**. An editor had renamed Rosemary to "Rosemary, upright" in the meantime. The file still says Rosemary, and the title stays as the editor left it, because the import only updates price and stock.
+
+<AdminScreenshot
+	alt="the Jobs tab: the scheduled Nursery availability run with 3 updated, above the wizard's first import with 12 created"
+	light={Sync}
+	caption="The scheduled run changed three plants' price or stock, and nothing else."
+/>
+
+On a night with no new file, nothing is downloaded and nothing is imported. Each run is listed in **Jobs**, with a log you can download as CSV, and **Roll back** puts the posts it changed back as they were, except any that someone edited since. See [Rollback and the run log](/wordpress/guides/rollback/).
+
+## Limits and gotchas
+
+- **The newest file by modification time.** Not the newest name: if the supplier touches an old file, it becomes the newest. Matching is case-sensitive, and a pattern goes only in the last part of the path.
+- **Time limits.** 15 seconds to connect and log in, and 120 seconds for the whole download. A large file is fetched in steps that fit the host's PHP time limit and resume where they stopped, when the server can resume. `wp flux-importer fetch "Nursery availability"` has no time limit.
+- **Size.** A file larger than the site's upload limit is refused before it's downloaded.
+- **Encrypted keys are slow on shared hosting.** An encrypted OpenSSH key is decrypted on every fetch step, which takes about 2 seconds at OpenSSH's default settings. On a host with a short time limit, use a PEM key, or an OpenSSH key made with few rounds.
+- **The licence is checked before each fetch.** A Pro source with no active licence is refused with `LICENCE_INACTIVE` before it connects. When the licence service can't be reached, a successful check keeps working for 30 days.
+- **Nothing partial.** A fetch that fails keeps no file and leaves the last good one in place, so a broken connection never imports half a file.
+- **Your own network is allowed.** Unlike URL feeds, these sources may connect to private and local addresses, because you enter the host yourself.
+
+## Questions
+
+<GuideFAQ />
+
+For the database side of the same idea, see [Import a SQL Server database into WordPress](/guides/import-sql-server-into-wordpress/); for an API instead of a file server, [Keep WordPress in sync with an outside system](/guides/sync-wordpress-with-an-external-system/). The wizard itself is the same as on EmDash: see [Import CSV, JSON, XML and Excel into EmDash](/guides/import-csv-json-xml-excel-into-emdash/).
+
+<GuideCTA platform="wordpress" plan="pro" />

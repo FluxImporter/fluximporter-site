@@ -1,0 +1,196 @@
+---
+title: Keep WordPress in sync with an outside system, without code
+description: Sync WordPress posts with an outside system's API on a schedule using the free Flux Importer plugin, with an API key, paging, protected editor changes and removal of entries that leave the feed.
+lede: Point WordPress at another system's API once, and let it follow that system every hour. New items become posts, changed ones update, items that leave the feed go to the Trash, and edits made in WordPress stay put.
+platform: wordpress
+plan: free
+published: 2026-12-09
+updated: 2026-12-09
+sidebar:
+  label: Sync with an outside system
+  order: 10
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Does keeping WordPress in sync need Flux Importer Pro?
+    a: No. URL feeds, credentials, paging, record rules, missing entries, schedules and webhook triggers are all in the free plugin. Pro adds sources that aren't web addresses, FTP, FTPS and SFTP servers, and SQL Server through Flux Relay.
+  - q: Will the sync overwrite changes our editors make in WordPress?
+    a: Not with Never overwrite fields edited in the admin ticked. A field someone changed in WordPress after the import last wrote it is left alone, and the run's log says so for each record. The other fields still update.
+  - q: What happens to a post when its item disappears from the outside system?
+    a: With Missing from the feed set, it is moved to the Trash or unpublished after a complete run, never deleted for good. Only posts the template itself created are touched, and a run that would remove more than the threshold, 25% by default, leaves them all alone. A rollback brings them back.
+  - q: Can the outside system tell WordPress to sync straight away?
+    a: Yes, if it can send a webhook. Create a trigger token on the schedule, and have the system, or an automation service such as Zapier, Make or n8n, send a POST to the trigger URL with the token in the X-Flux-Trigger-Token header. The run starts as Run now does, at most once a minute.
+  - q: What if the API is down or answers with an empty list?
+    a: A fetch that fails imports nothing, and after three failed launches in a row the schedule pauses. An empty feed never empties the site, because the missing-entries step doesn't run when no record was read. For a feed that comes back far shorter than usual, set Fail the run when the source has fewer than this many records on the schedule.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import { WORDPRESS_ORG_URL } from "../../../site";
+import Credential from "../../../assets/guides/sync-wordpress-with-an-external-system/credential.png";
+import Source from "../../../assets/guides/sync-wordpress-with-an-external-system/source.png";
+import Pages from "../../../assets/guides/sync-wordpress-with-an-external-system/pages.png";
+import Options from "../../../assets/guides/sync-wordpress-with-an-external-system/options.png";
+import Schedule from "../../../assets/guides/sync-wordpress-with-an-external-system/schedule.png";
+import RunLog from "../../../assets/guides/sync-wordpress-with-an-external-system/run-log.png";
+
+## The short answer
+
+Most systems a business runs, such as an HR system, a booking system, a product database or a CRM, can hand out their data through an API or an export URL. To keep WordPress in step with one, without writing a plugin or a cron script, set up four things in the Flux Importer admin:
+
+1. A **credential** that holds the API key, and a **URL source** that sends it.
+2. A **template**: how to read the feed (its format, where the records are, how to ask for the next page) and what each record becomes in WordPress.
+3. Two **record rules**: keep fields your editors changed, and move posts to the Trash when their item leaves the feed.
+4. A **schedule** that runs it every hour, and, if the system can send one, a **webhook** that runs it as soon as something changes.
+
+<Aside type="note" title="What you need">
+	Everything in this guide is in the free Flux Importer plugin.{" "}
+	{WORDPRESS_ORG_URL
+		? <>Get it from <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
+		: <>It is coming to WordPress.org; the <a href="/wordpress/">WordPress docs</a> describe the install.</>}
+</Aside>
+
+## The example
+
+A made-up company lists its open jobs on its WordPress site, as posts of a **Jobs** post type. The jobs live in its HR system, whose API answers `GET https://hr.example.com/api/v1/jobs?page=1` with ten jobs a page and wants an `X-Api-Key` header:
+
+```json
+{
+  "data": [
+    {
+      "id": "JOB-2041",
+      "title": "Support specialist",
+      "department": "Customer support",
+      "location": "Remote",
+      "type": "Full time",
+      "closing_date": "2027-01-15",
+      "description": "Answer customer questions by email and chat, and write help articles."
+    }
+  ],
+  "meta": { "page": 1, "per_page": 10, "total": 14 }
+}
+```
+
+There are 14 jobs, so two pages. [jobs.json](/samples/jobs.json) holds all 14 in one file of the same shape. To try the steps without an API, use `https://www.fluximporter.com/samples/jobs.json` as the address, with no credential and no paging.
+
+## Connect to the API
+
+<Steps>
+
+1. **Store the key.** Open **Flux Importer → Imports**, then **Sources**. Under **Credentials**, choose **Add a credential**. Name it `hr-api-key`, keep **Sent as a header**, set **Header** to `X-Api-Key` and paste the key as the **Value**.
+
+   <AdminScreenshot
+   	alt="the Add a credential dialog: name hr-api-key, Sent as a header, header X-Api-Key and a hidden value"
+   	light={Credential}
+   	maxWidth={471}
+   	caption="The key is stored encrypted and never shown again."
+   />
+
+   Never put a key in the address itself: an address is stored as plain text and shown when you edit the source.
+
+2. **Add the source.** Choose **Add a source**, keep **Kind** on **URL**, and enter a **Name** (HR jobs API), the **Address** without a page number (`https://hr.example.com/api/v1/jobs`) and the **Credential**.
+
+   <AdminScreenshot
+   	alt="the Add a source dialog: kind URL, name HR jobs API, address https://hr.example.com/api/v1/jobs and the credential hr-api-key"
+   	light={Source}
+   	maxWidth={480}
+   	caption="The source sends the credential's header with every request to its own host."
+   />
+
+3. **Check it.** **Fetch now** on the source's row says "Fetched HR jobs API: new content." With a wrong key it says the source could not be fetched, with the server's answer, such as "The server answered HTTP 401", followed by the API's own error code and message when it sends them as JSON.
+
+</Steps>
+
+## Map it once
+
+<Steps>
+
+1. **Read the feed.** Choose **New import**, open **Saved source** and choose **Use** next to HR jobs API. Under **How to read it**, check that **Format** is **JSON** and set **Records path** to `data`. Under **Pages**, set **Next page** to **A page number** and **Page parameter** to `page`. The sample shows page 1: "10 records · 7 keys".
+
+   <AdminScreenshot
+   	alt="the Source step: format JSON, records path data, paging by A page number with the page parameter page, and a sample of 10 records with 7 keys"
+   	light={Pages}
+   	caption="The sample is page 1. The import, its dry run included, fetches every page."
+   />
+
+2. **Map the fields.** Choose **Next: Map**, set **Import as** to **Jobs**, and map **Key** to `id`, **Title** to `title` and **Content** to `description`. Add custom fields for `department`, `location`, `type` and `closing_date` with **Add a custom field**.
+
+3. **Set the rules.** Under **Options**:
+   - Tick **Never overwrite fields edited in the admin**.
+   - Tick **Save as template** and name it (Open jobs). Missing entries need a template, because a template is what one run is compared with the next.
+   - Set **Missing from the feed** to **Move them to the trash**, or **Unpublish them** to keep closed jobs as drafts. Keep **Stop the run if more than this share is missing (%)** at 25.
+
+   <AdminScreenshot
+   	alt="the Options of the Map step: Create and update, Never overwrite fields edited in the admin ticked, Missing from the feed set to Move them to the trash with a 25% limit, and Save as template named Open jobs"
+   	light={Options}
+   	caption="Editors' changes are kept, and jobs that leave the feed go to the Trash."
+   />
+
+4. **Check and run.** **Next: Preview** fetches both pages and says "Dry run of 14 records. Nothing is written yet." with **14 to create**. **Run import** creates the 14 jobs.
+
+</Steps>
+
+Every option on these steps is described in [The import wizard](/wordpress/guides/wizard/), [URL sources and credentials](/wordpress/guides/url-sources/) and [Record rules](/wordpress/guides/record-rules/).
+
+## Put it on a timetable
+
+<Steps>
+
+1. Open **Schedules** and choose **New schedule**. Pick the **Open jobs** template and the **HR jobs API** source, choose **Hourly** and a **Minute past the hour**.
+2. Under **Entries missing from the feed**, choose **As the template sets**. A schedule of a template that handles missing entries must choose.
+3. Set **Fail the run when the source has fewer than this many records**, such as 5. The same field in the wizard applies to that one run only.
+4. Add an address under **Notifications**, with **Only when something went wrong**, and choose **Create schedule**.
+
+</Steps>
+
+<AdminScreenshot
+	alt="the New schedule dialog: Open jobs from HR jobs API, hourly at minute 0, fewer than 5 records fails the run, missing entries as the template sets, and an email address for problems"
+	light={Schedule}
+	maxWidth={560}
+	caption="An hourly schedule, with two guards against a feed that comes back short."
+/>
+
+Times are in UTC. Runs start through WP-Cron, up to 5 minutes after their time while the site has visitors; a [real cron job](/wordpress/guides/schedules/#run-schedules-from-a-real-cron-job) makes them exact.
+
+**A webhook, if the system can send one.** Open the schedule's **Edit** dialog and choose **Create a trigger token** under **Webhook trigger**. Give the **Trigger URL** and the **Trigger token** to the HR system, or to an automation service such as Zapier, Make or n8n. A `POST` to the URL with the token in the `X-Flux-Trigger-Token` header queues a run, as **Run now** does, and gets `202`. See [Start a run from a webhook](/wordpress/guides/schedules/#start-a-run-from-a-webhook).
+
+## What the sync does
+
+Here is what a run did after a day of changes in the HR system: two jobs were filled and left the feed, one job was renamed from "Junior web developer" to "Web developer", and a new one was posted. Meanwhile an editor had added a sentence to the Support specialist post in WordPress, and the HR system had changed that job's description too.
+
+The run, started by the webhook, imported **1 created · 1 updated · 2 removed**:
+
+- the new job became a post, and the renamed one got its new title;
+- the two filled jobs went to the Trash;
+- the Support specialist post kept the editor's text. Its line in the run's log says "Not updated: the value was changed outside the import since the import last wrote it".
+
+The schedule's **Run log** also shows the two guards at work, when the test feed was cut short on purpose. With 3 of 13 jobs left, the run left all 10 missing posts alone ("too many entries were missing from the feed"). With 2, it failed before writing anything ("the source had too few records"). Each time the schedule paused until it was switched back on.
+
+<AdminScreenshot
+	alt="the run log of the Open jobs, hourly schedule: a completed run with 1 created, 1 updated and 2 removed, a run stopped because too many entries were missing from the feed, and a run stopped because the source had too few records"
+	light={RunLog}
+	maxWidth={760}
+	caption="The schedule's last runs. The test site had no mail server, so the alert email couldn't be sent, and the log says so."
+/>
+
+Any of these runs can be undone from the **Jobs** tab with **Roll back**: created posts are deleted, updated ones restored, and trashed ones brought back. See [Rollback and the run log](/wordpress/guides/rollback/).
+
+## Limits and gotchas
+
+- **The feed must be public.** On a production site, URL sources refuse private and local addresses, such as `10.0.0.5` or `hr.local`. Systems inside your network need an address the site's server can reach over the internet. See [Allowed hosts](/wordpress/guides/url-sources/#allowed-hosts).
+- **API keys in a header only.** A credential sends a fixed header, such as `X-Api-Key` or `Authorization: Bearer …`. APIs that need an OAuth sign-in aren't supported yet; OAuth is planned.
+- **Paging has a safety cap.** **Most pages** is 100 when empty: a feed with more pages fails with `TOO_MANY_PAGES` instead of importing part of it. A next page on another host is refused. **Fetch now** reads the first page only; the import and its dry run read them all.
+- **Time limits.** 15 seconds to connect and get an answer, and 120 seconds for the whole feed, every page included.
+- **Missing entries need a whole feed.** The step doesn't run when a record had no key or the feed was read without its paging, so a partial feed never trashes posts.
+- **Changes pause the schedule.** A schedule pins the template's revision and the source's address and credential, so a change never reaches the timetable unnoticed. After you save the template again, the schedule's row says it will pause at its next run and offers **Use the current version**; after you change the source's address, the schedule pauses until you switch it back on.
+- **One owner per feed.** Missing entries only touch posts the template created, which carry its **Owner**. Two feeds with the same owner see each other's posts as missing. See [Missing entries](/wordpress/guides/missing-entries/).
+
+## Questions
+
+<GuideFAQ />
+
+When the outside system can't serve an API, other guides cover the other routes: [files on an SFTP or FTP server](/guides/import-sftp-ftp-files-into-wordpress/) and [a SQL Server database](/guides/import-sql-server-into-wordpress/), both with Flux Importer Pro. The same wizard runs on EmDash: see [Import CSV, JSON, XML and Excel into EmDash](/guides/import-csv-json-xml-excel-into-emdash/).
+
+<GuideCTA platform="wordpress" plan="free" />
