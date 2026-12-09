@@ -22,7 +22,7 @@ tableOfContents:
 2. Under **Kind**, choose **SQL Server (through Flux Relay)**.
 3. Enter a **Name** for the source.
 4. **Relay address**: where Relay answers, such as `https://relay.example.com`. You can also paste the connection's full address, `https://relay.example.com/v1/sources/stock`; any other path is refused.
-5. **Connection name**: the SQL Server connection's name in Relay's configuration, 1 to 64 characters of `a-z`, `0-9`, `_` and `-`. Leave it empty when the address ends in `/v1/sources/<name>`.
+5. **Connection name**: the SQL Server connection's name in Relay's configuration, 1 to 64 characters of `a-z`, `0-9`, `_` and `-`, starting with a letter or digit. Leave it empty when the address ends in `/v1/sources/<name>`.
 6. **Token**: one of the tokens in Relay's configuration.
 7. Choose **Save**.
 

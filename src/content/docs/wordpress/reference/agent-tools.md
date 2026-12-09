@@ -1,7 +1,7 @@
 ---
 title: Agent tools
 description: The eight agent tools of Flux Importer for WordPress, as abilities, a REST route and a WP-CLI command, with their inputs, outputs and error codes.
-lede: Eight tools, each reachable three ways on WordPress. Six read, and two write, after a dry run and your approval.
+lede: Eight tools, each reachable three ways on WordPress. Five only read, dry_run plans an import without writing entries, and two write, after a dry run and your approval.
 ---
 
 The tools are EmDash's [agent tools](/emdash/reference/agent-tools/), with the same names, the same inputs and the same flow. This page lists what differs on WordPress: the names they go by, how to call them, WordPress's ids and error codes, and fetches that take more than one call. Setup and the import flow are in [Imports from AI agents](/wordpress/guides/agents/).
@@ -16,12 +16,12 @@ Ability names can't hold an underscore, so each ability is the tool's name with 
 | `get_template` | `flux-importer/get-template` | No |
 | `list_sources` | `flux-importer/list-sources` | No |
 | `list_schedules` | `flux-importer/list-schedules` | No |
-| `dry_run` | `flux-importer/dry-run` | No (plans only) |
+| `dry_run` | `flux-importer/dry-run` | No entries: it plans, and stores the dry run's job and data |
 | `start_import` | `flux-importer/start-import` | Yes, destructive |
 | `next_batch` | `flux-importer/next-batch` | Yes, destructive |
 | `import_status` | `flux-importer/import-status` | No |
 
-The abilities are in the category `flux-importer`. The five read tools are marked `readonly`; `start_import` and `next_batch` are marked `destructive`, so clients ask before each call. Tool descriptions name the tools by their tool names (`dry_run`, `next_batch`), which map to the abilities as above.
+The abilities are in the category `flux-importer`. The five read tools are marked `readonly`, `dry_run` isn't; `start_import` and `next_batch` are marked `destructive`, so clients ask before each call. Tool descriptions name the tools by their tool names (`dry_run`, `next_batch`), which map to the abilities as above.
 
 ## Three ways to call them
 

@@ -23,6 +23,7 @@ Open **Flux Importer → Settings**. It has three tabs, and **Save settings** sa
 
 ### General
 
+- **Chunk size** currently has no effect: an import's steps are sized by the host's time limit, not by a number of records.
 - **Post lists: Show a Last import column.** Tick the post types whose admin lists should show a **Last import** column: when the importer last wrote each post and what it did. It is off for every post type by default. Posts also show their import on their edit screen, whatever you tick. See [Re-run and re-import](/wordpress/guides/re-import/#on-each-post).
 
 ### AI

@@ -26,6 +26,17 @@ export const onRequest = defineRouteMiddleware((context) => {
 			: (entry.type === "link" ? [entry] : links(entry.entries)).every((l) => l.href.startsWith(root)),
 	);
 
+	// WordPress pages share many titles with EmDash's ("Templates", "Media"): name the product in the
+	// browser tab, search results and link previews, unless the title already does.
+	const title = route.entry.data.title;
+	if (product === "wordpress" && !title.includes("WordPress")) {
+		const named = `${title} · WordPress`;
+		for (const h of route.head) {
+			if (h.tag === "title") h.content = h.content?.replace(title, named);
+			if (h.tag === "meta" && h.attrs?.property === "og:title") h.attrs.content = named;
+		}
+	}
+
 	// Starlight marks only the first link to a page current, which for /wordpress/ is the cross link
 	// that the filter above takes out: mark the product's own link instead.
 	const path = context.url.pathname;
