@@ -3,7 +3,7 @@
 // on EmDash and on WordPress and filters by status and plan, then how SQL Server and the other Pro
 // sources go through Flux Relay. Without JavaScript the filters stay hidden and the whole table shows.
 import { CUSTOM_CONNECTOR_FROM } from "../../data/pricing";
-import { INTEGRATIONS, type IntegrationStatus, PLANS, STATUSES } from "../../data/integrations";
+import { INTEGRATIONS, type IntegrationStatus, PLANS, STATUSES, WP_IN_REVIEW } from "../../data/integrations";
 import Marketing from "../marketing/Marketing.astro";
 import Money from "../marketing/Money.astro";
 import StatusBadge from "../marketing/StatusBadge.astro";
@@ -73,7 +73,12 @@ const UNDECIDED = "To be decided";
 								<td><StatusBadge status={BADGE[i.status]} /></td>
 								<td>{i.plan ?? UNDECIDED}</td>
 								<td>{i.emdash ?? UNDECIDED}</td>
-								<td>{i.wordpress ?? UNDECIDED}</td>
+								<td>
+									{WP_IN_REVIEW && i.plan === "Free" && i.status === "Available" && (
+										<span class="review"><StatusBadge status="review" /></span>
+									)}
+									{i.wordpress ?? UNDECIDED}
+								</td>
 								<td>{i.note ?? ""}</td>
 								<td>
 									{(i.status === "Planned" || i.status === "Vote") && (
@@ -89,8 +94,14 @@ const UNDECIDED = "To be decided";
 			</div>
 			<p class="empty" hidden>No sources match these filters.</p>
 			<p class="mk-fine">
-				Statuses: <strong>Available</strong> is in the released free plugins. <strong>At launch</strong> is
-				built, and comes with Flux Importer Pro when it goes on sale. <strong>Planned</strong> is on the roadmap,
+				Statuses: <strong>Available</strong> is in the free plugins.{" "}
+				{WP_IN_REVIEW && (
+					<>
+						<strong>In review</strong>, on WordPress: the free plugin is built and in review for the WordPress.org
+						plugin directory, where you'll install it once it's listed.{" "}
+					</>
+				)}
+				<strong>At launch</strong> is built, and comes with Flux Importer Pro when it goes on sale. <strong>Planned</strong> is on the roadmap,
 				with no date yet. <strong>Vote</strong> isn't planned yet: requests decide.
 			</p>
 		</div>
@@ -203,6 +214,11 @@ const UNDECIDED = "To be decided";
 
 	.request {
 		white-space: nowrap;
+	}
+
+	.review {
+		display: block;
+		margin-bottom: 4px;
 	}
 
 	.empty {

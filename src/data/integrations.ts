@@ -1,8 +1,14 @@
 /**
- * The sources on /integrations/, in the order shown. "Available" rows are in the released free
- * plugins; "At launch" rows are built and come with Flux Importer Pro when it goes on sale; the rest
- * are plans or requests, and nothing here promises a date.
+ * The sources on /integrations/, in the order shown. "Available" rows are in the free plugins (on
+ * WordPress, "In review" until the WordPress.org listing is live: WP_IN_REVIEW); "At launch" rows
+ * are built and come with Flux Importer Pro when it goes on sale; the rest are plans or requests,
+ * and nothing here promises a date.
  */
+
+import { WORDPRESS_ORG_URL } from "../site";
+
+/** The free WordPress plugin is in review for WordPress.org until WORDPRESS_ORG_URL is set. */
+export const WP_IN_REVIEW = WORDPRESS_ORG_URL === null;
 
 export type IntegrationStatus = "Available" | "At launch" | "Planned" | "Vote";
 export type Plan = "Free" | "Pro" | "Service";
@@ -21,8 +27,11 @@ export interface Integration {
 	note?: string;
 }
 
-/** In the free plugin on each platform: on EmDash, on Node and Cloudflare Workers alike. */
-const FREE = { emdash: "Node and Workers", wordpress: "Yes" };
+/**
+ * In the free plugin on each platform: on EmDash, on Node and Cloudflare Workers alike. While
+ * WP_IN_REVIEW, the WordPress cell of every Free row shows an "In review" badge instead of "Yes".
+ */
+const FREE = { emdash: "Node and Workers", wordpress: WP_IN_REVIEW ? "" : "Yes" };
 
 // TODO(owner): verify Hyperdrive usage from EmDash plugins before naming it for any database
 // connector here or on /pricing/.
@@ -74,7 +83,7 @@ export const INTEGRATIONS: Integration[] = [
 		status: "Available",
 		plan: "Free",
 		emdash: "Needs an email provider in EmDash",
-		wordpress: "Yes, through wp_mail()",
+		wordpress: WP_IN_REVIEW ? "Through wp_mail()" : "Yes, through wp_mail()",
 		note: "A summary email per scheduled run, plus alerts",
 	},
 

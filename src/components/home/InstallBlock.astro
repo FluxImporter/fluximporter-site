@@ -265,6 +265,11 @@ const data = Object.fromEntries(tabs.map((t) => [t.id, { command: t.command, nex
 			box-shadow 0.2s ease;
 	}
 
+	/* Without JavaScript the tabs can't switch, so only the selected one shows. */
+	.fx-install:not(:defined) [role="tab"][aria-selected="false"] {
+		display: none;
+	}
+
 	[role="tab"]:hover {
 		color: #e6edf2;
 	}

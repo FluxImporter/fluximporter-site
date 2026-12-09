@@ -105,7 +105,7 @@ export interface PlatformRow {
 // native Node ran all three drivers; on local workerd plain FTP worked, SQL Server only without
 // encryption, SFTP only with workarounds and FTPS failed; EmDash's sandbox allows HTTPS only.
 // Pro's Workers build therefore registers no direct connectors: Workers go through Flux Relay.
-// WordPress Pro (FluxImporter/fluximporter-pro) adds FTP, FTPS (cURL) and SFTP (phpseclib) as direct
+// Flux Importer Pro for WordPress adds FTP, FTPS (cURL) and SFTP (phpseclib) as direct
 // sources, and SQL Server only as a Flux Relay setup (connectors.md section 1).
 const RELAY = "Via Flux Relay";
 export const PLATFORMS: PlatformRow[] = [

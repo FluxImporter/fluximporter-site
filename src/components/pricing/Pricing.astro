@@ -5,7 +5,7 @@
 import { CHECKOUT } from "../../data/checkout";
 import { FAQ } from "../../data/faq";
 import { CORE, CUSTOM_CONNECTOR_FROM, PLATFORMS, PRO } from "../../data/pricing";
-import { SPONSORS_URL } from "../../site";
+import { SPONSORS_URL, WORDPRESS_DOCS_URL, WORDPRESS_ORG_URL } from "../../site";
 import CurrencySwitch from "../marketing/CurrencySwitch.astro";
 import EnquiryForm from "../marketing/EnquiryForm.astro";
 import FaqList from "../marketing/FaqList.astro";
@@ -59,7 +59,10 @@ const WAITLIST_TOPICS = [
 						</ul>
 						<div class="installs">
 							<a class="mk-btn secondary" href="/emdash/">Install on EmDash</a>
-							<a class="mk-btn secondary" href="/wordpress/">Install on WordPress</a>
+							{/* Until the WordPress.org listing is live (WORDPRESS_ORG_URL), it says so instead. */}
+							<a class="mk-btn secondary" href={WORDPRESS_DOCS_URL}>
+								{WORDPRESS_ORG_URL ? "Install on WordPress" : "WordPress: coming to WordPress.org"}
+							</a>
 						</div>
 					</article>
 
