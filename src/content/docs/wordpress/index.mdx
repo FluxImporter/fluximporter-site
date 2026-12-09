@@ -1,0 +1,86 @@
+---
+title: Flux Importer for WordPress
+description: Flux Importer for WordPress imports CSV, JSON, XML and Excel files, and live URL feeds, into posts, pages, users and terms, with dry runs, schedules and rollback.
+lede: Bring CSV, JSON, XML and Excel files, and live URL feeds, into WordPress posts, pages, users and terms. Map fields in a wizard, preview a dry run, schedule repeats and roll back any run.
+status: available
+tableOfContents:
+  maxHeadingLevel: 2
+prev:
+  link: /
+  label: Home
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import WordPressDownload from "../../../components/wordpress/WordPressDownload.astro";
+import LinkCards from "../../../components/docs/LinkCards.astro";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import Jobs from "../../../assets/admin/wp-jobs.png";
+
+<AdminScreenshot
+	alt="the Imports page of Flux Importer in the WordPress admin, with the Jobs tab listing an import and its dry runs"
+	light={Jobs}
+	caption="The Imports page in the WordPress admin: every run, with its status and what it changed."
+/>
+
+## What it does
+
+- **Files and feeds.** Upload CSV (any delimiter), JSON, JSON Lines, XML or Excel (XLSX), or fetch a URL feed, with a saved header for APIs that need a key and paging for APIs that return pages. See [URL sources and credentials](/wordpress/guides/url-sources/).
+- **Posts, pages, users and terms.** Any public post type, with custom fields, ACF fields, categories, tags and other taxonomies, authors, parents and dates; users with a role; and taxonomy terms. See [The import wizard](/wordpress/guides/wizard/).
+- **A dry run first.** Every import plans each record before anything is written: what it would create, update, leave unchanged or fail, and why.
+- **Templates.** Save a mapping to run it again, schedule it, or export it as a file that imports on another site, WordPress or EmDash. See [Templates](/wordpress/guides/templates/).
+- **Schedules.** Fetch a feed hourly, daily, weekly or on a cron expression, on shared hosting too, and email a summary of each run. See [Schedules](/wordpress/guides/schedules/).
+- **Record rules.** Create only, update only, never overwrite what editors changed, and move entries that leave the feed to the Trash. See [Record rules](/wordpress/guides/record-rules/) and [Missing entries](/wordpress/guides/missing-entries/).
+- **Rollback.** Undo any import: it deletes what the import created and restores what it changed, and keeps anything edited since. Every run keeps a log you can download as CSV. See [Rollback and the run log](/wordpress/guides/rollback/).
+- **Media.** Image and file URLs become Media Library attachments, downloaded once and reused, as featured images, in the content, or in custom fields. See [Media](/wordpress/guides/media/).
+- **Block layouts.** Build each post from a block pattern with placeholders, so imported posts are ordinary blocks in the editor. See [Block layouts](/wordpress/guides/block-layouts/).
+- **AI help, optional.** With your own OpenAI or Anthropic key: suggested field mappings, and Detect with AI for what a source should import into. See [AI mapping](/wordpress/guides/ai-mapping/).
+- **Agent access, optional.** AI agents can plan and run imports through the WordPress Abilities API, always with a dry run first. It is off until an Administrator turns it on. See [Imports from AI agents](/wordpress/guides/agents/).
+
+Everything on this page is in the free plugin, which is GPL-2.0-or-later.
+
+## Requirements
+
+<ul class="fx-checks not-content">
+	<li><span><strong>WordPress 6.5</strong> or later. Agent access needs 6.9 or later</span></li>
+	<li><span><strong>PHP 8.1</strong> or later, with the <code>mbstring</code> extension, and <code>cURL</code> for URL sources</span></li>
+	<li><span><strong>Single sites and multisite networks</strong>, activated network-wide or site by site</span></li>
+</ul>
+
+Only Administrators, users who can `manage_options`, see the plugin's screens. See [Settings and permissions](/wordpress/settings/) and [Multisite](/wordpress/guides/multisite/).
+
+## Install in three steps
+
+<div class="fx-install-steps">
+<Steps>
+
+1. ### Get the plugin
+
+   <WordPressDownload />
+
+2. ### Activate it
+
+   Activate **Flux Importer** under **Plugins**. On a network, you can activate it for the whole network or on each site. Activating creates the plugin's tables and its scheduled event; it calls no outside service.
+
+3. ### Open the importer
+
+   Open **Flux Importer → Imports** in the admin menu and choose **New import**. The wizard takes you from your first file to a finished run: see [Your first import](/wordpress/first-import/).
+
+</Steps>
+</div>
+
+## Flux Importer Pro
+
+Flux Importer Pro is a paid add-on that gives the importer more places to read from: **FTP, FTPS and SFTP** servers, and **SQL Server** through [Flux Relay](/wordpress/pro/relay/). It needs the free plugin, adds its sources to the same Sources tab and wizard, and gets its updates from the licence service. One Pro licence covers WordPress and EmDash. See [Flux Importer Pro](/wordpress/pro/) and [Pricing](/pricing/).
+
+## Where next
+
+<LinkCards
+	links={[
+		{ group: "Start here", title: "Your first import", text: "A CSV into posts, start to finish.", href: "/wordpress/first-import/" },
+		{ group: "Guides", title: "The import wizard", text: "Source, Map, Preview and Run, step by step.", href: "/wordpress/guides/wizard/" },
+		{ group: "Guides", title: "Schedules", text: "Repeat a URL import on a timetable.", href: "/wordpress/guides/schedules/" },
+		{ group: "Guides", title: "Rollback and the run log", text: "Undo an import, download its log.", href: "/wordpress/guides/rollback/" },
+		{ group: "Pro", title: "Flux Importer Pro", text: "FTP, FTPS, SFTP and SQL Server sources.", href: "/wordpress/pro/" },
+		{ group: "Reference", title: "WP-CLI and REST", text: "Commands and routes for scripts and agents.", href: "/wordpress/reference/cli-and-rest/" },
+	]}
+/>

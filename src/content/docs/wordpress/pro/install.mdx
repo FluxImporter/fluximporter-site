@@ -1,0 +1,87 @@
+---
+title: Install Flux Importer Pro on WordPress
+description: Install Flux Importer Pro on a WordPress site, activate your licence key on the Licence screen, and get updates through WordPress - with seats, licence checks, offline use and removing the key.
+lede: Upload the plugin, activate your key on its Licence screen, and its sources appear in the Sources tab. Updates then come through WordPress's own Updates screen for as long as your licence covers them.
+sidebar:
+  label: Install and licence
+tableOfContents:
+  maxHeadingLevel: 2
+---
+
+import AdminScreenshot from "../../../../components/docs/AdminScreenshot.astro";
+import Licence from "../../../../assets/admin/wp-pro-licence.png";
+
+## Requirements
+
+- [Flux Importer](/wordpress/), the free plugin, installed and active. WordPress won't activate Pro without it.
+- WordPress 6.5 or later and PHP 8.1 or later, as for the free plugin.
+- Outbound HTTPS from the site's server to `licences.fluximporter.com`, for the licence and updates.
+
+## Install
+
+1. **Get the zip.** After checkout, the confirmation page offers **Download Flux Importer Pro for WordPress**, with your licence key. The download sends the key in a request header, never in the address.
+2. **Upload it.** In the WordPress admin, go to **Plugins → Add New → Upload Plugin**, choose `flux-importer-pro-<version>.zip` and **Install Now**.
+3. **Activate it.** Choose **Activate**. On a network, activate it where you use Flux Importer.
+4. **Activate your licence**, below.
+
+If Flux Importer is deactivated later, Pro says so in a notice and does nothing until it's back. If Flux Importer is too old for Pro's sources, the notice names the version Pro needs.
+
+## Activate your licence
+
+1. Open **Flux Importer → Licence** ("Flux Importer Pro licence"). Only Administrators can.
+2. Enter the **Licence key** and choose **Activate**. Activating uses one of the licence's seats when the site is a production domain.
+
+<AdminScreenshot
+	alt="the Flux Importer Pro licence screen in the WordPress admin, with an empty Licence key field and the Activate button"
+	light={Licence}
+	caption="The Licence screen, before a key is activated."
+/>
+
+The screen then shows the key's last characters ("Ending in …"), the **Site** (the host of the site's address, such as `shop.example.org`), the **Status**, **Updates until** with a date, when it was **Last checked**, and **Sites using this licence**: each site with its platform, whether it uses a seat, and when it was last seen, and how many seats are in use.
+
+The key is stored encrypted, with the same key as [credentials](/wordpress/guides/url-sources/#the-encryption-key) (`FLUX_IMPORTER_ENCRYPTION_KEY`, or the site's salts). If those change, the screen says the saved key can't be decrypted any more: enter it again. The key is sent only from the site's server to the licence service, in a header, and never appears in an address, a log or a message.
+
+## Seats
+
+| Tier | Production sites |
+| --- | --- |
+| Pro Site | 1 |
+| Pro Studio | 5 |
+| Pro Agency | unlimited |
+
+One licence covers WordPress and EmDash, with shared seats: **a production domain uses one seat, whichever platforms activate it**. Local, staging and preview hosts (`localhost`, IP addresses, single-label hosts, `.local`, `.test`, `staging.` and `dev.` hosts, and the like) use no seat; the [Terms](/terms/#licences-and-plans) list them all. [Flux Relay](/wordpress/pro/relay/) never uses a seat.
+
+Activating one more production domain than the tier allows is refused with `SITE_LIMIT`, and the message says how many seats are in use. Free a seat by removing the key on another site, or move to a larger tier.
+
+If the site's address changes, for example after a move to a new domain, the next Pro fetch activates the new host first, with the same seat rules.
+
+## How the site checks
+
+The site doesn't ask the licence service on every import.
+
+- **When.** When a Pro source fetches, if the last check is more than 7 days old, and from a WP-Cron event that refreshes it. **Check now** on the Licence screen asks at once.
+- **Where.** Flux Importer Pro's own sources only. URL sources, uploads and everything in the free plugin never look at the licence.
+- **Offline: 30 days.** When the licence service can't be reached, a successful check keeps working for 30 days. The site tries again at most once an hour. After 30 days without a successful check, Pro's sources stop until one succeeds.
+- **Answers are final.** When the service itself says no (an unknown key, a site that isn't activated, a revoked licence), Pro's sources stop at once.
+
+A Pro source that fails the check is refused before it connects, with the code `LICENCE_INACTIVE` and a message that says why and what to do, such as "Enter and activate a Flux Importer Pro licence key on the Licence page." The message never holds the key.
+
+## Lapsed and revoked
+
+| Status | What happens |
+| --- | --- |
+| Active | Everything works. A renewal payment being retried counts as active. |
+| Lapsed | The subscription ended. **Sites already activated keep working.** New activations are refused (`LICENCE_LAPSED`), and updates stop: versions released after "Updates until" aren't offered. |
+| Revoked | The licence was refunded or charged back. Pro's sources stop at the site's next check. |
+
+## Updates
+
+Pro updates through WordPress, like any plugin: the **Plugins** and **Dashboard → Updates** screens offer a new version, and **View details** shows its changelog. WordPress asks the licence service, with the key in a header, and the service offers only releases your licence's "Updates until" covers. Automatic updates work as for other plugins.
+
+When updates have ended, the version you have keeps working.
+
+## Remove the key
+
+**Remove key** on the Licence screen asks first: "This frees this site's seat. FTP, FTPS, SFTP and SQL Server sources stop until a key is activated again." Use it before you move the licence to another site, or before you delete Pro. If the licence service can't be reached, the key stays: try again when it can.
+
+Deleting Pro removes its saved key and licence state from the site, without telling the licence service, so the seat stays in use: remove the key first.

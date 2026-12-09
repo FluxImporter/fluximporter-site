@@ -1,0 +1,220 @@
+---
+title: Schedule a URL import
+description: Fetch a feed on a timetable on WordPress and import it with a saved template, with email notifications, a webhook trigger and a real cron job for exact timing.
+lede: Fetch a feed on a timetable and import it with a saved template. Every scheduled run is logged, can email a summary, and can be rolled back.
+sidebar:
+  label: Schedules
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../../components/docs/AdminScreenshot.astro";
+import NewSchedule from "../../../../assets/admin/wp-new-schedule.png";
+
+A schedule fetches a saved [source](/wordpress/guides/url-sources/) and imports it with a saved [template](/wordpress/guides/templates/), on a timetable you set. When the feed hasn't changed since the schedule's last import, the run imports nothing.
+
+:::note
+Schedule times are in UTC, whatever the site's timezone.
+:::
+
+## Before you start
+
+- A saved template. Save one from the wizard with **Save as template**, or see [Templates](/wordpress/guides/templates/).
+- A saved source: a URL source, or a [Flux Importer Pro](/wordpress/pro/) source. If the feed needs a key, store it as a [credential](/wordpress/guides/url-sources/#credentials).
+
+Only Administrators can create and change schedules. A site holds at most 20 schedules.
+
+## Create a schedule
+
+<Steps>
+
+1. Open **Flux Importer → Imports**, then the **Schedules** tab, and choose **New schedule**.
+2. Enter a **Name**, 1 to 100 characters.
+3. Pick the **Template** and the **Source**.
+4. Under **When it runs**, choose **Hourly**, **Daily**, **Weekly** or **Custom**, and set the time. See [When it runs](#when-it-runs).
+5. Under **Imported entries**, choose **Publish them** or **Save them as drafts**.
+6. Optionally set **Fail the run when the source has fewer than this many records**. See [Too few records](#too-few-records).
+7. If the template handles [missing entries](/wordpress/guides/missing-entries/), choose what the schedule does about them. See [Missing entries](#missing-entries).
+8. Under **Notifications**, optionally list the addresses to email and choose the **Run summary**. See [Notification emails](#notification-emails).
+9. Choose **Create schedule**.
+
+</Steps>
+
+<AdminScreenshot
+	alt="the New schedule dialog in the WordPress admin, with Daily selected"
+	light={NewSchedule}
+	caption="The New schedule dialog, with Daily selected."
+/>
+
+A new schedule is active straight away. Before it saves, the importer checks that the template still fits the site: a template that maps to a post type or field that no longer exists, for example, is refused with `template_problems`. A template that [needs re-mapping](/wordpress/guides/templates/#templates-made-on-emdash) is refused with `template_needs_remap`.
+
+To test a template on the feed before you schedule it, run it once in the wizard and look at the **Preview** step's dry run.
+
+## When it runs
+
+| Choice | You set | Cron it saves | Example |
+| --- | --- | --- | --- |
+| Hourly | **Minute past the hour** (0 to 59) | `15 * * * *` | Every hour at minute 15 |
+| Daily | **Time (UTC)** | `0 6 * * *` | Every day at 06:00 UTC (the default) |
+| Weekly | **Day** and **Time (UTC)** | `30 6 * * 1` | Every Monday at 06:30 UTC |
+| Custom | **Cron expression (UTC)** | as typed | `*/30 * * * *`, every 30 minutes |
+
+A custom expression has five fields: minute, hour, day of month, month and day of week. You can also use `@hourly`, `@daily`, `@weekly`, `@monthly` or `@yearly`. An expression that is not valid, or that names a date that never comes, is refused with `invalid_cron`. The syntax is EmDash's, so a schedule means the same on both platforms.
+
+The **When** column shows the next run.
+
+### How runs start on WordPress
+
+Scheduled imports run on WP-Cron. Flux Importer's event comes every 5 minutes; it starts the runs that are due and then works on them in steps that fit the host's time limit, with another event 10 seconds later while work is left. So a run starts up to 5 minutes after its time.
+
+WP-Cron runs only when someone visits the site, so on a quiet site a run can start late, and on a busy site visitors' requests carry the work. Runs missed while the site was idle start once, not once for each missed time. For exact timing, [run the importer from a real cron job](#run-schedules-from-a-real-cron-job).
+
+### Run schedules from a real cron job
+
+The importer has its own cron endpoint, which runs one step of scheduled work for any caller with its token. Make the token with WP-CLI on the server:
+
+```sh
+wp flux-importer cron-token --user=admin
+```
+
+It prints the token once, as a header line, and a crontab line to call the endpoint. Save the header line alone in a file only the cron job's user can read, such as `~/.flux-cron-header`, run `chmod 600` on it, and add the crontab line:
+
+```sh
+*/5 * * * * curl -s -X POST -H @$HOME/.flux-cron-header https://example.com/wp-json/flux-importer/v1/cron
+```
+
+curl (7.55 or later) reads the header from the file, so the token is never on a command line, where other users of the server could see it. A call without the right `X-Flux-Cron-Token` header gets `401`. Making a token again revokes the one before; `wp flux-importer cron-token --revoke` revokes it without making another. Only the token's SHA-256 is stored.
+
+## Missing entries
+
+When the template [handles entries missing from the feed](/wordpress/guides/missing-entries/), the dialog asks under **Entries missing from the feed**:
+
+- **As the template sets**: move them to the Trash or unpublish them, as the template says, with its threshold.
+- **Off**: scheduled runs leave missing entries alone.
+- **A lower threshold**: a stricter limit for scheduled runs. **Stop when more than this percent is missing** can be at most the template's own threshold.
+
+A schedule of such a template must choose one: saving without it is refused with `missing_required`.
+
+## Too few records
+
+A feed that suddenly holds far fewer records than usual, such as an API that answers with an empty page during an outage, can do damage: with missing entries handled, every post that isn't in it looks missing. **Fail the run when the source has fewer than this many records** guards against that. It takes a whole number from 1 to 1,000,000, and is empty (off) by default.
+
+Before it writes anything, the run counts the source's records that the template's row filter keeps. Below the number you set, the run fails with `TOO_FEW_RECORDS` and imports and removes nothing, and the schedule pauses with **the source had too few records**. Check the feed, then switch the schedule back on.
+
+## Notification emails
+
+A schedule can email up to 10 addresses about its runs. In the schedule's dialog, under **Notifications**:
+
+- **Email these addresses**: separated by commas. Each address can be listed once.
+- **Run summary**: **After every run**, **Only when something went wrong** or **Never**. Something went wrong when the import failed, a record failed, or too many entries were missing from the feed.
+
+Whatever the **Run summary** choice, each address also gets an **alert** when the feed can't be fetched, the source can't be read, the source had [too few records](#too-few-records), or the schedule pauses itself. An alert takes the place of that run's summary and includes it, so each address gets at most one email per run.
+
+A summary's subject reads "Import report: _schedule_ · _site_ · _date_", an alert's "Import problem: …". Emails are plain text. They give the outcome, the counts, up to 10 failed records with their errors, the source's name and host (never its full address), and a link to the import.
+
+Only scheduled runs send email, [Run now](#run-now) and [webhook](#start-a-run-from-a-webhook) runs included. Dry runs and wizard imports send none. The addresses are never shown to [AI agents](/wordpress/guides/agents/).
+
+:::note[Emails go through wp_mail()]
+The site sends them with WordPress's `wp_mail()`, so they leave the way the site's other emails do: the server's mail setup, or an SMTP plugin. A send that fails is recorded in the run log, never fails the import.
+:::
+
+:::caution[Privacy]
+A notification names the source and its host, and can include values from the imported records, such as a failed record's key and its error message. Enter only addresses that may see that data.
+:::
+
+## What a run does
+
+At its time, a schedule fetches its source and creates an import job, which runs in the background, step by step. The run's import appears in the **Jobs** tab, marked **Schedule**, and can be [rolled back](/wordpress/guides/rollback/) like any other.
+
+The **Last run** column says how the last launch went:
+
+- **Started an import.**
+- **The feed had not changed, so nothing was imported.** The fetched content and the template's revision were the same as at the schedule's last import.
+- **Skipped: an import from this source was still running.**
+- **Couldn't start:** followed by the reason.
+- **Never launched**, for a new schedule.
+
+A wizard import of the same feed doesn't count as the schedule's last import, so the schedule still imports it.
+
+### Run now
+
+**Run now** queues a run straight away instead of waiting for the timetable. It follows the same rules: when the feed hasn't changed, nothing is imported. It is refused while the schedule is paused, and while a run of it is in progress.
+
+### Start a run from a webhook
+
+A service can start a schedule the way **Run now** does, by calling a webhook, so a feed is imported as soon as it changes. A headless CMS that sends a webhook on publish, an automation service such as Zapier, Make or n8n, or a `curl` in a script can call it.
+
+<Steps>
+
+1. Open the schedule's actions and choose **Edit**. (The webhook trigger appears once the schedule exists.)
+2. Under **Webhook trigger**, choose **Create a trigger token**.
+3. Copy the **Trigger URL** and the **Trigger token**, each with its **Copy** button. The token is shown only once.
+4. Give both to the service: it sends a `POST` to the URL, with the token in the `X-Flux-Trigger-Token` header.
+
+</Steps>
+
+```sh
+curl -X POST "https://example.com/wp-json/flux-importer/v1/schedules/trigger?id=4f9c…" \
+  -H "X-Flux-Trigger-Token: $FLUX_TRIGGER_TOKEN"
+```
+
+The call needs no WordPress login. Any body, such as a CMS's JSON payload, is ignored, up to 64 KiB.
+
+| Status | Code | What it means | What the caller does |
+| --- | --- | --- | --- |
+| `202` | | Queued. The run starts as Run now's does. | Nothing. |
+| `401` | `unauthorized` | The token is wrong or missing, or the schedule has no trigger. | Don't retry: fix the token. |
+| `409` | `schedule_paused` | The schedule is paused. | Don't retry: switch the schedule back on first. |
+| `409` | `schedule_busy` | A run of the schedule, or another import of its template, is in progress. The trigger isn't queued. | Retry once the run has ended, backing off. |
+| `409` | `conflict` | The schedule was changing at that moment. | Retry after a few seconds. |
+| `413` | `body_too_large` | The body is over 64 KiB. | Send a smaller body, or none. |
+| `429` | `too_many_triggers` | Within 60 seconds of the last accepted trigger. | Wait the seconds the `Retry-After` header gives. |
+
+The token is checked before anything else but the body's size, so a wrong token always gets `401`, whatever state the schedule is in. Only the token's SHA-256 is stored. **Rotate the token** replaces it and ends the old one at once; **Revoke the token** turns the trigger off. Neither changes the schedule itself. The codes are EmDash's, in lower case as WordPress writes them.
+
+If a security plugin or a firewall limits the REST API, let the trigger's URL through, or the webhook gets its refusal.
+
+### Run log
+
+**Run log**, in the schedule's actions, lists its last 10 runs, newest first: when each one finished, its outcome (**Completed**, **Failed**, **Cancelled**, or stopped because too many entries were missing, the feed was empty or the source had too few records), its record counts, who was emailed and who couldn't be, and **Open**, which shows the import on the Jobs tab. A run that was rolled back says **Rolled back**. Alerts about launches that failed before an import started are listed under **Alerts about runs that didn't start**. Deleting a schedule deletes its run log; the imports it ran stay.
+
+## Active and paused
+
+The **Active** switch turns a schedule on and off. Switch it off to pause it yourself, and on again to resume it.
+
+A schedule also pauses itself when something needs your attention, and the row says why:
+
+| The row says "Paused" because… | What to do |
+| --- | --- |
+| its template was deleted | Edit the schedule and choose another template. |
+| its template changed after it was scheduled | Switch it back on. It then runs the template's current version. |
+| its source was deleted | Edit the schedule and choose another source. |
+| its source's address or credential changed | Switch it back on. It then reads the source as it is now. |
+| the person who turned it on can no longer manage the site (manage_options) | Switch it back on yourself. See [Who a schedule runs as](#who-a-schedule-runs-as). |
+| its template no longer fits the site | Fix the template or the site, then switch it back on. |
+| its source's credential no longer exists | Add the credential again, then switch it back on. |
+| its source's address cannot be fetched from the site | Fix the address, then switch it back on. |
+| the feed was larger than the site accepts | Raise the site's upload limit, or ask for a smaller feed. |
+| the feed had more pages than its template's Most pages | Raise **Most pages** in the template's [paging](/wordpress/guides/url-sources/#apis-that-return-pages), or check the API. |
+| the feed's next page was on another host than its source | Check the API's next-page addresses. |
+| the feed could not be fetched several times in a row | Three launches failed in a row. Check the source with **Fetch now**. |
+| the source could not be read several times in a row | Three launches couldn't read the fetched file, such as a CSV with a broken header. Check the feed and the template's format. |
+| an import it ran failed | Look at the import in **Jobs**. |
+| an import it ran was cancelled | Switch it back on when you're ready. |
+| an import it ran was rolled back | Switch it back on when the feed is right. |
+| too many entries were missing from the feed | Check the feed. See [Missing entries](/wordpress/guides/missing-entries/). |
+| the feed was empty | Check the feed. A run that reads no record stops rather than treating every post as missing. |
+| the source had too few records | Check the feed. See [Too few records](#too-few-records). |
+
+A schedule pins the template revision and the source's address and credential it was set up with, so a change to either never reaches a running timetable unnoticed. When an active schedule's template has a newer revision, its row says **Will pause at its next run: its template changed.** and offers **Use the current version**. A paused one says **Switched on, it runs the template's current version.**
+
+### Who a schedule runs as
+
+A schedule runs on behalf of the Administrator who last turned it on: who created it, switched it on, or changed what it runs. Before each run, the importer checks that this person still exists and can still `manage_options`. If not, the schedule pauses, and another Administrator can switch it back on to take it over.
+
+The run acts as that person, so posts it creates without an **Author** mapping are credited to them, and WordPress filters the content it writes as it would for them.
+
+## Edit or delete a schedule
+
+**Edit** opens the dialog with the schedule's settings. If someone changed the schedule elsewhere meanwhile, the dialog says so and offers **Reload**. Changing the template or the source, or deleting the schedule, is refused while a run is in progress.
+
+**Delete** asks first. The schedule stops running; the imports it ran stay.
