@@ -26,20 +26,28 @@ interface Cta {
 }
 
 const docs = platform === "wordpress" ? WORDPRESS_DOCS_URL : DOCS_URL;
-const name = platform === "wordpress" ? "WordPress" : "EmDash";
+
+// What Pro adds, per platform (/emdash/pro/, /wordpress/pro/): on EmDash every Pro source can also
+// go through Flux Relay, for Workers and sandboxed sites; on WordPress, SQL Server always does.
+const PRO_ADDS = {
+	emdash: "Pro adds FTP, FTPS, SFTP and SQL Server sources to Flux Importer for EmDash, with Flux Relay for sites on Cloudflare Workers or in a sandbox.",
+	wordpress: "Pro adds FTP, FTPS and SFTP sources to Flux Importer for WordPress, and SQL Server through Flux Relay.",
+} as const;
 
 function cta(): Cta {
 	if (plan === "pro") {
+		// The same switch as /pricing/'s Buy buttons, so this moves with it: "live" stays off until
+		// the live prices exist (src/data/checkout.ts).
 		return CHECKOUT.mode !== "off"
 			? {
 					heading: "Get Flux Importer Pro",
-					text: `Pro adds FTP, FTPS, SFTP and SQL Server sources to Flux Importer for ${name}. One licence covers both platforms.`,
+					text: `${PRO_ADDS[platform]} One licence covers both platforms.`,
 					button: { text: "See Pro plans", href: "/pricing/" },
 					link: { text: "What Pro adds", href: `${docs}pro/` },
 				}
 			: {
 					heading: "Flux Importer Pro goes on sale at launch",
-					text: `Pro adds FTP, FTPS, SFTP and SQL Server sources to Flux Importer for ${name}. It isn't on sale yet: join the waitlist to hear when it is.`,
+					text: `${PRO_ADDS[platform]} It isn't on sale yet: join the waitlist to hear when it is.`,
 					button: { text: "Join the waitlist", href: "/pricing/#waitlist" },
 					link: { text: "What Pro adds", href: `${docs}pro/` },
 				};

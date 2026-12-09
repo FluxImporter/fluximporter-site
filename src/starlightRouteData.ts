@@ -77,17 +77,25 @@ export const onRequest = defineRouteMiddleware((context) => {
 
 /**
  * A guide's own data. Every guide but the index must set platform, plan, updated and 3 to 5 faq
- * entries (the build stops otherwise). Its "Last updated" date is its `updated`, and its head gets
+ * entries (the build stops otherwise); `published` is optional and defaults to `updated`. Its "Last updated" date is its `updated`, and its head gets
  * its Article and FAQPage data (src/data/structured.ts).
  */
 function guidePage(route: StarlightRouteData, site: URL) {
 	const { id, data } = route.entry;
 	if (id === "guides") return;
-	const { platform, plan, updated, faq } = data;
+	const { platform, plan, published, updated, faq } = data;
 	if (!platform || !plan || !updated || !faq || faq.length < 3 || faq.length > 5) {
 		throw new Error(`${id}: a guide needs platform, plan, updated and 3 to 5 faq entries in its frontmatter`);
 	}
 	route.lastUpdated = updated;
-	const graph = guide(site, { path: `/${id}/`, title: data.title, description: data.description, platform, updated, faq });
+	const graph = guide(site, {
+		path: `/${id}/`,
+		title: data.title,
+		description: data.description,
+		platform,
+		published,
+		updated,
+		faq,
+	});
 	route.head.push({ tag: "script", attrs: { type: "application/ld+json" }, content: jsonLd(graph) });
 }

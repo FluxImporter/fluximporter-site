@@ -111,6 +111,9 @@ export interface GuideData {
 	title: string;
 	description?: string;
 	platform: "emdash" | "wordpress";
+	/** First published: the Article's datePublished. Defaults to `updated`. */
+	published?: Date;
+	/** Last checked against the plugin: the Article's dateModified. */
 	updated: Date;
 	faq: { q: string; a: string }[];
 }
@@ -121,7 +124,7 @@ export interface GuideData {
  */
 export function guide(site: URL, g: GuideData) {
 	const url = new URL(g.path, site).href;
-	const day = g.updated.toISOString().slice(0, 10);
+	const day = (d: Date) => d.toISOString().slice(0, 10);
 	const flux = { "@type": "Organization", name: "Flux Importer", url: new URL("/", site).href };
 	const software =
 		g.platform === "wordpress"
@@ -135,8 +138,8 @@ export function guide(site: URL, g: GuideData) {
 			...(g.description ? { description: g.description } : {}),
 			url,
 			mainEntityOfPage: url,
-			datePublished: day,
-			dateModified: day,
+			datePublished: day(g.published ?? g.updated),
+			dateModified: day(g.updated),
 			inLanguage: "en",
 			author: flux,
 			publisher: flux,

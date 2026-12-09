@@ -29,6 +29,13 @@ describe("guide", () => {
 		expect(wordpress).toMatchObject({ about: { name: "Flux Importer for WordPress" } });
 	});
 
+	it("dates it published when it was published, and modified when it was last updated", () => {
+		const [same] = guide(site, data);
+		expect(same).toMatchObject({ datePublished: "2026-12-09", dateModified: "2026-12-09" });
+		const [later] = guide(site, { ...data, published: new Date("2026-12-09"), updated: new Date("2027-02-01") });
+		expect(later).toMatchObject({ datePublished: "2026-12-09", dateModified: "2027-02-01" });
+	});
+
 	it("builds the FAQPage from the same questions and answers the page shows", () => {
 		const faq = guide(site, data).find((n) => n["@type"] === "FAQPage");
 		expect(faq?.mainEntity).toEqual([
