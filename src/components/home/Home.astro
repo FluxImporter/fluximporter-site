@@ -1,6 +1,7 @@
 ---
 // Home page body (HomePage.dc.html), rendered inside Starlight's splash template.
 import GitHubIcon from "../GitHubIcon.astro";
+import { jsonLd, plugins } from "../../data/structured";
 import {
 	DOCS_URL,
 	EMDASH_VERSION,
@@ -43,29 +44,43 @@ const features = [
 		d: "M4 6h11M4 12h11M4 18h7M15 17l2.5 2.5L22 15",
 	},
 	{
-		title: "Agent tools (MCP)",
-		text: "Eight tools let AI agents plan, dry-run and run imports.",
+		title: "Agent tools",
+		text: "Eight tools let AI agents plan, dry-run and run imports: MCP on EmDash, the Abilities API on WordPress.",
 		d: "M8 8l-5 4 5 4M16 8l5 4-5 4M13.5 5l-3 14",
 	},
 ];
 const arrow = "M5 12h14M13 6l6 6-6 6";
+
+const site = Astro.site ?? new URL(Astro.url.origin);
+const structured = jsonLd(plugins(site));
 ---
 
 <div class="fx-home fx-splash not-content">
+	<script type="application/ld+json" is:inline set:html={structured} />
 	<section class="hero">
 		<div class="hero-inner">
 			<div class="hero-copy">
-				<a class="announce up" href={DOCS_URL}>
-					<span class="announce-version">{EMDASH_VERSION}</span>
-					<span>Flux Importer for EmDash is available</span>
+				<a class="announce up" href={WORDPRESS_DOCS_URL}>
+					<span class="announce-version">{WORDPRESS_ORG_URL ? WORDPRESS_VERSION : "New"}</span>
+					<span>
+						{WORDPRESS_ORG_URL
+							? "Flux Importer for WordPress is available"
+							: "Flux Importer for WordPress is coming to WordPress.org"}
+					</span>
 					<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d={arrow}></path></svg>
 				</a>
 				<h1 id="_top" class="up d1">Import CSV, JSON, XML and Excel <span class="highlight">into your CMS.</span></h1>
-				<p class="lede up d2">Mapped in a visual wizard, scheduled, and every run can be rolled back.</p>
-				<div class="install up d3"><InstallBlock /></div>
+				<p class="lede up d2">
+					For EmDash and WordPress. Mapped in a visual wizard, scheduled, and every run can be rolled back.
+				</p>
+				<div class="install up d3"><InstallBlock platforms /></div>
 				<div class="actions up d4">
 					<a class="btn primary" href={DOCS_URL}>
-						Read the docs
+						EmDash docs
+						<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d={arrow}></path></svg>
+					</a>
+					<a class="btn primary" href={WORDPRESS_DOCS_URL}>
+						WordPress docs
 						<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d={arrow}></path></svg>
 					</a>
 					<a class="btn secondary" href={GITHUB_URL}>
@@ -73,7 +88,7 @@ const arrow = "M5 12h14M13 6l6 6-6 6";
 						View on GitHub
 					</a>
 				</div>
-				<p class="fine up d5">Open source · MIT licensed · For EmDash 1.6 and later</p>
+				<p class="fine up d5">Open source · EmDash 1.6+, MIT · WordPress 6.5+, GPL</p>
 			</div>
 			<div class="demo up d6"><FlowDemo /></div>
 		</div>
@@ -154,12 +169,21 @@ const arrow = "M5 12h14M13 6l6 6-6 6";
 			<div class="cta">
 				<div class="cta-copy">
 					<h2>From install to first import in two minutes.</h2>
-					<p>Add the package, register the plugin, open Import in the EmDash admin.</p>
+					<p>
+						On EmDash, add the package and register the plugin. On WordPress, activate the plugin. Then open the
+						importer and start the wizard.
+					</p>
 				</div>
-				<a class="btn dark" href="/emdash/first-import/">
-					Your first import
-					<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d={arrow}></path></svg>
-				</a>
+				<div class="cta-actions">
+					<a class="btn dark" href="/emdash/first-import/">
+						First import on EmDash
+						<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d={arrow}></path></svg>
+					</a>
+					<a class="btn dark" href="/wordpress/first-import/">
+						First import on WordPress
+						<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d={arrow}></path></svg>
+					</a>
+				</div>
 			</div>
 		</div>
 	</section>
@@ -720,6 +744,12 @@ const arrow = "M5 12h14M13 6l6 6-6 6";
 	.cta p {
 		font-size: 18px;
 		line-height: 28px;
+	}
+
+	.cta-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
 	}
 
 	.dark {

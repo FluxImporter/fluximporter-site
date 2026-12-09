@@ -1,12 +1,13 @@
 ---
 // A status pill: the status is always written out, and the colour only repeats it.
 interface Props {
-	status: "available" | "in-development" | "planned" | "vote";
+	status: "available" | "review" | "launch" | "planned" | "vote";
 }
 const { status } = Astro.props;
 const LABELS = {
 	available: "Available",
-	"in-development": "In development",
+	review: "In review",
+	launch: "At launch",
 	planned: "Planned",
 	vote: "Vote",
 } as const;
@@ -34,7 +35,8 @@ const LABELS = {
 		color: var(--fx-success);
 	}
 
-	.in-development {
+	.review,
+	.launch {
 		color: var(--fx-warning);
 	}
 

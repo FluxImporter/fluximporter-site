@@ -1,9 +1,16 @@
 /**
- * The sources on /integrations/, in the order shown. Only "Available" rows exist in the released
- * plugin; the rest are plans or requests, and nothing here promises a date.
+ * The sources on /integrations/, in the order shown. "Available" rows are in the free plugins (on
+ * WordPress, "In review" until the WordPress.org listing is live: WP_IN_REVIEW); "At launch" rows
+ * are built and come with Flux Importer Pro when it goes on sale; the rest are plans or requests,
+ * and nothing here promises a date.
  */
 
-export type IntegrationStatus = "Available" | "In development" | "Planned" | "Vote";
+import { WORDPRESS_ORG_URL } from "../site";
+
+/** The free WordPress plugin is in review for WordPress.org until WORDPRESS_ORG_URL is set. */
+export const WP_IN_REVIEW = WORDPRESS_ORG_URL === null;
+
+export type IntegrationStatus = "Available" | "At launch" | "Planned" | "Vote";
 export type Plan = "Free" | "Pro" | "Service";
 
 export interface Integration {
@@ -14,37 +21,41 @@ export interface Integration {
 	status: IntegrationStatus;
 	/** Omitted while undecided ("Vote" rows). */
 	plan?: Plan;
-	/** Where it runs: Workers, Node, Relay. Omitted while undecided. */
-	runtime?: string;
+	/** How it works on EmDash, and on WordPress. Omitted while undecided. */
+	emdash?: string;
+	wordpress?: string;
 	note?: string;
 }
 
-/** Available in the released plugin, on Node and Cloudflare Workers alike. */
-const BOTH = "Workers, Node";
+/**
+ * In the free plugin on each platform: on EmDash, on Node and Cloudflare Workers alike. While
+ * WP_IN_REVIEW, the WordPress cell of every Free row shows an "In review" badge instead of "Yes".
+ */
+const FREE = { emdash: "Node and Workers", wordpress: WP_IN_REVIEW ? "" : "Yes" };
 
 // TODO(owner): verify Hyperdrive usage from EmDash plugins before naming it for any database
 // connector here or on /pricing/.
 
 export const INTEGRATIONS: Integration[] = [
-	// Available (Free): the formats and URL feeds the released plugin reads.
-	{ slug: "csv", name: "CSV", category: "Files", status: "Available", plan: "Free", runtime: BOTH },
+	// Available (Free): the formats and URL feeds the released plugins read.
+	{ slug: "csv", name: "CSV", category: "Files", status: "Available", plan: "Free", ...FREE, note: "Any delimiter" },
 	{
 		slug: "json",
 		name: "JSON",
 		category: "Files",
 		status: "Available",
 		plan: "Free",
-		runtime: BOTH,
+		...FREE,
 		note: "JSON and JSON Lines",
 	},
-	{ slug: "xml", name: "XML", category: "Files", status: "Available", plan: "Free", runtime: BOTH },
+	{ slug: "xml", name: "XML", category: "Files", status: "Available", plan: "Free", ...FREE },
 	{
 		slug: "xlsx",
 		name: "XLSX",
 		category: "Files",
 		status: "Available",
 		plan: "Free",
-		runtime: BOTH,
+		...FREE,
 		note: "Excel workbooks",
 	},
 	{
@@ -53,8 +64,8 @@ export const INTEGRATIONS: Integration[] = [
 		category: "Feeds",
 		status: "Available",
 		plan: "Free",
-		runtime: BOTH,
-		note: "Fetched on demand or on a schedule, with an optional header credential",
+		...FREE,
+		note: "On demand or on a schedule, with a saved credential. ETag and Last-Modified skip unchanged feeds, and a webhook trigger lets another system start a scheduled run",
 	},
 	{
 		slug: "rest-apis",
@@ -62,7 +73,7 @@ export const INTEGRATIONS: Integration[] = [
 		category: "APIs",
 		status: "Available",
 		plan: "Free",
-		runtime: BOTH,
+		...FREE,
 		note: "JSON or JSON Lines over GET: Link header, next URL, page number or offset",
 	},
 	{
@@ -71,37 +82,51 @@ export const INTEGRATIONS: Integration[] = [
 		category: "Operations",
 		status: "Available",
 		plan: "Free",
-		runtime: BOTH,
-		note: "A summary email per scheduled run, plus alerts; needs an email provider in EmDash",
+		emdash: "Needs an email provider in EmDash",
+		wordpress: WP_IN_REVIEW ? "Through wp_mail()" : "Yes, through wp_mail()",
+		note: "A summary email per scheduled run, plus alerts",
 	},
 
-	// In development (Pro).
+	// At launch (Pro): built on both platforms, on sale when Flux Importer Pro is.
 	{
 		slug: "ftp-sftp-ftps",
-		name: "FTP, SFTP and FTPS",
+		name: "FTP and FTPS",
 		category: "File servers",
-		status: "In development",
+		status: "At launch",
 		plan: "Pro",
-		runtime: "Node, Relay",
-		note: "See the platform table on the pricing page",
+		emdash: "Direct on Node; via Flux Relay on Workers",
+		wordpress: "Direct",
+		note: "Explicit FTPS, always verifying the server's certificate. Fetches the newest file matching a path or pattern",
+	},
+	{
+		slug: "sftp",
+		name: "SFTP",
+		category: "File servers",
+		status: "At launch",
+		plan: "Pro",
+		emdash: "Direct on Node; via Flux Relay on Workers",
+		wordpress: "Direct",
+		note: "Pins the server's host key on first connect and refuses a different one",
 	},
 	{
 		slug: "sql-server",
 		name: "SQL Server",
 		category: "Databases",
-		status: "In development",
+		status: "At launch",
 		plan: "Pro",
-		runtime: "Node, Relay",
-		note: "See the platform table on the pricing page",
+		emdash: "Direct on Node; via Flux Relay on Workers",
+		wordpress: "Via Flux Relay",
+		note: "Runs a query and imports its rows as JSON Lines",
 	},
 	{
 		slug: "flux-relay",
 		name: "Flux Relay",
 		category: "Infrastructure",
-		status: "In development",
+		status: "At launch",
 		plan: "Pro",
-		runtime: "Relay",
-		note: "Runs next to a database or file server and serves it over HTTPS",
+		emdash: "For Workers and sandboxed sites",
+		wordpress: "For SQL Server",
+		note: "Runs next to a database or file server and serves it over HTTPS. Uses no licence seat",
 	},
 
 	// Planned.
@@ -139,7 +164,7 @@ export const INTEGRATIONS: Integration[] = [
 		category: "CMS migration",
 		status: "Planned",
 		plan: "Pro",
-		note: "Recurring sync",
+		note: "Recurring sync from a WordPress site",
 	},
 	{ slug: "airtable", name: "Airtable", category: "Productivity", status: "Planned", plan: "Free" },
 	{ slug: "notion", name: "Notion", category: "Productivity", status: "Planned", plan: "Free" },
@@ -187,5 +212,5 @@ export const INTEGRATIONS: Integration[] = [
 	{ slug: "mongodb", name: "MongoDB", category: "Databases", status: "Vote" },
 ];
 
-export const STATUSES: IntegrationStatus[] = ["Available", "In development", "Planned", "Vote"];
+export const STATUSES: IntegrationStatus[] = ["Available", "At launch", "Planned", "Vote"];
 export const PLANS: Plan[] = ["Free", "Pro", "Service"];

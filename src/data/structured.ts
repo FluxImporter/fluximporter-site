@@ -1,12 +1,59 @@
 /**
- * schema.org structured data (JSON-LD) for the services pages: the maintainer as a Person, and
- * each package as a Service with its prices as Offers. Search engines and AI answer engines read
- * it to tell who offers what, for how much.
+ * schema.org structured data (JSON-LD): on the home page, the two free plugins as
+ * SoftwareApplications; on the services pages, the maintainer as a Person, and each package as a
+ * Service with its prices as Offers. Search engines and AI answer engines read it to tell what the
+ * product is, who offers what, and for how much.
  */
 
+import {
+	DOCS_URL,
+	EMDASH_GITHUB_URL,
+	EMDASH_VERSION,
+	NPM_URL,
+	WORDPRESS_DOCS_URL,
+	WORDPRESS_GITHUB_URL,
+	WORDPRESS_ORG_URL,
+	WORDPRESS_VERSION,
+} from "../site";
 import { CURRENCIES } from "./pricing";
 import { MAINTAINER } from "./maintainer";
 import type { Service } from "./services";
+
+/** The free plugins, one per platform. WordPress gets its version and listing once it's on WordPress.org. */
+export function plugins(site: URL) {
+	const free = { "@type": "Offer", price: 0, priceCurrency: "USD" };
+	return [
+		{
+			"@type": "SoftwareApplication",
+			"@id": `${new URL(DOCS_URL, site).href}#software`,
+			name: "Flux Importer for EmDash",
+			description:
+				"Imports CSV, JSON, XML and Excel files, and URL feeds, into EmDash collections, with a visual mapping wizard, dry runs, schedules and rollback.",
+			applicationCategory: "DeveloperApplication",
+			operatingSystem: "EmDash 1.6 or later, on Node or Cloudflare Workers",
+			softwareVersion: EMDASH_VERSION.replace(/^v/, ""),
+			license: "https://opensource.org/license/mit",
+			url: new URL(DOCS_URL, site).href,
+			downloadUrl: NPM_URL,
+			sameAs: [EMDASH_GITHUB_URL, NPM_URL],
+			offers: free,
+		},
+		{
+			"@type": "SoftwareApplication",
+			"@id": `${new URL(WORDPRESS_DOCS_URL, site).href}#software`,
+			name: "Flux Importer for WordPress",
+			description:
+				"Imports CSV, JSON, XML and Excel files, and URL feeds, into WordPress posts, pages, users and terms, with a mapping wizard, dry runs, schedules and rollback.",
+			applicationCategory: "DeveloperApplication",
+			operatingSystem: "WordPress 6.5 or later, PHP 8.1 or later",
+			license: "https://www.gnu.org/licenses/gpl-2.0.html",
+			url: new URL(WORDPRESS_DOCS_URL, site).href,
+			sameAs: [WORDPRESS_GITHUB_URL],
+			...(WORDPRESS_ORG_URL ? { softwareVersion: WORDPRESS_VERSION.replace(/^v/, ""), downloadUrl: WORDPRESS_ORG_URL } : {}),
+			offers: free,
+		},
+	];
+}
 
 export const servicesUrl = (site: URL) => new URL("/services/", site).href;
 export const serviceUrl = (site: URL, s: Service) => new URL(`/services/${s.id}/`, site).href;

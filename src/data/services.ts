@@ -42,15 +42,15 @@ export const SERVICES: Service[] = [
 		name: "Import setup",
 		from: true,
 		prices: [{ amount: { usd: 490, eur: 450 } }],
-		summary: "One source and one collection, mapped and running.",
+		summary: "One source and one collection or post type, mapped and running.",
 		includes: ["Mapping and transforms", "Dry run", "Schedule", "Rollback test", "Recorded handover"],
 		duration: "3-5 working days",
 		page: {
-			title: "Import setup for EmDash",
+			title: "Import setup for EmDash and WordPress",
 			description:
-				"Flux Importer set up on your EmDash site: one CSV, JSON, XML, Excel or feed source mapped into one collection, with a dry run, a schedule, a rollback test and a recorded handover.",
+				"Flux Importer set up on your EmDash or WordPress site: one CSV, JSON, XML, Excel or feed source mapped into one collection or post type, with a dry run, a schedule, a rollback test and a recorded handover.",
 			intro: [
-				"Send us your data and the EmDash collection it belongs in. The data can be a CSV, JSON, XML or Excel file, or a feed URL.",
+				"Send us your data and where it belongs: an EmDash collection, or a WordPress post type. The data can be a CSV, JSON, XML or Excel file, or a feed URL.",
 				"We set up Flux Importer to bring it in: the field mapping and any transforms, a dry run to check the result, a schedule if the data changes, and a rollback test, so you know an import can be undone. You get a recorded handover that walks through the setup.",
 			],
 			related: [
@@ -59,6 +59,7 @@ export const SERVICES: Service[] = [
 				{ text: "Templates", href: "/emdash/guides/templates/" },
 				{ text: "Schedule a URL import", href: "/emdash/guides/schedules/" },
 				{ text: "Roll back an import", href: "/emdash/guides/rollback/" },
+				{ text: "Your first import on WordPress", href: "/wordpress/first-import/" },
 			],
 		},
 	},
@@ -71,15 +72,17 @@ export const SERVICES: Service[] = [
 		includes: ["Relay with TLS and a token", "First scheduled sync", "Runbook"],
 		duration: "5-7 working days",
 		page: {
-			title: "Flux Relay deployment for EmDash",
+			title: "Flux Relay deployment for EmDash and WordPress",
 			description:
-				"Flux Relay deployed next to your SQL Server or SFTP server, with TLS and a token, the first scheduled sync into EmDash and a runbook. Includes 1 year of Flux Importer Pro Site.",
+				"Flux Relay deployed next to your SQL Server or SFTP server, with TLS and a token, the first scheduled sync into your EmDash or WordPress site and a runbook. Includes 1 year of Flux Importer Pro Site.",
 			intro: [
-				"Flux Relay runs next to a database or file server and serves its data over HTTPS, so your EmDash site can import from it. We deploy it next to your SQL Server or SFTP server, secured with TLS and a token, set up the first scheduled sync, and write a runbook for your team.",
-				"The package includes 1 year of Flux Importer Pro Site. Flux Importer Pro and Flux Relay are in development: join the waitlist on the pricing page to hear when they launch.",
+				"Flux Relay runs next to a database or file server and serves its data over HTTPS, so a site that can't connect to it directly can import from it: SQL Server on WordPress, or any Pro source on EmDash on Cloudflare Workers. We deploy it next to your SQL Server or SFTP server, secured with TLS and a token, set up the first scheduled sync, and write a runbook for your team.",
+				"The package includes 1 year of Flux Importer Pro Site. Flux Importer Pro and Flux Relay go on sale at launch: join the waitlist on the pricing page to hear when.",
 			],
 			related: [
 				{ text: "Where each connector runs", href: "/pricing/#platforms" },
+				{ text: "Flux Relay on EmDash", href: "/emdash/pro/relay/" },
+				{ text: "SQL Server through Flux Relay on WordPress", href: "/wordpress/pro/relay/" },
 				{ text: "Flux Importer Pro plans", href: "/pricing/" },
 				{ text: "Integrations", href: "/integrations/" },
 			],
@@ -95,17 +98,18 @@ export const SERVICES: Service[] = [
 		duration: "2-4 weeks",
 		note: "20% off if it can be open-sourced as a Flux connector.",
 		page: {
-			title: "Custom connector for EmDash",
+			title: "Custom connector for Flux Importer",
 			description:
-				"A Flux Importer connector for your ERP, API or database, built for your system with tests and docs, so its data imports into EmDash.",
+				"A Flux Importer connector for your ERP, API or database, built for your system with tests and docs, so its data imports into EmDash or WordPress.",
 			intro: [
 				"When your data lives in a system Flux Importer doesn't read yet, such as an ERP, an API or a database, we build a connector for it, with tests and docs.",
-				"If the connector can be open-sourced as a Flux connector, the price is 20% lower, and other EmDash sites can use it too.",
+				"If the connector can be open-sourced as a Flux connector, the price is 20% lower, and other sites can use it too.",
 			],
 			related: [
 				{ text: "Sources Flux reads today", href: "/integrations/" },
 				{ text: "URL sources and credentials", href: "/emdash/guides/url-sources/" },
 				{ text: "Source formats", href: "/emdash/reference/source-formats/" },
+				{ text: "URL sources on WordPress", href: "/wordpress/guides/url-sources/" },
 			],
 		},
 	},
@@ -184,7 +188,7 @@ export const SERVICES: Service[] = [
 		page: {
 			title: "Priority support for Flux Importer",
 			description:
-				"Support hours each month for Flux Importer on EmDash, with a set response time: 4 hours with a next-business-day response, or 10 hours with a response within 4 business hours.",
+				"Support hours each month for Flux Importer on EmDash or WordPress, with a set response time: 4 hours with a next-business-day response, or 10 hours with a response within 4 business hours.",
 			intro: [
 				"Support hours each month for Flux Importer on your sites, with a set response time. Choose 4 hours with a next-business-day response, or 10 hours with a response within 4 business hours.",
 				"The minimum term is 3 months.",
@@ -193,6 +197,7 @@ export const SERVICES: Service[] = [
 				{ text: "Error codes", href: "/emdash/reference/error-codes/" },
 				{ text: "Job states and record outcomes", href: "/emdash/reference/job-states/" },
 				{ text: "Flux Importer for EmDash", href: "/emdash/" },
+				{ text: "Flux Importer for WordPress", href: "/wordpress/" },
 			],
 		},
 	},
@@ -206,14 +211,14 @@ export const SERVICES: Service[] = [
 		page: {
 			title: "Sponsor a Flux Importer feature",
 			description:
-				"Fund a feature you need in Flux Importer for EmDash. It's built into the open-source core for everyone, and you're credited in the changelog and README.",
+				"Fund a feature you need in Flux Importer for EmDash or WordPress. It's built into the open-source plugins for everyone, and you're credited in the changelog and README.",
 			intro: [
-				"Fund a feature you need, and it's built into Flux Importer for everyone. The core is MIT licensed, so the feature stays open source.",
+				"Fund a feature you need, and it's built into Flux Importer for everyone. The free plugins are open source, MIT on EmDash and GPL on WordPress, so the feature stays open source.",
 				"Sponsors are credited in the changelog and README.",
 			],
 			related: [
 				{ text: "What's planned", href: "/integrations/" },
-				{ text: "Flux Importer on GitHub", href: "https://github.com/FluxImporter/emdash" },
+				{ text: "Flux Importer on GitHub", href: "https://github.com/FluxImporter" },
 			],
 		},
 	},

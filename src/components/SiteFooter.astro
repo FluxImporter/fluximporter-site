@@ -3,7 +3,18 @@
 // links. variant "home" centres it at 1200px with more padding; "docs" fills the column.
 import GitHubIcon from "./GitHubIcon.astro";
 import { BUSINESS } from "../data/business";
-import { DOCS_URL, GITHUB_URL, NPM_URL, PACKAGE, RELEASES_URL, SPONSORS_URL } from "../site";
+import {
+	DOCS_URL,
+	EMDASH_RELEASES_URL,
+	GITHUB_URL,
+	NPM_URL,
+	PACKAGE,
+	SPONSORS_URL,
+	WORDPRESS_CHANGELOG_URL,
+	WORDPRESS_DOCS_URL,
+	WORDPRESS_ORG_URL,
+	WORDPRESS_SLUG,
+} from "../site";
 import Logo from "./Logo.astro";
 
 interface Props {
@@ -15,11 +26,13 @@ const GROUPS = [
 	{
 		label: "Product",
 		links: [
-			{ text: "Docs", href: DOCS_URL },
+			{ text: "EmDash docs", href: DOCS_URL },
+			{ text: "WordPress docs", href: WORDPRESS_DOCS_URL },
 			{ text: "Integrations", href: "/integrations/" },
 			{ text: "Pricing", href: "/pricing/" },
 			{ text: "Services", href: "/services/" },
-			{ text: "Changelog", href: RELEASES_URL },
+			{ text: "EmDash changelog", href: EMDASH_RELEASES_URL },
+			{ text: "WordPress changelog", href: WORDPRESS_CHANGELOG_URL },
 		],
 	},
 	{
@@ -39,7 +52,7 @@ const GROUPS = [
 	<div class="inner">
 		<div class="about">
 			<Logo size={24} />
-			<span class="meta"><span>MIT licensed core</span><span aria-hidden="true">·</span><span>Built for EmDash</span></span>
+			<span class="meta"><span>Open source: MIT on EmDash, GPL on WordPress</span><span aria-hidden="true">·</span><span>For EmDash and WordPress</span></span>
 			<a class="business" href="/privacy/#who-we-are">
 				{BUSINESS.shortName} · CUI {BUSINESS.taxId} · {BUSINESS.tradeRegister}
 			</a>
@@ -49,6 +62,12 @@ const GROUPS = [
 					GitHub
 				</a>
 				<a href={NPM_URL}><span class="npm">npm</span><span class="pkg">{PACKAGE}</span></a>
+				{/* The WordPress.org listing once it's live (WORDPRESS_ORG_URL); until then, the WordPress page. */}
+				{WORDPRESS_ORG_URL ? (
+					<a href={WORDPRESS_ORG_URL}><span class="npm">WordPress.org</span><span class="pkg">{WORDPRESS_SLUG}</span></a>
+				) : (
+					<a href={WORDPRESS_DOCS_URL}>WordPress plugin</a>
+				)}
 				<a href={SPONSORS_URL}>Sponsors</a>
 			</nav>
 		</div>

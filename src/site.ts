@@ -2,7 +2,10 @@
 
 import release from "./data/release.json";
 
-export const GITHUB_URL = "https://github.com/FluxImporter/emdash";
+/** The FluxImporter organisation on GitHub, home of both plugins' repositories. */
+export const GITHUB_URL = "https://github.com/FluxImporter";
+export const EMDASH_GITHUB_URL = "https://github.com/FluxImporter/emdash";
+export const WORDPRESS_GITHUB_URL = "https://github.com/FluxImporter/wordpress";
 
 export const NPM_URL = "https://www.npmjs.com/package/@fluximporter/emdash";
 
@@ -32,7 +35,9 @@ export const WORDPRESS_ORG_URL: string | null = null;
 /** The free WordPress plugin's current version (its readme's Stable tag). Update it with each release. */
 export const WORDPRESS_VERSION = "v1.0.0";
 
-export const RELEASES_URL = "https://github.com/FluxImporter/emdash/releases";
+export const EMDASH_RELEASES_URL = `${EMDASH_GITHUB_URL}/releases`;
+/** The WordPress plugin's changelog: the Changelog section of its readme.txt. */
+export const WORDPRESS_CHANGELOG_URL = `${WORDPRESS_GITHUB_URL}/blob/main/readme.txt`;
 export const SPONSORS_URL = "https://github.com/sponsors/FluxImporter";
 
 /**
@@ -43,7 +48,8 @@ export const ENQUIRY_EMAIL = "enquiry@fluximporter.com";
 
 /** The site's main navigation, in the header and both mobile menus. */
 export const NAV = [
-	{ label: "Docs", href: DOCS_URL, match: ["/emdash/", "/wordpress/"] },
+	{ label: "EmDash", href: DOCS_URL, match: ["/emdash/"] },
+	{ label: "WordPress", href: WORDPRESS_DOCS_URL, match: ["/wordpress/"] },
 	{ label: "Integrations", href: "/integrations/", match: ["/integrations/"] },
 	{ label: "Pricing", href: "/pricing/", match: ["/pricing/"] },
 	{ label: "Services", href: "/services/", match: ["/services/"] },

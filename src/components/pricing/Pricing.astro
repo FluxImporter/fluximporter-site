@@ -1,11 +1,11 @@
 ---
-// /pricing/: the free Core plan, Flux Importer Pro in three tiers (in development, waitlist only), custom
+// /pricing/: the free Core plan, Flux Importer Pro in three tiers (on sale at launch, waitlist only), custom
 // work and sponsorship, where each source works, and the small print. Prices live in
 // src/data/pricing.ts.
 import { CHECKOUT } from "../../data/checkout";
 import { FAQ } from "../../data/faq";
 import { CORE, CUSTOM_CONNECTOR_FROM, PLATFORMS, PRO } from "../../data/pricing";
-import { SPONSORS_URL } from "../../site";
+import { SPONSORS_URL, WORDPRESS_DOCS_URL, WORDPRESS_ORG_URL } from "../../site";
 import CurrencySwitch from "../marketing/CurrencySwitch.astro";
 import EnquiryForm from "../marketing/EnquiryForm.astro";
 import FaqList from "../marketing/FaqList.astro";
@@ -31,7 +31,7 @@ const WAITLIST_TOPICS = [
 	class="fx-pricing"
 	eyebrow="Pricing"
 	title="Free to import. Pro to connect."
-	lede="The importer is free and open source. Flux Importer Pro will add connectors for file servers and databases, and Flux Relay."
+	lede="The importer is free and open source, for EmDash and WordPress. Flux Importer Pro adds connectors for file servers and databases, and Flux Relay, on both. It goes on sale at launch."
 >
 	<div class="plans-wrap" data-prices>
 		<section aria-labelledby="plans">
@@ -57,13 +57,19 @@ const WAITLIST_TOPICS = [
 								</li>
 							))}
 						</ul>
-						<a class="mk-btn secondary" href="/emdash/">Install the free plugin</a>
+						<div class="installs">
+							<a class="mk-btn secondary" href="/emdash/">Install on EmDash</a>
+							{/* Until the WordPress.org listing is live (WORDPRESS_ORG_URL), it says so instead. */}
+							<a class="mk-btn secondary" href={WORDPRESS_DOCS_URL}>
+								{WORDPRESS_ORG_URL ? "Install on WordPress" : "WordPress: coming to WordPress.org"}
+							</a>
+						</div>
 					</article>
 
 					<section class="mk-card mk-featured pro" aria-labelledby="plan-pro">
 						<div class="card-top">
 							<h3 id="plan-pro">{PRO.name}</h3>
-							<StatusBadge status={PRO.status as "in-development"} />
+							<StatusBadge status={PRO.status as "launch"} />
 						</div>
 						<p>Everything in Core, plus:</p>
 						<ul class="mk-list">
@@ -143,9 +149,9 @@ const WAITLIST_TOPICS = [
 			<div class="mk-heading">
 				<h2 id="platforms">Which sources work where</h2>
 				<p>
-					How a site reaches each Pro source, by where EmDash runs. <strong>Direct</strong> means
-					the plugin connects itself. <strong>Via Flux Relay</strong> means it reaches the source
-					through Flux Relay, over HTTPS.
+					How a site reaches each Pro source, on WordPress and by where EmDash runs.{" "}
+					<strong>Direct</strong> means the plugin connects itself. <strong>Via Flux Relay</strong> means it
+					reaches the source through Flux Relay, over HTTPS.
 				</p>
 			</div>
 			<div class="mk-table-wrap">
@@ -154,9 +160,10 @@ const WAITLIST_TOPICS = [
 					<thead>
 						<tr>
 							<th scope="col">Source</th>
-							<th scope="col">Node (native plugin)</th>
-							<th scope="col">Cloudflare Workers</th>
-							<th scope="col">Sandboxed plugin</th>
+							<th scope="col">EmDash on Node (native plugin)</th>
+							<th scope="col">EmDash on Cloudflare Workers</th>
+							<th scope="col">EmDash sandboxed plugin</th>
+							<th scope="col">WordPress</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -166,6 +173,7 @@ const WAITLIST_TOPICS = [
 								<td>{row.node}</td>
 								<td>{row.workers}</td>
 								<td>{row.sandboxed}</td>
+								<td>{row.wordpress}</td>
 							</tr>
 						))}
 					</tbody>
@@ -173,7 +181,8 @@ const WAITLIST_TOPICS = [
 			</div>
 			<p class="mk-fine">
 				EmDash's sandboxed plugins can only make HTTPS requests, so they reach file servers and
-				databases only through Flux Relay.
+				databases only through Flux Relay. WordPress connects to file servers from the site's own PHP,
+				and reads SQL Server through Flux Relay.
 			</p>
 		</div>
 	</section>
@@ -208,6 +217,12 @@ const WAITLIST_TOPICS = [
 </Marketing>
 
 <style>
+	.installs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--fx-space-3);
+	}
+
 	.plans-head {
 		display: flex;
 		flex-wrap: wrap;
