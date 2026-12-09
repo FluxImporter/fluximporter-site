@@ -8,7 +8,7 @@ tableOfContents:
 
 ## Who can use it
 
-Every screen and REST route of Flux Importer needs the `manage_options` capability, which WordPress gives to Administrators. Editors, authors and other roles don't see the **Flux Importer** menu, the **Import** box on posts or the **Last import** column.
+Every screen and REST route of Flux Importer needs the `manage_options` capability, which WordPress gives to Administrators. No filter widens or narrows it. Editors, authors and other roles don't see the **Flux Importer** menu, the **Import** box on posts or the **Last import** column.
 
 - **REST routes** (`/wp-json/flux-importer/v1/…`) need an Administrator's login, such as an [application password](https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/). See [WP-CLI and REST](/wordpress/reference/cli-and-rest/).
 - **WP-CLI** commands run as the user `--user` names; give an Administrator. The `agent` command refuses a call without one.
@@ -23,7 +23,6 @@ Open **Flux Importer → Settings**. It has three tabs, and **Save settings** sa
 
 ### General
 
-- **Chunk size** currently has no effect: an import's steps are sized by the host's time limit, not by a number of records.
 - **Post lists: Show a Last import column.** Tick the post types whose admin lists should show a **Last import** column: when the importer last wrote each post and what it did. It is off for every post type by default. Posts also show their import on their edit screen, whatever you tick. See [Re-run and re-import](/wordpress/guides/re-import/#on-each-post).
 
 ### AI

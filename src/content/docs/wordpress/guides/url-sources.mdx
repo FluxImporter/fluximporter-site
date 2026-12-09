@@ -13,9 +13,9 @@ A URL source is a saved address the site fetches data from: a CSV export, a JSON
 The same list holds the FTP, FTPS, SFTP and SQL Server sources of [Flux Importer Pro](/wordpress/pro/).
 
 <AdminScreenshot
-	alt="the Sources tab of Flux Importer in the WordPress admin, with a URL source and its last fetch"
+	alt="the Sources tab of Flux Importer in the WordPress admin, with a URL source, its credential and last fetch, and the Credentials section below"
 	light={Sources}
-	caption="The Sources tab: each source with its address and its last fetch."
+	caption="The Sources tab: each source with its address, credential and last fetch, and the credentials under them."
 />
 
 ## Add a source
@@ -26,7 +26,7 @@ The same list holds the FTP, FTPS, SFTP and SQL Server sources of [Flux Importer
 2. Choose **Add a source**.
 3. Leave **Kind** on **URL**. (The other kinds come with Flux Importer Pro.)
 4. Enter a **Name** (1 to 100 characters, unique on the site) and the **Address**.
-5. If the feed needs a key, pick a **Credential**. [Add the credential](#add-a-credential) first.
+5. If the feed needs a key, pick a **Credential**. [Add the credential](#add-a-credential) first, under **Credentials** on the same tab.
 6. Choose **Save**.
 
 </Steps>
@@ -109,30 +109,36 @@ The Sources tab has no Delete. Delete a source with the REST API (`DELETE /wp-js
 
 ## Credentials
 
-A credential is a named value stored on the site: a header and its value, such as `Authorization: Bearer …`, that the site sends with a URL source's request. One credential can serve several sources.
+A credential is a named value stored on the site. One credential can serve several sources.
 
-Credentials are write-only. Once saved, a value is never shown again, in the admin or through the API. The source dialog's **Credential** list shows the saved credentials by name.
+Credentials are write-only. Once saved, a value is never shown again, in the admin or through the API. The **Credentials** section, under the sources on the **Sources** tab, lists each one with its name, what it is (**Sent in the _Header_ header**, or **Secret, for connectors such as SFTP**), how many sources use it, and a hidden value. The Sources table's **Credential** column shows the credential each source uses, marked "(missing)" when it no longer exists.
 
-Flux Importer Pro saves its sources' passwords and keys as credentials of a second kind, **secret**, which a URL source can't send.
+### Header or secret
+
+- **Sent as a header**: a header and value that the site sends with a URL source's request, such as an `Authorization` header with a bearer token. This is the kind URL sources use, and the only kind their **Credential** list offers.
+- **Secret**: a value with no header, which can span several lines, such as an SFTP private key. Only [Flux Importer Pro](/wordpress/pro/connectors/)'s sources use secrets; Pro saves its sources' passwords and keys as secrets for you.
 
 ### Add a credential
 
-The admin has no screen for credentials yet: add one with the REST API, as an Administrator, with an application password. `PUT` the header and the value to `credentials/<name>`:
+1. On the **Sources** tab, under **Credentials**, choose **Add a credential**.
+2. Enter a **Name**: lowercase letters, digits and hyphens, up to 64 characters. A name that exists is refused: use **Replace** on its row instead.
+3. Choose its **Kind**: **Sent as a header** or **Secret**.
+4. For a header, enter the **Header** the value is sent in, such as `Authorization` or `X-Api-Key`.
+5. Enter the **Value**, such as `Bearer sk_live_…`, and choose **Save credential**.
 
-```sh
-curl -X PUT "https://example.com/wp-json/flux-importer/v1/credentials/shop-api" \
-  -u "admin:abcd efgh ijkl mnop qrst uvwx" \
-  -H "Content-Type: application/json" \
-  -d '{ "header": "Authorization", "value": "Bearer sk_live_…" }'
-```
+A header's value is 1 to 4,096 printable ASCII characters or tabs, with no line breaks. A secret is 1 to 65,536 characters and may hold tabs and line breaks, but no other control characters. Some headers can't carry a credential, because the request needs them for itself: `Host`, `Cookie`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Keep-Alive`, `Proxy-Connection`, `Proxy-Authenticate`, `Proxy-Authorization`, `TE`, `Trailer`, `Upgrade`, `If-None-Match` and `If-Modified-Since`.
 
-- **Name**: lowercase letters, digits and hyphens, up to 64 characters.
-- **Header**: the header the value is sent in, such as `Authorization` or `X-Api-Key`. These can't carry a credential, because the request needs them for itself: `Host`, `Cookie`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Keep-Alive`, `Proxy-Connection`, `Proxy-Authenticate`, `Proxy-Authorization`, `TE`, `Trailer`, `Upgrade`, `If-None-Match` and `If-Modified-Since`.
-- **Value**: 1 to 4,096 printable ASCII characters or tabs, with no line breaks.
-
-The same call with a name that exists replaces its value; the sources that use it pick up the new value on their next fetch. `DELETE` on `credentials/<name>` removes it: the sources that use it then fail with `CREDENTIAL_MISSING` until you add it again. `GET credentials` lists each credential's name, kind, header and how many sources use it, never its value.
+Then pick the credential by name in the source's **Credential** list (in **Add a source** or **Edit**, or the wizard's **From a URL** tab).
 
 The credential is sent only to the source's own origin. If the server redirects to another host, the header is removed before the redirect is followed. Media downloads never send a credential.
+
+### Replace or delete a credential
+
+**Replace** sets a new value (and, for a header, a new header) under the same name, of the same kind. The sources that use it pick up the new value on their next fetch, and schedules that read them keep running. A credential whose value can no longer be read on the site (see [The encryption key](#the-encryption-key)) says so on its row: replace it.
+
+**Delete** removes the credential for good, after you confirm. When sources use it, the dialog names them: their fetches fail with `CREDENTIAL_MISSING` until you add a credential with the same name again, and schedules that read them pause. Through the REST API, `DELETE /wp-json/flux-importer/v1/credentials/<name>` refuses a credential that sources use with `credential_in_use` (409), naming them, unless the request sends `force=true`; the Sources tab sends it once it has shown you the sources.
+
+The same routes serve scripts: `GET credentials` lists every credential (never a value), and `PUT credentials/<name>` with `{ "header": "…", "value": "…" }`, or `{ "kind": "secret", "value": "…" }`, adds or replaces one.
 
 ### The encryption key
 

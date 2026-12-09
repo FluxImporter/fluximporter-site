@@ -62,10 +62,11 @@ The routes are under `/wp-json/flux-importer/v1/` and answer JSON. Every route n
 | `GET jobs/<id>/log.csv` | The run log as CSV; `?status=` for one status. See [The run log](/wordpress/guides/rollback/#the-run-log). |
 | `GET`, `POST templates`; `GET`, `PATCH`, `DELETE templates/<id>`; `GET templates/<id>/export`; `POST templates/import` | Templates. A save or delete sends the `revision` it read, and gets `template_changed` if it changed meanwhile. |
 | `GET`, `POST sources`; `GET`, `PATCH`, `DELETE sources/<id>`; `POST sources/<id>/fetch`; `GET sources/kinds` | Sources. A fetch runs one step: call it until `done` is true. |
-| `GET credentials`; `PUT`, `DELETE credentials/<name>` | [Credentials](/wordpress/guides/url-sources/#credentials), never their values. |
+| `GET credentials`; `PUT`, `DELETE credentials/<name>` | [Credentials](/wordpress/guides/url-sources/#credentials), never their values. A delete of a credential sources use is refused with `credential_in_use` unless it sends `force=true`. |
 | `GET`, `POST schedules`; `GET`, `PATCH`, `DELETE schedules/<id>`; `POST schedules/<id>/run`; `GET schedules/<id>/runs` | Schedules, Run now, and the run log. |
 | `POST schedules/trigger?id=<id>` | The [webhook trigger](/wordpress/guides/schedules/#start-a-run-from-a-webhook). Checks its own token instead of a login. |
 | `POST cron`; `GET`, `POST`, `DELETE cron/token` | The [real cron endpoint](/wordpress/guides/schedules/#run-schedules-from-a-real-cron-job), which checks its own token, and its token. |
+| `GET owners/entries` | How many entries an owner has stamped, for the Map step's Owner warnings. |
 | `POST files`; `POST sample` | Uploads a file, and reads a sample of up to 20 records, as the wizard does. |
 | `GET layouts` | The patterns a [block layout](/wordpress/guides/block-layouts/) can use, with their placeholders. |
 | `POST agent/<tool>` | The [agent tools](/wordpress/reference/agent-tools/). |

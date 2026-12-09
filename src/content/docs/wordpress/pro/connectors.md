@@ -12,7 +12,7 @@ Add one on the **Sources** tab with **Add a source**: choose the **Kind** (**FTP
 
 ## Passwords and keys are stored as credentials
 
-A password, a private key or a passphrase is saved as a **secret** [credential](/wordpress/guides/url-sources/#credentials), encrypted, and named after the source and the setting, such as `nightly-stock-password`. The value is never shown again. When you edit the source, the field says **Saved**: **Keep** the stored value, **Replace** it, or **Remove** it.
+A password, a private key or a passphrase is saved as a **secret** [credential](/wordpress/guides/url-sources/#credentials), encrypted, and named after the source and the setting, such as `nightly-stock-password`. It is listed under **Credentials** on the Sources tab as "Secret, for connectors such as SFTP", and its value is never shown again. When you edit the source, the field says **Saved**: **Keep** the stored value, **Replace** it, or **Remove** it.
 
 ## The file's format
 

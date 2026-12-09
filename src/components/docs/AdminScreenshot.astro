@@ -11,11 +11,13 @@ interface Props {
 	light: ImageMetadata;
 	dark?: ImageMetadata;
 	caption?: string;
+	/** The widest it is shown, in CSS pixels, for a narrow panel taken at twice its size. */
+	maxWidth?: number;
 }
-const { alt, light, dark, caption } = Astro.props;
+const { alt, light, dark, caption, maxWidth } = Astro.props;
 ---
 
-<figure class="fx-admin-shot not-content">
+<figure class="fx-admin-shot not-content" style={maxWidth ? `max-width: ${maxWidth}px` : undefined}>
 	<div class="frame">
 		{dark ? (
 			<>

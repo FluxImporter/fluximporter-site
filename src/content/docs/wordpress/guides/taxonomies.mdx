@@ -4,22 +4,30 @@ description: Assign categories, tags and custom taxonomy terms on WordPress, lin
 lede: Assign terms by slug or name, link posts to other posts, and set authors, parents and roles. Every lookup runs before the write, so a dry run reports the same misses a real run would hit.
 ---
 
+import AdminScreenshot from "../../../../components/docs/AdminScreenshot.astro";
+import MapDetails from "../../../../assets/admin/wp-map-details.png";
+
 ## Categories, tags and other taxonomies
 
 The wizard's **Map** step has a row for each taxonomy of the post type, such as **Categories** and **Tags**. Choose the column that names each record's terms. A record's terms **replace** the post's terms in that taxonomy, and an empty value removes them.
 
-How a value is read, by default:
+Choose the taxonomy's name in the table to set, in **Details**, how a value is read:
 
-- It is split into terms on commas: `Kitchen, Garden` is two terms.
-- In a hierarchical taxonomy, `/` splits a term into levels from the top: `Home/Kitchen` is **Kitchen** under **Home**. A flat taxonomy, such as tags, keeps `AC/DC` as one term.
-- Each term is found by its **slug**. The value is turned into a slug as WordPress does (`Home & Garden` becomes `home-garden`), so names usually match too. (EmDash compares slugs exactly.)
-- A term that doesn't exist fails the record with `term_not_found`. Terms are **not created** unless you ask for it.
+<AdminScreenshot
+	alt="the Details panel of the Map step for the Categories row, with Create missing terms ticked"
+	light={MapDetails}
+	maxWidth={340}
+	caption="Details for the Categories row."
+/>
 
-:::caution[Creating missing terms]
-The WordPress wizard doesn't offer **Create missing terms** yet. To have an import create the terms it doesn't find, set `"create": true` on the taxonomy in the template file: save the template, [export it](/wordpress/guides/templates/#export-and-import), edit it, and import it again. A dry run lists the terms it would create, and creates none.
-:::
+- **Match terms by**: **Slug** (the default) or **Name**. By slug, the value is turned into a slug as WordPress does (`Home & Garden` becomes `home-garden`), so names usually match too. (EmDash compares slugs exactly.) By name, an exact match wins, then one that ignores case, when only one term matches; two fail the record with `ambiguous_term`.
+- **Term separator**: splits one value into several terms. Empty uses a comma, so `Kitchen, Garden` is two terms.
+- **Path separator** (hierarchical taxonomies): splits a term into its parents. Empty uses `/`, so `Home/Kitchen` is **Kitchen** under **Home**. A flat taxonomy, such as tags, keeps `AC/DC` as one term. It must differ from the term separator.
+- **Create missing terms**: off by default, so a record naming a term the site doesn't have fails with `term_not_found`. Ticked, a real run creates each missing term, and its missing parents, each level under the one before. A dry run lists the terms it would create, and creates none.
 
-The template's taxonomy mapping takes these options, the same as on EmDash:
+Creating terms is checked only against the plugin's own rule, `manage_options`: an import (a scheduled one included) creates terms in any taxonomy it maps, without asking for the taxonomy's own capability (such as `manage_categories`).
+
+In the template, the same settings are the taxonomy mapping's options, as on EmDash:
 
 | Option | Values | Default | What it does |
 | --- | --- | --- | --- |

@@ -21,7 +21,7 @@ tableOfContents:
 1. Open **Flux Importer → Imports**, then **Sources**, and choose **Add a source**.
 2. Under **Kind**, choose **SQL Server (through Flux Relay)**.
 3. Enter a **Name** for the source.
-4. **Relay address**: where Relay answers, such as `https://relay.example.com`. You can also paste the connection's full address, `https://relay.example.com/v1/sources/stock`; any other path is refused.
+4. **Relay address**: where Flux Relay answers, a public `https://` address such as `https://relay.example.com`. You can also paste the connection's full address, `https://relay.example.com/v1/sources/stock`; any other path is refused. As the field's help says, this server (`localhost`) or a private network works only on a site whose environment type is `local` or `development`, and there plain `http://` works for Relay on this server.
 5. **Connection name**: the SQL Server connection's name in Relay's configuration, 1 to 64 characters of `a-z`, `0-9`, `_` and `-`, starting with a letter or digit. Leave it empty when the address ends in `/v1/sources/<name>`.
 6. **Token**: one of the tokens in Relay's configuration.
 7. Choose **Save**.
@@ -36,7 +36,7 @@ In the wizard's **Saved source** tab, choose the source. Relay's rows are JSON L
 
 Because it is a URL source, everything about URL sources applies: the conditional requests and hash check, so an unchanged result imports nothing on a schedule; the site's upload limit; and fetches in steps that resume, which Relay supports. How each SQL Server type becomes JSON is in [What the query produces](/emdash/pro/connectors/#what-the-query-produces).
 
-To change the token later, replace the credential's value (see [Add a credential](/wordpress/guides/url-sources/#add-a-credential)): the source picks it up on its next fetch.
+The token's credential is listed under **Credentials** on the Sources tab. To change the token later, choose **Replace** on its row (see [Replace or delete a credential](/wordpress/guides/url-sources/#replace-or-delete-a-credential)): the source picks it up on its next fetch.
 
 ## Errors when saving
 
@@ -56,7 +56,7 @@ To change the token later, replace the credential's value (see [Add a credential
 
 Once saved, the source fetches like any URL source, and Relay explains its refusals in its own words, which the source's row shows next to the status, such as "HTTP 401 · UNAUTHORIZED":
 
-- `401 UNAUTHORIZED`: the token was removed from Relay's configuration. Replace the credential's value.
+- `401 UNAUTHORIZED`: the token was removed from Relay's configuration. Replace the credential's value under **Credentials**.
 - `503 NOT_STAGED`: Relay's first fetch of the connection hasn't finished. Fetch the source again in a minute.
 - `503` with the connection's error, such as `CONNECT_FAILED`, `AUTH_FAILED` or `QUERY_FAILED`: Relay's first fetch of the database failed, so it has no result to serve. Check Relay's logs and its connection settings. Once a fetch has succeeded, Relay keeps serving that result even when a later fetch fails.
 - `503 LICENCE_INACTIVE`: Relay's licence is inactive.

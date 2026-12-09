@@ -20,9 +20,9 @@ Use **Update only** for a feed that should change entries but never add any, suc
 
 ## Update only some fields
 
-`rules.updateFields` limits what an update writes: list the mappings the feed owns, and every other field of an existing entry stays as it is. A new entry still gets every mapped field. The list can name a field (`post_title`, `meta:price`, `acf:colour`), `slug` or `taxonomies.<name>`, at most 200, each one the template maps.
+**Update only these fields**, under Options in the Map step, limits what an update writes. Tick the fields the feed owns, and every other field of an existing entry stays as it is. Tick none to update every mapped field. You can tick at most 200. It isn't shown with **Create only**, which never updates.
 
-The WordPress wizard doesn't show this list yet: set it in the template file (see [In the template](#in-the-template)).
+A new entry still gets every mapped field. The list can name a field (`post_title`, `meta:price`, `acf:colour`), the slug or a taxonomy, each one the template maps; unmapping a ticked field takes it off the list. In the template it is `rules.updateFields`.
 
 ## Keep changes made in the admin
 
@@ -49,15 +49,30 @@ These apply to posts. Users and terms have no status.
 - **A Status mapping**: map a column to **Status** (`post_status`) and its value decides, whatever you choose above. A status the feed hasn't changed since the last import is left as the post has it.
 - **A publication time** (`publishAt`, in the template): each post is published at a date from the feed, or scheduled when the date is still ahead. The wizard then shows **As the saved template sets it (Publish at).**
 
-## What an import doesn't check on WordPress
+## Rules every import follows
 
-EmDash counts a record as **locked** when someone has its entry open in the editor, and as a **conflict** when someone else's draft or schedule waits on it. WordPress has neither: an import writes a post even while it is open in the editor. Turn on **Never overwrite fields edited in the admin** to keep saved edits. A rollback and the missing-entries step do respect the editor's lock.
+Whatever the options, an import never writes over **a post someone has open in the editor**. The record counts as **locked**, with "Not imported: the entry is being edited (locked)", and the post keeps its values. A dry run reports it the same way, and its plan has a **Locked** count and filter. The real run checks again: before it downloads the record's images and files, and once more on the plan it writes after the downloads, so a post opened while an image downloads is still left alone. A lock released after the dry run doesn't stop the real run. Your own lock doesn't count, and a record with nothing to change is never locked. Users and terms have no edit lock.
 
-The one conflict an import reports on WordPress is a key whose post the missing-entries step moved to the Trash: see [Keys that come back](/wordpress/guides/missing-entries/#keys-that-come-back).
+An image downloaded for a record that then turns out locked stays in the Media Library, unattached, and the next run reuses it. A post opened in the moment between the last check and the write isn't seen: WordPress has no lock an import could hold.
+
+The one conflict an import reports on WordPress is a key whose post the missing-entries step moved to the Trash: see [Keys that come back](/wordpress/guides/missing-entries/#keys-that-come-back). EmDash also counts a conflict when someone else's draft or schedule waits on an entry; WordPress has no such drafts.
+
+Run the import again (or [dry run the whole file again](/wordpress/guides/re-import/)) once the post is closed to write the records that were locked.
 
 ## Owner and missing entries
 
-The template's **owner** names the entries it creates, and **Missing from the feed** decides what happens to them when a later feed no longer lists them. See [Missing entries](/wordpress/guides/missing-entries/).
+The template's **Owner**, under Options → **Advanced** in the Map step, is stamped on the entries its imports create. It decides which entries count as the template's own:
+
+- **Missing from the feed** only ever trashes or unpublishes posts with the template's owner. See [Missing entries](/wordpress/guides/missing-entries/).
+- When a record of a template with another owner (or none) reaches an entry, the entry loses the first owner's stamp, so the first template stops treating it as its own.
+
+The wizard fills Owner from the template's name, or from what you import into for a one-off run. You can type another: 1 to 100 letters, digits, dots, underscores, colons or hyphens. The field warns when:
+
+- another saved template has the same owner and imports into the same place: the two imports then behave as one, and each one's missing entries can include the other's;
+- the owner already owns entries on the site: the template will treat them as its own, and with **Missing from the feed** set, may trash or unpublish the ones its feed lacks;
+- you save a template under a new owner while its old owner owns entries: those entries keep the old owner, so the template's missing entries leave them alone.
+
+A saved template that sets no owner shows the field empty, and its imports stamp none, until you type one.
 
 ## In the template
 

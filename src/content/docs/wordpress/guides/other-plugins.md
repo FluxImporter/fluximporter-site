@@ -122,5 +122,8 @@ Adds setup options to the Sources dialog's **Kind** list, after the source kinds
 
 ### Other filters
 
+No filter changes who may use the importer: every screen, route and agent tool checks `manage_options`.
+
+
 - `flux-importer/agent/enabled` decides [Agent access](/wordpress/guides/agents/) in code; the Settings screen then shows that the filter sets it.
 - `flux_importer_ai_providers` points the OpenAI provider at another OpenAI-compatible endpoint. See [AI mapping](/wordpress/guides/ai-mapping/).

@@ -34,13 +34,13 @@ Each attachment the importer stores remembers the URL it came from, and a hash (
 - **The same bytes from another URL** reuse the attachment with those bytes, after the download.
 - **Files uploaded by hand** have no hash and are never reused.
 
-To pick up a file that changes at the same URL, set `"refresh": true` on the mapping in the template. A real run then asks the server whether the file changed (with its `ETag` and `Last-Modified`), at most once per job: unchanged keeps the attachment, changed stores the new bytes, and the URL then points at the new attachment. The old one stays in the Media Library.
+To pick up a file that changes at the same URL, tick **Download the file again on every run** in the mapping's Details (`"refresh": true` in the template). A real run then asks the server whether the file changed (with its `ETag` and `Last-Modified`), at most once per job: unchanged keeps the attachment, changed stores the new bytes, and the URL then points at the new attachment. The old one stays in the Media Library.
 
 ## Alt text
 
-An image mapping can take `alt`, from a column (`"alt": { "from": "image_alt" }`) or an expression. It is set on a **new** attachment's alt text. An attachment the importer reuses keeps its own alt text, and a change of alt alone doesn't count as a change. At most 1,000 characters; more fails the record with `alt_too_long`.
+In an image mapping's Details, **Alt text** is **None**, a **Source key** or an **Expression** (`"alt": { "from": "image_alt" }` in the template). It is set on a **new** attachment's alt text. An attachment the importer reuses keeps its own alt text, and a change of alt alone doesn't count as a change. At most 1,000 characters; more fails the record with `alt_too_long`.
 
-The WordPress wizard doesn't show alt or refresh yet: add them to the mapping in the [template file](/wordpress/guides/templates/#export-and-import). See the template format's [`image` and `file`](/emdash/reference/template-format/#image-and-file).
+See the template format's [`image` and `file`](/emdash/reference/template-format/#image-and-file) for the same settings in a template file.
 
 ## File types
 
@@ -84,7 +84,7 @@ A **Rich text (HTML)** mapping imports the images inside its HTML or Markdown by
 - At most 50 different image URLs per record.
 - A relative link or image address is resolved against the mapping's `baseUrl`. Without one, a relative link keeps its text and loses its address, with the warning `link_dropped`.
 
-In the template, `"images": "skip"` leaves every image out, and `"imageErrors": "fail"` fails the record when an image can't be imported, instead of leaving that image out with the warning `image_dropped`. Active content (scripts, iframes, forms, embeds) is removed with what's inside it before the images are read.
+The rich text mapping's Details set **Base URL for relative links**, **Images** (**Import them** or **Skip them**), **When an image cannot be imported** (**Leave it out**, with the warning `image_dropped`, or **Fail the record**) and **Markup WordPress removes** (in the template: `baseUrl`, `images`, `imageErrors`, `unknownMarkup`). Active content (scripts, iframes, forms, embeds) is removed with what's inside it before the images are read.
 
 ## Media and rollback
 

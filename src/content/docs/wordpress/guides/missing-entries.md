@@ -18,11 +18,11 @@ Missing entries work for **posts** of any post type. A template that imports use
 
 ## Which posts it can touch
 
-Only posts this template's imports **created**. Each post an import creates is stamped with the template's **owner**, which the wizard derives from the template's name; the step looks only at posts of the template's post type with that owner. Posts you wrote yourself, posts another template created, and posts that existed before the first import are never touched.
+Only posts this template's imports **created**. Each post an import creates is stamped with the template's **owner**, which the wizard derives from the template's name unless you set one; the step looks only at posts of the template's post type with that owner. Posts you wrote yourself, posts another template created, and posts that existed before the first import are never touched.
 
 When a record of another template (another owner) updates a post, the post loses the first template's stamp, so that template stops treating it as its own.
 
-Two feeds with one owner would see each other's posts as missing. The step refuses to run when the owner also has posts created from another saved source: "give each feed its own owner". Set `rules.owner` in the template to choose an owner yourself.
+Two feeds with one owner would see each other's posts as missing. The step refuses to run when the owner also has posts created from another saved source: "give each feed its own owner". To choose an owner yourself, type it under Options → **Advanced** → **Owner** in the Map step, which warns when another template already uses it for the same place. See [Owner and missing entries](/wordpress/guides/record-rules/#owner-and-missing-entries).
 
 ## Trash or unpublish
 
@@ -45,7 +45,7 @@ It never runs for a dry run's writes (the dry run plans it and shows the posts *
 
 Before it changes anything, the step counts the posts it would remove against the posts the owner had before this import. Above **Stop the run if more than this share is missing (%)**, it leaves every post alone, and the import's warnings say how many were missing, for example "Missing entries were left alone: 40 of the 120 entries owner products created before this import are not in the feed (34%), more than the limit of 25%." The import itself still completes.
 
-When the feed really did shrink, run the import again with a higher limit for that run: through the REST API, create its dry run with the option `missing: { "maxPercent": 40 }`, then start it; the real run keeps the dry run's limit. (The warning also mentions `force: true`, which EmDash needs for an unchanged URL source; a WordPress job reads the source's last fetch and needs no `force`.) See [WP-CLI and REST](/wordpress/reference/cli-and-rest/). A schedule whose run is stopped this way pauses with **too many entries were missing from the feed**.
+When the feed really did shrink, run the import again with a higher limit for that run: through the REST API, create its dry run with the option `missing: { "maxPercent": 40 }`, then start it; the real run keeps the dry run's limit. See [WP-CLI and REST](/wordpress/reference/cli-and-rest/). A schedule whose run is stopped this way pauses with **too many entries were missing from the feed**.
 
 [Too few records](/wordpress/guides/schedules/#too-few-records) is a second guard: it fails a run whose feed is far shorter than usual before anything is written.
 

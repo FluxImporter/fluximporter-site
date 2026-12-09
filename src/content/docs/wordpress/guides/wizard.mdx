@@ -10,6 +10,7 @@ import AdminScreenshot from "../../../../components/docs/AdminScreenshot.astro";
 import WizardSource from "../../../../assets/admin/wp-wizard-source.png";
 import WizardMap from "../../../../assets/admin/wp-wizard-map.png";
 import WizardPreview from "../../../../assets/admin/wp-wizard-preview.png";
+import MapDetails from "../../../../assets/admin/wp-map-details.png";
 
 Open it with **New import** on the Imports page (**Flux Importer → Imports**). The Templates tab's **Use** opens it too, with that template chosen. If you're new to it, start with [Your first import](/wordpress/first-import/).
 
@@ -39,7 +40,7 @@ Choose where the data comes from, on one of three tabs.
 
 ### From a URL
 
-Enter the feed's **Address** and a **Name**, and if the feed needs a key, pick a **Credential**, then choose **Fetch**. The source is saved under its name, so it can be fetched again later and [scheduled](/wordpress/guides/schedules/). The name starts as the address's host and path; change it if you like.
+Enter the feed's **Address** and a **Name**, and if the feed needs a key, pick a **Credential** (the header credentials added under **Credentials** on the Sources tab), then choose **Fetch**. The source is saved under its name, so it can be fetched again later and [scheduled](/wordpress/guides/schedules/). The name starts as the address's host and path; change it if you like.
 
 If a saved source already has that name and fetches the same address, the wizard offers **Use the saved source**. If it fetches another address, choose another name. See [URL sources and credentials](/wordpress/guides/url-sources/).
 
@@ -117,15 +118,29 @@ Choose a field's name to open its **Details** beside the table (below it on a na
 | Featured image | **Image** |
 | Custom and ACF fields | **Text**, **Number**, **Date**, **Yes or no**, **JSON**, **Options**, **Rich text (HTML)**, **Image**, **File**, and on posts **Linked posts** |
 
-The wizard shows these settings:
+<AdminScreenshot
+	alt="the Details panel of the Map step for the Categories row, with Match terms by, Term separator, Path separator and Create missing terms ticked"
+	light={MapDetails}
+	maxWidth={340}
+	caption="Details for a taxonomy row: how terms are matched, split and created."
+/>
 
-- **Rich text (HTML)**: **Source format**, **HTML**, **Markdown** or **Plain text**, required. The result is sanitised as WordPress sanitises post content.
-- **Date**: **Date format**, Luxon tokens such as `dd/MM/yyyy`. Leave it empty for ISO 8601 dates.
-- **Linked posts**: **Match by** **Post ID**, **Slug** or **Import key**, and the **Separator** between several posts.
+Each type has its own settings, under **Mapping type**. Choosing a setting's default, or emptying a text setting, leaves it out of the template; a value that can't be used says why and isn't written.
 
-:::note[More settings live in the template]
-EmDash's Map step also sets number separators, the values read as yes and no, an image's alt text and refresh, the images inside rich text, and how terms are matched and created. The WordPress importer reads all of them from the template, but the wizard doesn't show them yet. To set one, save the template, [export it](/wordpress/guides/templates/#export-and-import), add the setting from the shared [template format](/emdash/reference/template-format/#field-mappings), and import the file, which saves it as a new template.
-:::
+| Mapping type or row | Settings |
+| --- | --- |
+| Number | **Decimal separator** and **Thousands separator**, which must differ |
+| Date | **Date format** (Luxon tokens such as `dd/MM/yyyy`, or `unix`; empty reads ISO 8601), **Timezone** (UTC, the site's timezone, or a saved one), and, except for a post's **Date**, **Output format** |
+| Yes or no | **Values read as yes** and **Values read as no**, separated by commas; empty keeps the usual ones |
+| Options | **Source values** (what each value is written as), **Ignore case** and **Separator** |
+| JSON | **Parse text as JSON** |
+| Linked posts | **Match by** **Post ID**, **Slug** or **Import key**, and, except for **Parent**, the **Separator** between several posts |
+| Image | **Alt text** (**None**, a **Source key** or an **Expression**) and **Download the file again on every run** |
+| File | **Download the file again on every run** |
+| Rich text (HTML) | **Source format** (**HTML**, **Markdown** or **Plain text**, required), **Base URL for relative links**, **Images**, **When an image cannot be imported** and **Markup WordPress removes** |
+| A taxonomy's row | **Match terms by** **Slug** or **Name**, **Term separator**, **Path separator** (hierarchical taxonomies) and **Create missing terms** |
+
+Rich text is sanitised as WordPress sanitises post content. See [Media](/wordpress/guides/media/) for images and files, and [Taxonomies, references and authors](/wordpress/guides/taxonomies/) for terms and linked posts. Every setting is also a key of the shared [template format](/emdash/reference/template-format/#field-mappings).
 
 ### Mapping suggestions
 
@@ -145,13 +160,17 @@ A template made on EmDash opens Map with **Fields to re-map**: choose **Import a
 
 Under the table:
 
-- **Records**: **Create and update** (default), **Create only** or **Update only**, and **Never overwrite fields edited in the admin**. See [Record rules](/wordpress/guides/record-rules/).
+- **Records**: **Create and update** (default), **Create only** or **Update only**, and **Never overwrite fields edited in the admin**. With updates on, **Update only these fields** limits an update to the fields you tick, up to 200; tick none to update every mapped field. See [Record rules](/wordpress/guides/record-rules/).
 - **Status** (posts): **Publish** (default) or **Draft**. A template that sets its own publication time shows **As the saved template sets it (Publish at).**
 - **Missing from the feed**: **Leave them** (default), **Unpublish them** or **Move them to the trash**, with **Stop the run if more than this share is missing (%)**, 25 by default. It needs a saved template: a one-off run has nothing to find missing. See [Missing entries](/wordpress/guides/missing-entries/).
 - **Fail the run when the source has fewer than this many records**: optional, from 1 to 1,000,000. Below it the run imports and removes nothing.
 - **Save as template** and **Template name**, so the import can run again or on a schedule. When you started from a template and changed something, **Changes to the template** offers **Run with these changes without saving them**, **Save the changes to** the template, or **Save as a new template**.
 
-The template's **owner**, which [missing entries](/wordpress/guides/missing-entries/) rely on, comes from the template's name. EmDash's Update only these fields, Owner and Batch size have no place in the WordPress wizard: set `rules.updateFields` and `rules.owner` in the template, and an import's step is sized by time, not by a record count.
+#### Advanced
+
+**Owner** is a label stamped on the entries this import creates, so a later run can tell which of its entries are missing. The wizard derives it from the template name, or from what you import into for a one-off run; type another to set your own, 1 to 100 letters, digits, dots, underscores, colons or hyphens. The field warns when another template has the same owner and imports into the same place (the two imports would behave as one), when the owner already owns entries here, and when a saved template moves to a new owner and leaves its earlier entries behind. See [Owner and missing entries](/wordpress/guides/record-rules/#owner-and-missing-entries).
+
+EmDash's Batch size has no place in the WordPress wizard: an import's step is sized by the host's time limit, not by a record count.
 
 ### What blocks Next
 
@@ -162,7 +181,7 @@ Next stays disabled, with the reason, until:
 - every required field has a value;
 - every rich text field has a source format, every block layout a layout, and every expression its text;
 - at least one field is mapped;
-- a template to save has a name that isn't taken;
+- a template to save has a name that isn't taken, and a typed owner has the right form;
 - the suggestions have finished loading.
 
 ## Preview
@@ -179,9 +198,9 @@ When the save choice says so, Preview first saves the template. Then it runs the
 EmDash saves the template when you choose Run import. WordPress saves it on the way into Preview, so that the dry run, and the import that follows it, belong to the template: its missing entries, its schedule and its rollback all follow from that.
 :::
 
-When it finishes, it says "Dry run of N records. Nothing is written yet.", then **What the import would do**: how many records it would create, update or leave unchanged, how many would fail or conflict, and how many the row filter left out. With a missing-entries action, it also counts the posts it would remove (move to the Trash or unpublish). All zero reads "No changes".
+When it finishes, it says "Dry run of N records. Nothing is written yet.", then **What the import would do**: how many records it would create, update or leave unchanged, how many would fail, conflict or be locked (someone has the post open in the editor), and how many the row filter left out. With a missing-entries action, it also counts the posts it would remove (move to the Trash or unpublish). All zero reads "No changes".
 
-The records table lists each record's key, its **Action** and its **Changes**: each field's value before and after, or why the record would fail. **Show records** filters it: **All**, **Will change**, **Failed** and **Filtered out**. Rich content reads as text in the table: block markup and tags are left out.
+The records table lists each record's key, its **Action** and its **Changes**: each field's value before and after, or why the record would fail. **Show records** filters it: **All**, **Will change**, **Failed**, **Conflicts**, **Locked** and **Filtered out**. Rich content reads as text in the table: block markup and tags are left out.
 
 A line says how the posts will go live, "Entries will be published." or "Entries will be saved as drafts.", with **Change in Map**.
 
