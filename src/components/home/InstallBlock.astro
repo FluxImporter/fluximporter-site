@@ -1,39 +1,79 @@
 ---
-// Install command with pnpm / npm / yarn tabs, a typing effect and copy (InstallBlock.dc.html).
-// Rendered finished on the server, so it reads correctly without JavaScript; the script types
-// it out once it scrolls into view, unless the visitor prefers reduced motion.
-import { PACKAGE } from "../../site";
+// Install command with tabs, a typing effect and copy (InstallBlock.dc.html). Rendered finished on
+// the server, so it reads correctly without JavaScript; the script types it out once it scrolls
+// into view, unless the visitor prefers reduced motion.
+//
+// By default the tabs are package managers (pnpm / npm / yarn) for the EmDash package. With
+// `platforms` (the home page) they are the two plugins: EmDash's npm command, and WordPress's
+// WP-CLI command once the plugin is on WordPress.org (WORDPRESS_ORG_URL); until then the WordPress
+// tab says it's coming there, with no command to copy.
+import { PACKAGE, WORDPRESS_ORG_URL, WORDPRESS_SLUG } from "../../site";
 
-const managers = [
-	{ id: "pnpm", command: `pnpm add ${PACKAGE}` },
-	{ id: "npm", command: `npm install ${PACKAGE}` },
-	{ id: "yarn", command: `yarn add ${PACKAGE}` },
-];
-const first = managers[0]!;
-const uid = "fx-install";
+interface Props {
+	platforms?: boolean;
+}
+const { platforms = false } = Astro.props;
+
+interface Tab {
+	id: string;
+	label: string;
+	/** null: nothing to install yet; the tab shows `soon` instead. */
+	command: string | null;
+	next: string;
+}
+
+const REGISTER = "# next: register the plugin in astro.config.mjs";
+const tabs: Tab[] = platforms
+	? [
+			{ id: "emdash", label: "EmDash", command: `npm install ${PACKAGE}`, next: REGISTER },
+			WORDPRESS_ORG_URL
+				? {
+						id: "wordpress",
+						label: "WordPress",
+						command: `wp plugin install ${WORDPRESS_SLUG} --activate`,
+						next: "# or: Plugins → Add New, search for Flux Importer",
+					}
+				: {
+						id: "wordpress",
+						label: "WordPress",
+						command: null,
+						next: "# once listed: Plugins → Add New, search for Flux Importer",
+					},
+		]
+	: [
+			{ id: "pnpm", label: "pnpm", command: `pnpm add ${PACKAGE}`, next: REGISTER },
+			{ id: "npm", label: "npm", command: `npm install ${PACKAGE}`, next: REGISTER },
+			{ id: "yarn", label: "yarn", command: `yarn add ${PACKAGE}`, next: REGISTER },
+		];
+const first = tabs[0]!;
+const firstCommand = first.command ?? "";
+// The command's first word (the tool) is highlighted.
+const tool = firstCommand.split(" ")[0] ?? "";
+const uid = platforms ? "fx-install-platform" : "fx-install";
+const data = Object.fromEntries(tabs.map((t) => [t.id, { command: t.command, next: t.next }]));
 ---
 
-<fx-install class="fx-install" data-commands={JSON.stringify(Object.fromEntries(managers.map((m) => [m.id, m.command])))}>
-	<div class="tabs" role="tablist" aria-label="Package manager">
-		{managers.map((m, i) => (
+<fx-install class="fx-install" data-tabs={JSON.stringify(data)}>
+	<div class="tabs" role="tablist" aria-label={platforms ? "Platform" : "Package manager"}>
+		{tabs.map((t, i) => (
 			<button
 				type="button"
 				role="tab"
-				id={`${uid}-tab-${m.id}`}
+				id={`${uid}-tab-${t.id}`}
 				aria-selected={i === 0 ? "true" : "false"}
 				aria-controls={`${uid}-panel`}
 				tabindex={i === 0 ? 0 : -1}
-				data-pm={m.id}
+				data-pm={t.id}
 			>
-				{m.id}
+				{t.label}
 			</button>
 		))}
 		<span class="label" aria-hidden="true">terminal</span>
 	</div>
 	<div class="panel" id={`${uid}-panel`} role="tabpanel" aria-labelledby={`${uid}-tab-${first.id}`}>
-		<div class="line">
+		<div class="line" hidden={first.command === null}>
 			<code>
-				<span class="prompt" aria-hidden="true">$ </span><span class="sr-only full">{first.command}</span><span class="typed" aria-hidden="true"><span class="pm">{first.id}</span><span class="rest">{first.command.slice(first.id.length)}</span></span><span class="caret" aria-hidden="true"></span>
+				<span class="prompt" aria-hidden="true">$ </span><span class="sr-only full">{firstCommand}</span><span class="typed" aria-hidden="true"><span class="pm">{tool}</span><span class="rest">{firstCommand.slice(tool.length)}</span></span><span class="caret" aria-hidden="true"></span>
 			</code>
 			<button type="button" class="copy" aria-label="Copy install command">
 				<svg class="icon-copy" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9h10v11H9zM5 15V4h10"></path></svg>
@@ -41,7 +81,13 @@ const uid = "fx-install";
 				<span class="copy-text">Copy</span>
 			</button>
 		</div>
-		<p class="next"># next: register the plugin in astro.config.mjs</p>
+		{platforms && !WORDPRESS_ORG_URL && (
+			<p class="soon" hidden={first.command !== null}>
+				<span class="dot" aria-hidden="true"></span>
+				Coming to the WordPress.org plugin directory
+			</p>
+		)}
+		<p class="next">{first.next}</p>
 		<span class="sr-only" role="status" aria-live="polite"></span>
 	</div>
 </fx-install>
@@ -49,18 +95,24 @@ const uid = "fx-install";
 <script>
 	const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+	interface TabData {
+		command: string | null;
+		next: string;
+	}
+
 	class FxInstall extends HTMLElement {
-		#commands: Record<string, string> = {};
-		#pm = "pnpm";
+		#tabs: Record<string, TabData> = {};
+		#pm = "";
 		#n = 0;
 		#timer: ReturnType<typeof setInterval> | undefined;
 		#copyTimer: ReturnType<typeof setTimeout> | undefined;
 
 		connectedCallback() {
-			this.#commands = JSON.parse(this.dataset.commands ?? "{}");
+			this.#tabs = JSON.parse(this.dataset.tabs ?? "{}");
 			const tabs = [...this.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+			this.#pm = tabs[0]?.dataset.pm ?? "";
 			for (const tab of tabs) {
-				tab.addEventListener("click", () => this.#select(tab.dataset.pm ?? "pnpm", true));
+				tab.addEventListener("click", () => this.#select(tab.dataset.pm ?? this.#pm, true));
 				tab.addEventListener("keydown", (event) => {
 					const i = tabs.indexOf(tab);
 					let next = -1;
@@ -71,14 +123,14 @@ const uid = "fx-install";
 					if (next < 0) return;
 					event.preventDefault();
 					tabs[next]!.focus();
-					this.#select(tabs[next]!.dataset.pm ?? "pnpm", true);
+					this.#select(tabs[next]!.dataset.pm ?? this.#pm, true);
 				});
 			}
 			this.querySelector(".copy")?.addEventListener("click", () => this.#copy());
 			this.#n = this.#command().length;
 			this.#render();
 
-			if (reduceMotion()) return;
+			if (reduceMotion() || !this.#command()) return;
 			const io = new IntersectionObserver((entries) => {
 				if (entries.some((e) => e.isIntersecting)) {
 					io.disconnect();
@@ -94,18 +146,26 @@ const uid = "fx-install";
 		}
 
 		#command() {
-			return this.#commands[this.#pm] ?? "";
+			return this.#tabs[this.#pm]?.command ?? "";
 		}
 
 		#render() {
+			const tab = this.#tabs[this.#pm];
 			const cmd = this.#command();
+			const tool = cmd.split(" ")[0] ?? "";
 			const typed = cmd.slice(0, this.#n);
 			const pm = this.querySelector<HTMLElement>(".pm");
 			const rest = this.querySelector<HTMLElement>(".rest");
 			const full = this.querySelector<HTMLElement>(".full");
-			if (pm) pm.textContent = typed.slice(0, this.#pm.length);
-			if (rest) rest.textContent = typed.slice(this.#pm.length);
+			const line = this.querySelector<HTMLElement>(".line");
+			const soon = this.querySelector<HTMLElement>(".soon");
+			const next = this.querySelector<HTMLElement>(".next");
+			if (pm) pm.textContent = typed.slice(0, tool.length);
+			if (rest) rest.textContent = typed.slice(tool.length);
 			if (full) full.textContent = cmd;
+			if (line) line.hidden = !tab?.command;
+			if (soon) soon.hidden = Boolean(tab?.command);
+			if (next && tab) next.textContent = tab.next;
 			this.classList.toggle("done", this.#n >= cmd.length);
 		}
 
@@ -132,7 +192,7 @@ const uid = "fx-install";
 				if (on) this.querySelector('[role="tabpanel"]')?.setAttribute("aria-labelledby", tab.id);
 			}
 			this.classList.remove("copied");
-			if (animate && !reduceMotion()) this.#type();
+			if (animate && !reduceMotion() && this.#command()) this.#type();
 			else {
 				clearInterval(this.#timer);
 				this.#n = this.#command().length;
@@ -303,6 +363,34 @@ const uid = "fx-install";
 
 	.copied .icon-done {
 		display: inline;
+	}
+
+	/* WordPress before its WordPress.org listing: a line in place of the command. */
+	.line[hidden],
+	.soon[hidden] {
+		display: none;
+	}
+
+	.soon {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 46px;
+		margin: 0;
+		padding: 10px 18px;
+		font-family: var(--fx-font-body);
+		font-size: 16px;
+		line-height: 26px;
+		font-weight: 600;
+		color: #e6edf2;
+	}
+
+	.dot {
+		width: 8px;
+		height: 8px;
+		flex: none;
+		border-radius: 50%;
+		background: #ffd23f;
 	}
 
 	.next {

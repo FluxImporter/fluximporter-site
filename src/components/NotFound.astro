@@ -1,7 +1,7 @@
 ---
 // 404 page body (NotFound.dc.html): feed bars that miss their target, the message, a search
 // button that opens the header search, and links back to the docs and home.
-import { DOCS_URL } from "../site";
+import { DOCS_URL, WORDPRESS_DOCS_URL } from "../site";
 ---
 
 <div class="fx-404 fx-splash not-content">
@@ -25,6 +25,7 @@ import { DOCS_URL } from "../site";
 		</fx-404-search>
 		<div class="links up u5">
 			<a href={DOCS_URL}>EmDash docs</a>
+			<a href={WORDPRESS_DOCS_URL}>WordPress docs</a>
 			<a href="/">Home</a>
 		</div>
 	</div>
@@ -174,7 +175,9 @@ import { DOCS_URL } from "../site";
 
 	.links {
 		display: flex;
-		gap: 20px;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0 20px;
 		font-weight: 600;
 	}
 

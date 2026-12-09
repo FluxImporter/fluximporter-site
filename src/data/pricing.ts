@@ -1,6 +1,6 @@
 /**
  * Plans and prices on /pricing/. Prices are per year, excluding VAT, in whole units of each
- * currency. Flux Importer Pro is in development: nothing here can be bought yet.
+ * currency. Flux Importer Pro is built and goes on sale at launch: nothing here can be bought yet.
  */
 
 export type Currency = "usd" | "eur";
@@ -13,8 +13,8 @@ export const CURRENCIES: readonly { id: Currency; label: string; symbol: string 
 	{ id: "eur", label: "EUR", symbol: "€" },
 ];
 
-/** Whether a listed item exists today. */
-export type ItemStatus = "available" | "in-development" | "planned";
+/** Whether a listed item exists today: "launch" is built and comes with Flux Importer Pro at launch. */
+export type ItemStatus = "available" | "launch" | "planned";
 
 export interface Item {
 	text: string;
@@ -25,17 +25,18 @@ export interface Item {
 export const CORE = {
 	name: "Core",
 	price: "Free",
-	licence: "MIT",
-	summary: "The importer itself, open source.",
+	licence: "MIT or GPL",
+	summary: "The importer itself, for EmDash (MIT licence) and WordPress (GPL-2.0-or-later).",
 	items: [
 		{ text: "CSV, JSON, JSON Lines, XML and XLSX files, and URL feeds" },
+		{ text: "URL feeds with paging, a saved credential, and ETag and Last-Modified checks" },
 		{ text: "Visual mapping wizard, with optional AI suggestions (bring your own key)" },
 		{ text: "Dry run before every import" },
-		{ text: "Schedules for URL feeds" },
+		{ text: "Schedules for URL feeds, and a webhook trigger to start a run" },
 		{ text: "Run notifications: a summary email per scheduled run, plus alerts" },
 		{ text: "Rollback of any run" },
 		{ text: "Record rules" },
-		{ text: "MCP tools for AI agents" },
+		{ text: "Tools for AI agents: MCP on EmDash, the Abilities API on WordPress" },
 		// Typed as Item[] so a later planned item still shows its badge.
 	] satisfies Item[] as Item[],
 };
@@ -50,7 +51,7 @@ export interface ProTier {
 
 export const PRO = {
 	name: "Flux Importer Pro",
-	status: "in-development" as ItemStatus,
+	status: "launch" as ItemStatus,
 	founderOffer: "founders get 40% off the first year",
 	tiers: [
 		{
@@ -75,9 +76,10 @@ export const PRO = {
 			renewal: { usd: 399, eur: 399 },
 		},
 	] satisfies ProTier[],
-	/** What every Pro tier includes. Everything in Pro is in development unless marked planned. */
+	/** What every Pro tier includes. Everything in Pro is built unless marked planned. */
 	includes: [
-		{ text: "Paid connectors: FTP, SFTP and FTPS file servers, and SQL Server" },
+		{ text: "Connectors on EmDash and WordPress: FTP, FTPS and SFTP file servers, and SQL Server" },
+		{ text: "One licence for both platforms: a site's domain uses one seat, whichever platforms activate it" },
 		{ text: "MySQL and PostgreSQL connectors", status: "planned" },
 		{
 			text: "Flux Relay: a small service you run next to a database or file server, so a site that can only make HTTPS requests can import from it",
@@ -92,25 +94,31 @@ export type Reach = "Direct" | "Via Flux Relay";
 
 export interface PlatformRow {
 	source: string;
+	/** EmDash on Node, on Cloudflare Workers, and as a sandboxed plugin. */
 	node: Reach;
 	workers: Reach;
 	sandboxed: Reach;
+	wordpress: Reach;
 }
 
 // From the connector spike (FluxImporter/emdash spikes/connectors/FEASIBILITY.md, 2026-11-25):
 // native Node ran all three drivers; on local workerd plain FTP worked, SQL Server only without
 // encryption, SFTP only with workarounds and FTPS failed; EmDash's sandbox allows HTTPS only.
 // Pro's Workers build therefore registers no direct connectors: Workers go through Flux Relay.
+// WordPress Pro (FluxImporter/fluximporter-pro) adds FTP, FTPS (cURL) and SFTP (phpseclib) as direct
+// sources, and SQL Server only as a Flux Relay setup (connectors.md section 1).
+const RELAY = "Via Flux Relay";
 export const PLATFORMS: PlatformRow[] = [
-	{ source: "FTP", node: "Direct", workers: "Via Flux Relay", sandboxed: "Via Flux Relay" },
-	{ source: "SFTP", node: "Direct", workers: "Via Flux Relay", sandboxed: "Via Flux Relay" },
-	{ source: "FTPS", node: "Direct", workers: "Via Flux Relay", sandboxed: "Via Flux Relay" },
-	{ source: "SQL Server", node: "Direct", workers: "Via Flux Relay", sandboxed: "Via Flux Relay" },
+	{ source: "FTP", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
+	{ source: "SFTP", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
+	{ source: "FTPS", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
+	{ source: "SQL Server", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: RELAY },
 	{
 		source: "HTTPS sources (URL feeds, APIs)",
 		node: "Direct",
 		workers: "Direct",
 		sandboxed: "Direct",
+		wordpress: "Direct",
 	},
 ];
 

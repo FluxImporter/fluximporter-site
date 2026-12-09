@@ -15,8 +15,8 @@ export const FAQ: Faq[] = [
 		id: "pro-includes",
 		question: "What does Pro include?",
 		answer: [
-			"Everything in the free Core plugin, plus the paid connectors (FTP, SFTP and FTPS file servers, and SQL Server; MySQL and PostgreSQL are planned), Flux Relay, the Pro operations features as they're built, and updates and email support while your licence is active.",
-			"Pro is in development. Nothing in Pro can be bought yet; join the waitlist to hear when it can.",
+			"Everything in the free Core plugin, plus the paid connectors on EmDash and WordPress (FTP, FTPS and SFTP file servers, and SQL Server; MySQL and PostgreSQL are planned), Flux Relay, the Pro operations features as they're built, and updates and email support while your licence is active.",
+			"Pro goes on sale at launch. Nothing in Pro can be bought yet; join the waitlist to hear when it can.",
 		],
 	},
 	{
@@ -63,9 +63,9 @@ export const FAQ: Faq[] = [
 	},
 	{
 		id: "platforms",
-		question: "Do the connectors work on Cloudflare Workers or in sandboxed plugins?",
+		question: "Do the connectors work on WordPress, Cloudflare Workers or in sandboxed plugins?",
 		answer: [
-			"It depends on the source. HTTPS sources work everywhere. File servers and SQL Server connect directly on Node, and through Flux Relay on Cloudflare Workers and from sandboxed plugins.",
+			"It depends on the source. HTTPS sources work everywhere. On EmDash, file servers and SQL Server connect directly on Node, and through Flux Relay on Cloudflare Workers and from sandboxed plugins. On WordPress, file servers connect directly and SQL Server goes through Flux Relay.",
 		],
 		link: { text: "See which sources work where", href: "#platforms" },
 	},
@@ -73,9 +73,9 @@ export const FAQ: Faq[] = [
 		id: "core-free",
 		question: "Is the core really free?",
 		answer: [
-			"Yes. The Flux Importer plugin for EmDash is open source under the MIT licence, and everything it does today is free, including schedules, rollback and the MCP tools for AI agents.",
+			"Yes. Both Flux Importer plugins are open source, the EmDash plugin under the MIT licence and the WordPress plugin under GPL-2.0-or-later, and everything they do today is free, including schedules, rollback and the tools for AI agents.",
 		],
-		link: { text: "The source on GitHub", href: "https://github.com/FluxImporter/emdash" },
+		link: { text: "The source on GitHub", href: "https://github.com/FluxImporter" },
 	},
 	{
 		id: "founders",

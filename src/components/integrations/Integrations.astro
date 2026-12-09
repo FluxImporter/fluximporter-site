@@ -1,6 +1,7 @@
 ---
-// /integrations/: every source, available or not, from src/data/integrations.ts, with filters by
-// status and plan. Without JavaScript the filters stay hidden and the whole table shows.
+// /integrations/: every source, available or not, from src/data/integrations.ts, with how it works
+// on EmDash and on WordPress and filters by status and plan, then how SQL Server and the other Pro
+// sources go through Flux Relay. Without JavaScript the filters stay hidden and the whole table shows.
 import { CUSTOM_CONNECTOR_FROM } from "../../data/pricing";
 import { INTEGRATIONS, type IntegrationStatus, PLANS, STATUSES } from "../../data/integrations";
 import Marketing from "../marketing/Marketing.astro";
@@ -9,7 +10,7 @@ import StatusBadge from "../marketing/StatusBadge.astro";
 
 const BADGE = {
 	Available: "available",
-	"In development": "in-development",
+	"At launch": "launch",
 	Planned: "planned",
 	Vote: "vote",
 } as const satisfies Record<IntegrationStatus, string>;
@@ -25,7 +26,7 @@ const UNDECIDED = "To be decided";
 	class="fx-integrations"
 	eyebrow="Integrations"
 	title="Where your content comes from"
-	lede="The file formats and feeds Flux Importer reads today, what's being built, and what's next. Request a source, or vote for one already listed."
+	lede="What Flux Importer reads on EmDash and WordPress: the free formats and feeds, the Flux Importer Pro connectors, and what's next. Request a source, or vote for one already listed."
 >
 	<section aria-labelledby="sources">
 		<div class="mk-inner">
@@ -51,14 +52,15 @@ const UNDECIDED = "To be decided";
 
 			<div class="mk-table-wrap">
 				<table>
-					<caption>Sources, with their status, plan and where they run</caption>
+					<caption>Sources, with their status, plan and how they work on EmDash and on WordPress</caption>
 					<thead>
 						<tr>
 							<th scope="col">Source</th>
 							<th scope="col">Category</th>
 							<th scope="col">Status</th>
 							<th scope="col">Plan</th>
-							<th scope="col">Runs on</th>
+							<th scope="col">EmDash</th>
+							<th scope="col">WordPress</th>
 							<th scope="col">Notes</th>
 							<th scope="col"><span class="sr-only">Request</span></th>
 						</tr>
@@ -70,7 +72,8 @@ const UNDECIDED = "To be decided";
 								<td>{i.category}</td>
 								<td><StatusBadge status={BADGE[i.status]} /></td>
 								<td>{i.plan ?? UNDECIDED}</td>
-								<td>{i.runtime ?? UNDECIDED}</td>
+								<td>{i.emdash ?? UNDECIDED}</td>
+								<td>{i.wordpress ?? UNDECIDED}</td>
 								<td>{i.note ?? ""}</td>
 								<td>
 									{(i.status === "Planned" || i.status === "Vote") && (
@@ -86,9 +89,36 @@ const UNDECIDED = "To be decided";
 			</div>
 			<p class="empty" hidden>No sources match these filters.</p>
 			<p class="mk-fine">
-				Statuses: <strong>Available</strong> is in the released plugin. <strong>In development</strong> is
-				being built. <strong>Planned</strong> is on the roadmap, with no date yet. <strong>Vote</strong> isn't
-				planned yet: requests decide.
+				Statuses: <strong>Available</strong> is in the released free plugins. <strong>At launch</strong> is
+				built, and comes with Flux Importer Pro when it goes on sale. <strong>Planned</strong> is on the roadmap,
+				with no date yet. <strong>Vote</strong> isn't planned yet: requests decide.
+			</p>
+		</div>
+	</section>
+
+	<section aria-labelledby="relay">
+		<div class="mk-inner">
+			<div class="mk-heading">
+				<h2 id="relay">SQL Server and Flux Relay</h2>
+				<p>
+					Flux Relay is a small service you run next to your database or file server. It runs your SQL Server
+					query on a timetable and serves the rows as JSON Lines over HTTPS, and the site reads them as a URL
+					source with a credential. A Relay instance doesn't use one of your licence's seats.
+				</p>
+			</div>
+			<ul class="mk-list">
+				<li>
+					<strong>WordPress</strong> connects to FTP, FTPS and SFTP servers itself, from the site's PHP, and reads
+					SQL Server through Relay. See <a class="mk-link" href="/wordpress/pro/relay/">SQL Server through Flux Relay</a>.
+				</li>
+				<li>
+					<strong>EmDash on Node</strong> connects to every Pro source itself, SQL Server included. On{" "}
+					<strong>Cloudflare Workers</strong>, and in sandboxed sites, which can only make HTTPS requests, every Pro
+					source goes through Relay. See <a class="mk-link" href="/emdash/pro/relay/">Flux Relay</a>.
+				</li>
+			</ul>
+			<p class="mk-fine">
+				One Flux Importer Pro licence covers EmDash and WordPress. <a class="mk-link" href="/pricing/#platforms">Which sources work where</a> has the full table.
 			</p>
 		</div>
 	</section>
