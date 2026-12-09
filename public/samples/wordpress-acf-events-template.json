@@ -1,0 +1,76 @@
+{
+  "format": "fluximporter.template",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-09T17:14:14.579Z",
+  "generator": {
+    "plugin": "fluximporter",
+    "version": "0.10.0"
+  },
+  "name": "WordPress events",
+  "description": "Events and their ACF fields from the WordPress REST API",
+  "template": {
+    "version": 1,
+    "source": {
+      "format": "json",
+      "paging": {
+        "kind": "link"
+      }
+    },
+    "collection": "events",
+    "locale": "en",
+    "key": {
+      "from": "id"
+    },
+    "slug": {
+      "from": "slug"
+    },
+    "fields": {
+      "title": {
+        "from": "title.rendered",
+        "type": "text"
+      },
+      "content": {
+        "from": "content.rendered",
+        "type": "portableText",
+        "format": "html"
+      },
+      "venue": {
+        "from": "acf.venue",
+        "type": "text"
+      },
+      "starts": {
+        "from": "acf.starts",
+        "type": "date",
+        "format": "yyyy-MM-dd HH:mm:ss",
+        "tz": "Europe/London"
+      },
+      "price": {
+        "from": "acf.price",
+        "type": "number"
+      },
+      "sold_out": {
+        "from": "acf.sold_out",
+        "type": "boolean"
+      },
+      "event_type": {
+        "from": "acf.event_type",
+        "type": "select"
+      },
+      "audience": {
+        "from": "acf.audience",
+        "type": "multiSelect"
+      },
+      "poster": {
+        "from": "acf.poster.url",
+        "type": "image",
+        "alt": {
+          "from": "acf.poster.alt"
+        }
+      },
+      "booking_url": {
+        "from": "acf.booking_url",
+        "type": "text"
+      }
+    }
+  }
+}

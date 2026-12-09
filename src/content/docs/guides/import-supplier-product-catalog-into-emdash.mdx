@@ -1,0 +1,186 @@
+---
+title: Import a supplier product catalog into EmDash on a schedule
+description: Import a supplier's product feed into EmDash every day with Flux Importer. Set your prices from theirs, update stock without touching your own edits, and unpublish discontinued products.
+lede: A supplier publishes its catalog as a feed, and your EmDash site should follow it every day. Set it up once with a template keyed by SKU, and each morning's run updates prices and stock, adds new products and takes discontinued ones offline.
+platform: emdash
+plan: free
+published: 2026-12-09
+updated: 2026-12-09
+sidebar:
+  label: Supplier product catalog
+  order: 4
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can I import the supplier's XML, JSON or Excel feed instead of CSV?
+    a: Yes. The same steps work for CSV, JSON, JSON Lines, XML and XLSX. XML needs a records path, the place in the file where the products are, and so does JSON when its products aren't a top-level list. An XLSX workbook can be up to 10 MiB, other feeds up to 50 MiB by default.
+  - q: How do I add my markup to the supplier's price?
+    a: Map the price with an expression instead of a column, such as $round($number(trade_price) * 1.8, 2) for an 80% markup rounded to cents. The dry run shows the result for every product before anything is written.
+  - q: What happens when a discontinued product comes back?
+    a: It is published again. Unpublished entries stay on the site as drafts, and when the SKU returns to the feed, the next import that publishes puts the entry back live.
+  - q: Do I need Flux Importer Pro?
+    a: Not for a feed at a web address, which the free plugin fetches over HTTP or HTTPS, with an API key if it needs one. Pro adds sources the free plugin can't reach, such as a file on an FTP, FTPS or SFTP server, or a SQL Server database.
+  - q: Does it work on Cloudflare Workers?
+    a: Yes, with a Cron Trigger in wrangler.jsonc. A scheduled run there imports in small steps, at most 3 products per trigger when it downloads images, so a large catalog takes longer than on Node.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import { CHECKOUT } from "../../../data/checkout";
+import MapLight from "../../../assets/guides/import-supplier-product-catalog-into-emdash/map-light.png";
+import MapDark from "../../../assets/guides/import-supplier-product-catalog-into-emdash/map-dark.png";
+import OptionsLight from "../../../assets/guides/import-supplier-product-catalog-into-emdash/options-light.png";
+import OptionsDark from "../../../assets/guides/import-supplier-product-catalog-into-emdash/options-dark.png";
+import ScheduleLight from "../../../assets/guides/import-supplier-product-catalog-into-emdash/schedule-light.png";
+import ScheduleDark from "../../../assets/guides/import-supplier-product-catalog-into-emdash/schedule-dark.png";
+import PreviewLight from "../../../assets/guides/import-supplier-product-catalog-into-emdash/preview-light.png";
+import PreviewDark from "../../../assets/guides/import-supplier-product-catalog-into-emdash/preview-dark.png";
+import SchedulesLight from "../../../assets/guides/import-supplier-product-catalog-into-emdash/schedules-light.png";
+import SchedulesDark from "../../../assets/guides/import-supplier-product-catalog-into-emdash/schedules-dark.png";
+
+## The short answer
+
+EmDash has no product import of its own. With [Flux Importer](/emdash/), a free, open-source plugin, a supplier feed at a web address becomes a daily import:
+
+1. Import the feed once in the wizard, into a **Products** collection, with the supplier's SKU as the import key.
+2. In **Options**, let updates change only the price and the stock, unpublish products that leave the feed, and save the import as a template.
+3. Create a **Daily** schedule for the template, with a minimum record count as a safety net.
+
+Every morning the schedule fetches the feed. Changed prices and stock are updated, new products are created, discontinued ones are unpublished, and titles or descriptions you've edited are left alone. A feed on an FTP or SFTP server works the same way with [Flux Importer Pro](/emdash/pro/){CHECKOUT.mode === "off" ? ", which goes on sale at launch" : ""}.
+
+## The sample feed
+
+The sample is a made-up homewares supplier's catalog of 12 products, with a SKU, a name, a description, a trade price, a stock count, a category and an image address:
+
+- [supplier-catalog.csv](/samples/supplier-catalog.csv), the feed on day one;
+- [supplier-catalog-update.csv](/samples/supplier-catalog-update.csv), the next day's feed: two trade prices and four stock counts change, one product is discontinued and one is new.
+
+```csv title="supplier-catalog.csv"
+sku,name,description,trade_price,stock,category,image_url
+HW-1001,Stoneware mug,"Hand-thrown mug in a speckled glaze, 350 ml.",6.20,140,Kitchen,https://www.fluximporter.com/samples/images/hw-1001.jpg
+HW-1002,Stoneware bowl,"Deep bowl for soup or noodles, 15 cm across.",7.90,96,Kitchen,https://www.fluximporter.com/samples/images/hw-1002.jpg
+```
+
+You can use the first file's address, `https://www.fluximporter.com/samples/supplier-catalog.csv`, as the feed while you follow along.
+
+## Before you start
+
+- Flux Importer is [installed](/emdash/), and you're signed in as an Administrator.
+- The site has a **Products** collection with **Title** (string), **Description** (text), **Price** (number), **Stock** (integer), **Category** (string) and **Image** (image) fields. Create it under **Content Types**.
+- If the supplier's feed needs an API key, store it as a [credential](/emdash/guides/url-sources/#credentials) first. Never put a key in the address.
+
+## Import the feed once
+
+<Steps>
+
+1. **Fetch the feed.** Choose **New import**, then **From a URL**. Enter the feed's **Address** and a **Name**, such as Supplier catalog, and choose **Fetch**. The address ends in `.csv`, so it's read as CSV: "12 records · 7 keys". Choose **Next: Target** and pick **Products**.
+
+2. **Map the columns.** Name matching does most of it: `sku` to the **Key** row, and `name`, `description`, `stock`, `category` and `image_url` to their fields. It also offers `trade_price` for **Price**, marked to check, because the names don't quite match.
+
+   Your price isn't the supplier's, so build it instead. Select the **Price** row, choose **Expression** under **Value from**, and enter:
+
+   ```text
+   $round($number(trade_price) * 1.8, 2)
+   ```
+
+   CSV values are text, so `$number` reads the trade price first. This one adds 80% and rounds to cents.
+
+   <AdminScreenshot
+   	alt="the Map step: sku as the key, name, description, stock, category and image_url matched by name, and Price built from a JSONata expression"
+   	light={MapLight}
+   	dark={MapDark}
+   	caption="Map: the price comes from an expression on the supplier's trade price."
+   />
+
+3. **Choose the options.** Keep **Create and update**, so new SKUs create products. Under **Update only these fields**, tick **Price** and **Stock**: new products get every field, and later runs only change those two. Under **Missing from the feed**, choose **Unpublish them**. Tick **Save as template** and name it Supplier catalog.
+
+   <AdminScreenshot
+   	alt="the Options step: Create and update, Update only these fields with Price and Stock ticked, Publish, Missing from the feed set to Unpublish them, 25%, and Save as template ticked"
+   	light={OptionsLight}
+   	dark={OptionsDark}
+   	caption="Options: the feed owns the price and the stock; everything else is yours to edit."
+   />
+
+4. **Check and run.** **Preview** counts **12 to create**, with each product's price, such as 6.20 becoming 11.16. Choose **Run import**. Each image is downloaded into EmDash's media library, once.
+
+</Steps>
+
+## Schedule it
+
+Open the **Schedules** tab and choose **New schedule**:
+
+- **Name**: Supplier catalog, daily.
+- **Template** and **Source**: Supplier catalog.
+- **When it runs**: **Daily**, at a **Time (UTC)** after the supplier updates the feed, such as 05:00.
+- **Fail the run when the source has fewer than this many records**: a number well below the catalog's size, such as 10. A feed that comes back nearly empty then stops the run before it changes anything.
+- **Email these addresses**: who should hear about problems. **Only when something went wrong** is the default. Emails go through EmDash's email provider, under **Settings → Email**.
+
+<AdminScreenshot
+	alt="the New schedule form: Supplier catalog template and source, Daily at 05:00 UTC, publish, at least 10 records, and an email address for problems"
+	light={ScheduleLight}
+	dark={ScheduleDark}
+	maxWidth={640}
+	caption="A daily schedule with a minimum record count and email on problems."
+/>
+
+## The next morning
+
+The supplier's feed now has the next day's catalog. To see what the run will do, dry-run the template on the saved source in the wizard. Choose **Will change** to list only the products that change:
+
+<AdminScreenshot
+	alt="the Preview step on the next day's feed: 1 to create, 5 to update, 6 unchanged, 1 missing to unpublish; the updates change only price and stock"
+	light={PreviewLight}
+	dark={PreviewDark}
+	caption="Five price and stock updates, one new product, and one discontinued product to unpublish."
+/>
+
+- **Five updates**, each changing only `price` and `stock`. Before this run, an editor renamed HW-1002 to "Speckled stoneware bowl" in EmDash. Its row isn't here: the feed's name for it is ignored, because updates may only change the price and the stock.
+- **One new product**, HW-3003, created with every field.
+- **HW-2003, discontinued**, is unpublished. It stays in EmDash as a draft.
+
+The scheduled run does the same at 05:00, or at once with **Run now**. If a run went wrong, [roll it back](/emdash/guides/rollback/) from the **Jobs** tab: prices and stock go back, the new product is deleted, and the discontinued one is published again. The schedule then pauses until you switch it back on.
+
+## When the feed breaks
+
+Suppliers' feeds fail in quiet ways: an export that stops halfway, or a file with only its header row. With the minimum set to 10, a feed with 3 products doesn't touch the catalog. The run stops with `TOO_FEW_RECORDS`, the schedule pauses, and the addresses you listed get an alert.
+
+<AdminScreenshot
+	alt="the Schedules tab: Supplier catalog, daily, paused because the source had too few records"
+	light={SchedulesLight}
+	dark={SchedulesDark}
+	caption="Paused: the run stopped before changing anything."
+/>
+
+Check the feed, then switch the schedule back on with its **Active** switch. Without the minimum, the missing-entries step still refuses to unpublish more than 25% of the catalog in one run, but the updates in a short feed would go through.
+
+## A feed on an FTP or SFTP server
+
+Many suppliers drop a file on a server instead of publishing a URL. [Flux Importer Pro](/emdash/pro/){CHECKOUT.mode === "off" ? ", which goes on sale at launch," : ""} adds FTP, FTPS and SFTP sources:
+
+- On **Sources**, choose **Add a source**, then the **SFTP** kind, with the host, the user, and a password or a private key. Passwords and keys are stored encrypted, as credentials.
+- **Path** can name a pattern, such as `/exports/catalog-*.csv`. Each fetch takes the newest matching file.
+- SFTP remembers the server's host key on the first connection and refuses a different one afterwards.
+- The template and the schedule stay the same: pick the SFTP source instead of the URL.
+
+On Cloudflare Workers, which can't open SFTP connections, [Flux Relay](/emdash/pro/relay/) fetches the file for the site. See [Connectors](/emdash/pro/connectors/) for every setting.
+
+## Limits and gotchas
+
+- **CSV means comma-separated UTF-8.** A semicolon-separated export isn't detected. Ask the supplier for commas, or for XLSX or JSON. See [Source formats](/emdash/reference/source-formats/).
+- **Pick the SKU as the key.** A key that changes, such as a row number, makes later runs update the wrong products or add copies.
+- **Small catalogs and the 25% limit.** With fewer than four products, one discontinued product is more than 25% and the run unpublishes nothing. Raise **Stop the run if more than this share is missing (%)** for small feeds.
+- **Images are downloaded once.** A later run reuses the stored image for the same address. If the supplier replaces images at the same address, tick **Download the file again on every run** for the field. SVG files are refused. See [Media](/emdash/guides/media/).
+- **Changing the template pauses the schedule.** A schedule keeps the template version it was set up with. After you edit the template, switch the schedule back on, or choose **Use the current version**.
+- **Times are in UTC**, as EmDash runs schedules.
+- **Sizes:** a feed can be up to 50 MiB by default, and an XLSX workbook up to 10 MiB. See [Configuration and settings](/emdash/configuration/).
+- **On Cloudflare Workers**, schedules need a Cron Trigger and import a few products per trigger. See [Schedules](/emdash/guides/schedules/#on-cloudflare-workers).
+
+For the basics of mapping and dry runs with these formats, see [Import CSV, JSON, XML and Excel into EmDash](/guides/import-csv-json-xml-excel-into-emdash/).
+
+## Questions
+
+<GuideFAQ />
+
+<GuideCTA platform="emdash" plan="free" />

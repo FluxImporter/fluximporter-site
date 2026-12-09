@@ -1,0 +1,181 @@
+---
+title: Keep WordPress and EmDash in sync while you migrate
+description: Run WordPress and EmDash side by side while you migrate. Flux Importer pulls WordPress posts into EmDash on a schedule, so new, edited and unpublished posts follow until you switch over.
+lede: While you build the EmDash site, WordPress stays live and editors keep publishing. A scheduled pull from the WordPress REST API brings every new post, edit and unpublished post across, until the day you switch over.
+platform: emdash
+plan: free
+published: 2026-12-09
+updated: 2026-12-09
+sidebar:
+  label: Sync WordPress and EmDash
+  order: 3
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can't I just run EmDash's WordPress importer again?
+    a: You can, but it won't bring edits across. EmDash's importer matches existing content by collection, slug and locale and skips what it already has, so a post edited in WordPress after the first import keeps its old version in EmDash. It's built for a one-time move.
+  - q: How often can the sync run?
+    a: Hourly, daily, weekly, or on any cron expression, such as every 30 minutes. Times are in UTC. On Node a run starts within seconds of its time; on Cloudflare Workers it starts at the next Cron Trigger.
+  - q: Does it sync changes from EmDash back to WordPress?
+    a: No. The sync is one way, from WordPress into EmDash. An edit made in EmDash can be overwritten by a later run unless you tick Never overwrite fields edited in the admin, or limit the fields an update may change.
+  - q: What happens when a post is deleted in WordPress?
+    a: Once it is in the trash it is no longer in the feed, so the next run unpublishes its EmDash entry, as it does for a post switched back to draft. Nothing is deleted in EmDash, and a rollback of that run publishes it again.
+  - q: Do I need an application password?
+    a: Not for published posts, which the REST API shows to anyone. It's still worth it, because it lets the import read titles exactly as they were typed, without HTML entities, and read drafts.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import CredentialLight from "../../../assets/guides/sync-wordpress-and-emdash-during-migration/credential-light.png";
+import CredentialDark from "../../../assets/guides/sync-wordpress-and-emdash-during-migration/credential-dark.png";
+import PreviewLight from "../../../assets/guides/sync-wordpress-and-emdash-during-migration/preview-light.png";
+import PreviewDark from "../../../assets/guides/sync-wordpress-and-emdash-during-migration/preview-dark.png";
+import ScheduleLight from "../../../assets/guides/sync-wordpress-and-emdash-during-migration/schedule-light.png";
+import ScheduleDark from "../../../assets/guides/sync-wordpress-and-emdash-during-migration/schedule-dark.png";
+import SchedulesLight from "../../../assets/guides/sync-wordpress-and-emdash-during-migration/schedules-light.png";
+import SchedulesDark from "../../../assets/guides/sync-wordpress-and-emdash-during-migration/schedules-dark.png";
+
+## The short answer
+
+EmDash's [WordPress importer](https://docs.emdashcms.com/migration/from-wordpress/) makes a one-time copy. Run it again and it skips the entries it already has, so posts edited in WordPress since then keep their old version in EmDash. That's fine on the day you switch, and a problem for the weeks before, while editors still publish in WordPress.
+
+To keep EmDash current until then, pull the posts from the WordPress REST API on a schedule with [Flux Importer](/emdash/), a free, open-source plugin:
+
+1. Save the posts endpoint as a URL source, with an application password as its credential.
+2. Import it once with a template keyed by the WordPress post ID, set to unpublish posts that leave the feed.
+3. Schedule the template, hourly for example.
+
+Each run then creates the new posts, updates the edited ones and unpublishes the ones that were unpublished or deleted in WordPress. When nothing changed, it imports nothing.
+
+## Before you start
+
+- Flux Importer is [installed](/emdash/), and you're signed in as an Administrator.
+- WordPress is reachable over HTTPS at a public address.
+- EmDash has a **Posts** collection with a title, Portable Text content, a featured image, and the **Categories** and **Tags** taxonomies.
+- `EMDASH_ENCRYPTION_KEY` is set, so the site can store credentials. See [The encryption key](/emdash/guides/url-sources/#the-encryption-key).
+
+## Step 1: store an application password
+
+The REST API shows published posts to anyone, but with a signed-in user it can send more: titles exactly as typed (`title.raw`), and drafts. Without it, titles come HTML-escaped, so "Tea & cake" arrives as `Tea &#038; cake`.
+
+In WordPress, open **Users → Profile**, add an **Application Password** named Flux Importer, and copy it. WordPress offers application passwords over HTTPS. The request sends it as HTTP Basic authentication, so encode your user name and the password together:
+
+```sh
+printf '%s' 'editor:abcd efgh ijkl mnop qrst uvwx' | base64
+```
+
+In EmDash, open **Imports → Sources**, choose **Add a credential**, and enter:
+
+- **Name**: `wordpress-app-password`
+- **Kind**: **Sent as a header**
+- **Header**: `Authorization`
+- **Value**: `Basic ` followed by the encoded text
+
+<AdminScreenshot
+	alt="the Add a credential dialog: name wordpress-app-password, sent as a header, the Authorization header, and a hidden value"
+	light={CredentialLight}
+	dark={CredentialDark}
+	maxWidth={512}
+	caption="The credential is stored encrypted and never shown again."
+/>
+
+The credential is sent only to the source's own host, on every page of the feed.
+
+## Step 2: import the posts once
+
+<Steps>
+
+1. **Fetch the posts.** Choose **New import**, then the **From a URL** tab. Enter a **Name**, such as WordPress posts, pick the credential, and use this **Address**:
+
+   ```text
+   https://wp.example.com/wp-json/wp/v2/posts?per_page=100&context=edit&_embed=wp:term,wp:featuredmedia
+   ```
+
+   `context=edit` returns the raw title, and `_embed` adds each post's categories, tags and featured image to the response. Choose **Fetch**, set **Format** to **JSON**, and set **Next page** to **From the Link header**, so every page is imported.
+
+2. **Map the posts.** On **Target**, pick **Posts**. On **Map**, set these rows. Three of them read inside the embedded data with an expression: select the row, choose **Expression** under **Value from**, and type it.
+
+   - **Key**: `id`, the WordPress post ID.
+   - **Slug**: `slug`.
+   - **Title**: `title.raw`, as **Text**.
+   - **Content**: `content.rendered`, as **Portable Text** with **Source format** HTML.
+   - **Featured image**: the expression ``_embedded.`wp:featuredmedia`[0].source_url``, as **Image**, with the alt text expression ``_embedded.`wp:featuredmedia`[0].alt_text``.
+   - **Categories**: the expression ``_embedded.`wp:term`[0].name``, with **Match terms by** Label and **Create missing terms** on.
+   - **Tags**: the expression ``_embedded.`wp:term`[1].name``, with the same settings.
+
+   Or skip the mapping: import [wordpress-posts-template.json](/samples/wordpress-posts-template.json) on the **Templates** tab and load it under **Start from a template**.
+
+3. **Set the options.** Under **Missing from the feed**, choose **Unpublish them**. Tick **Save as template** and name it WordPress posts.
+
+4. **Check and run.** **Preview** fetches every page and dry-runs the import. Here it counts **5 to create**, each featured image listed as new media. Choose **Run import**.
+
+</Steps>
+
+## Step 3: schedule it
+
+Open the **Schedules** tab and choose **New schedule**. Pick the **WordPress posts** template and source, choose **Hourly** under **When it runs**, and set the minute. Keep **Publish them**, and **As the template sets** for missing entries. Choose **Create schedule**.
+
+<AdminScreenshot
+	alt="the New schedule form: WordPress posts template and source, Hourly at minute 15, Publish them"
+	light={ScheduleLight}
+	dark={ScheduleDark}
+	maxWidth={640}
+	caption="An hourly schedule. Times are in UTC."
+/>
+
+## What a run brings across
+
+On the WordPress side, an editor changes a post's title, publishes a post that was a draft, and switches another post back to draft. A dry run of the template shows exactly what the next scheduled run will do:
+
+<AdminScreenshot
+	alt="the Preview step: 1 to create, 1 to update, 3 unchanged, 1 missing to unpublish, with the title change and the unpublished post listed"
+	light={PreviewLight}
+	dark={PreviewDark}
+	caption="One new post, one edited title, three unchanged, and one post unpublished because it left the feed."
+/>
+
+The scheduled run then does it: the new post is created and published, the title is updated, and the post that went back to draft in WordPress is unpublished in EmDash. Choose **Run now** on the schedule to run it straight away. The **Last run** column then says "Started an import." On the next run, with nothing changed in WordPress, it says "The feed had not changed, so nothing was imported."
+
+<AdminScreenshot
+	alt="the Schedules tab: WordPress posts, hourly at minute 15; last run: the feed had not changed, so nothing was imported"
+	light={SchedulesLight}
+	dark={SchedulesDark}
+	caption="An unchanged feed costs one fetch and imports nothing."
+/>
+
+Every scheduled run is a job on the **Jobs** tab, and can be [rolled back](/emdash/guides/rollback/) like any import.
+
+## Drafts
+
+Flux Importer publishes or saves as drafts per run, not per record, so drafts need an import of their own:
+
+- a second source, with `status=draft,pending` added to the address and the same credential, since WordPress only lists drafts to a signed-in user;
+- a second template, with its own **Owner** under **Advanced**, and **Missing from the feed** left at **Leave them**;
+- **Draft** under **Status**, or **Save them as drafts** on its schedule.
+
+A draft brought in this way belongs to the drafts template. When it's published in WordPress, the posts sync updates and publishes it, but it won't unpublish it later, because it didn't create it. Unless editors need to see drafts in EmDash before the switch, import drafts once, when you switch.
+
+## On the day you switch
+
+Switch the schedule off with its **Active** switch, or delete it. The entries stay. Then point your domain at EmDash.
+
+## Limits and gotchas
+
+- **The publish date is the import's.** EmDash dates an entry from its first publication, so each post's date in EmDash is when it was first imported, not its WordPress date. If your theme shows or sorts by date, add a datetime field and map `date_gmt` to it with a **Date** mapping. EmDash's own importer keeps WordPress dates.
+- **Use one importer per collection.** Flux Importer finds entries by the keys it imported, not by slug. A post EmDash's importer already brought in can't be taken over: the record fails with `emdash_slug_conflict`, and no copy is made.
+- **Use WordPress's own address.** WordPress writes the next page's address with its configured site address. If your source address differs, say `example.com` against `www.example.com`, the fetch stops with `PAGING_OTHER_HOST`. Use the address in WordPress's **Settings → General**.
+- **Large sites:** WordPress returns at most 100 posts a page, and **Most pages** is 100 by default, so raise it above 10,000 posts.
+- **Edits made in EmDash can be overwritten** by a later run that imports the post. Tick **Never overwrite fields edited in the admin**, or use **Update only these fields**. See [Record rules](/emdash/guides/record-rules/).
+- **A safety limit on unpublishing.** If more than 25% of the posts leave the feed at once, the run unpublishes nothing and the schedule pauses until you check. See [Missing entries](/emdash/guides/missing-entries/).
+- **On Cloudflare Workers**, schedules need a Cron Trigger, and with images and taxonomies mapped they import 3 posts per trigger. See [Schedules](/emdash/guides/schedules/#on-cloudflare-workers).
+- **Comments, menus and authors** aren't part of this sync.
+
+For the custom fields of other post types, see [Move WordPress custom fields and ACF data to EmDash](/guides/move-wordpress-custom-fields-acf-to-emdash/).
+
+## Questions
+
+<GuideFAQ />
+
+<GuideCTA platform="emdash" plan="free" />

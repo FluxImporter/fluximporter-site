@@ -1,0 +1,205 @@
+---
+title: Move WordPress custom fields and ACF data to EmDash
+description: How to move WordPress custom fields and ACF values into typed EmDash fields with Flux Importer. Read them from the REST API, map each field, check a dry run, then import.
+lede: Read an ACF field group from the WordPress REST API and put each value into an EmDash field of the right type, so dates stay dates, a select stays a select, and images land in EmDash's media library.
+platform: emdash
+plan: free
+published: 2026-12-09
+updated: 2026-12-09
+sidebar:
+  label: WordPress custom fields and ACF
+  order: 2
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Does EmDash's own WordPress importer bring over ACF fields?
+    a: Partly. A WXR export imports the standard fields and only lists your custom meta keys as a checklist. With the EmDash Exporter plugin installed on WordPress, it can copy custom meta and ACF values into matching fields, but they keep their WordPress shape. Lists and groups become JSON, images point to the WordPress media files, and relationship fields hold WordPress IDs.
+  - q: Do I need ACF PRO?
+    a: No. The free Advanced Custom Fields plugin has the Show in REST API setting on each field group, which is all this needs. This guide was run with the free ACF 6.8.
+  - q: What about custom fields that don't come from ACF?
+    a: WordPress only puts a custom field in the REST API when it is registered with register_post_meta() and show_in_rest set to true. It then appears under meta, such as meta.price, and you map it like any other key. Unregistered meta isn't in the API at all.
+  - q: Can I import draft and private posts this way?
+    a: Yes, with a WordPress application password stored as a Flux Importer credential. The REST API only lists drafts to a signed-in user, so the request needs that header, and status=draft in the address. The guide to keeping WordPress and EmDash in sync shows how.
+  - q: Will running the import again create duplicate entries?
+    a: No. The WordPress post ID is the import key, so a later run updates the entries the first one created, or leaves them alone when nothing changed. The dry run shows which before anything is written.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import RestSetting from "../../../assets/guides/move-wordpress-custom-fields-acf-to-emdash/rest-setting.png";
+import SourceLight from "../../../assets/guides/move-wordpress-custom-fields-acf-to-emdash/source-light.png";
+import SourceDark from "../../../assets/guides/move-wordpress-custom-fields-acf-to-emdash/source-dark.png";
+import MapLight from "../../../assets/guides/move-wordpress-custom-fields-acf-to-emdash/map-light.png";
+import MapDark from "../../../assets/guides/move-wordpress-custom-fields-acf-to-emdash/map-dark.png";
+import PreviewLight from "../../../assets/guides/move-wordpress-custom-fields-acf-to-emdash/preview-light.png";
+import PreviewDark from "../../../assets/guides/move-wordpress-custom-fields-acf-to-emdash/preview-dark.png";
+import EntryLight from "../../../assets/guides/move-wordpress-custom-fields-acf-to-emdash/entry-light.png";
+import EntryDark from "../../../assets/guides/move-wordpress-custom-fields-acf-to-emdash/entry-dark.png";
+
+## The short answer
+
+EmDash has its own [WordPress importer](https://docs.emdashcms.com/migration/from-wordpress/), and it's the right tool for posts, pages, menus, authors and media. Custom fields are its weak spot. From a WXR export it writes the standard fields only, and lists your custom meta keys as a checklist. With the EmDash Exporter plugin it can copy ACF values, but they keep their WordPress shape: groups and lists become JSON, images still point at WordPress, and relationship fields hold WordPress IDs.
+
+To move custom fields into EmDash fields of the right type, read them from the WordPress REST API and map them with [Flux Importer](/emdash/), a free, open-source plugin:
+
+1. In WordPress, turn on **Show in REST API** for the ACF field group.
+2. In EmDash, create the collection, with a field of the right type for each custom field.
+3. In Flux Importer, start a **New import** from the post type's REST address, read as JSON, with pages from the `Link` header.
+4. Map each `acf.…` key to its field, check the dry run, and import.
+
+This guide does that for an events post type with eight ACF fields.
+
+## The example
+
+The WordPress site has an **Events** post type, registered with ACF, and an **Event details** field group:
+
+<div class="fx-table" role="region" aria-label="The ACF fields and the EmDash fields they go into" tabindex="0">
+
+| ACF field | ACF type | REST value | EmDash field |
+| --- | --- | --- | --- |
+| Venue | Text | `"Studio 2, Riverside Hall"` | String |
+| Starts | Date Time Picker | `"2027-03-06 10:00:00"` | Datetime |
+| Price | Number | `"35"` | Number |
+| Sold out | True / False | `false` | Boolean |
+| Event type | Select | `"workshop"` | Select |
+| Audience | Checkbox | `["adults"]` | Multi-select |
+| Poster | Image | an object with a `url` | Image |
+| Booking link | URL | `"https://…"` | URL |
+
+</div>
+
+To try the mapping without a WordPress site, download [wordpress-acf-events.json](/samples/wordpress-acf-events.json), six made-up events as the REST API returns them, and the matching template, [wordpress-acf-events-template.json](/samples/wordpress-acf-events-template.json).
+
+## Before you start
+
+- Flux Importer is [installed](/emdash/) on your EmDash site, and you're signed in as an Administrator.
+- WordPress is reachable at a public address. Flux Importer fetches from your EmDash server and refuses local and private addresses on a live site. See [Allowed hosts](/emdash/guides/url-sources/#allowed-hosts).
+- In WordPress, open the field group in **ACF → Field Groups**, then **Settings → Group Settings**, and turn on **Show in REST API**. Without it, every post's `acf` value is an empty list.
+
+  <AdminScreenshot
+  	alt="the Group Settings tab of an ACF field group in WordPress, with Show in REST API turned on"
+  	light={RestSetting}
+  	caption="WordPress: ACF puts the group's values in the REST API under acf."
+  />
+
+- The post type itself must be in the REST API. Post types created in ACF are by default; one registered in code needs `show_in_rest`.
+- In EmDash, create an **Events** collection under **Content Types**, with a Title, a Portable Text **Content** field and one field per custom field, of the types in the table above. Create the types you want now: EmDash's admin can't change a field's type later.
+
+## Check what WordPress sends
+
+The address of the import is the post type's REST route, with three settings:
+
+```text
+https://wp.example.com/wp-json/wp/v2/event?per_page=100&acf_format=standard&_fields=id,slug,title,content,acf
+```
+
+- **`per_page=100`** asks for the most posts WordPress returns at once. Flux Importer fetches the other pages.
+- **`acf_format=standard`** returns each value as the field's return format. Without it an Image field arrives as an attachment ID, such as `36`, which can't be downloaded. With it, and the return format set to Image Array, the poster is an object with its `url` and `alt`.
+- **`_fields`** keeps only the keys you'll map, so the wizard's list stays short.
+
+One event, as WordPress returns it:
+
+```json title="One event (shortened)"
+{
+  "id": 25,
+  "slug": "pottery-for-beginners",
+  "title": { "rendered": "Pottery for beginners" },
+  "content": { "rendered": "<p>Two hours at the wheel with a patient teacher.…</p>" },
+  "acf": {
+    "venue": "Studio 2, Riverside Hall",
+    "starts": "2027-03-06 10:00:00",
+    "price": "35",
+    "sold_out": false,
+    "event_type": "workshop",
+    "audience": ["adults"],
+    "poster": { "url": "https://wp.example.com/wp-content/uploads/2026/12/pottery-for-beginners-poster.png", "alt": "" },
+    "booking_url": "https://tickets.example.com/riverside/pottery-for-beginners"
+  }
+}
+```
+
+## Import the events
+
+<Steps>
+
+1. **Fetch the feed.** Open **Imports** and choose **New import**. On the **From a URL** tab, enter the **Address** above and a **Name**, such as WordPress events, and choose **Fetch**.
+
+   The address doesn't end in `.json`, so the wizard assumes CSV and can't read it. Under **How to read it**, set **Format** to **JSON**. Leave **Records path** empty: the response is a list. Under **Pages**, set **Next page** to **From the Link header**. WordPress sends the next page's address in that header, so every page is imported as one feed.
+
+   <AdminScreenshot
+   	alt="the Source step with the WordPress events address fetched, read as JSON, 6 records, and Next page set to From the Link header"
+   	light={SourceLight}
+   	dark={SourceDark}
+   	caption="Source: the REST response read as JSON, with WordPress's own paging."
+   />
+
+2. **Choose the collection.** On **Target**, pick **Events**.
+
+3. **Map the fields.** Name matching fills in what it can. Check each row against this list, and set the rest by selecting the row and choosing the key and settings in **Details**:
+
+   - **Key**: `id`, the WordPress post ID.
+   - **Slug**: `slug`.
+   - **Title**: `title.rendered`, as **Text**.
+   - **Content**: `content.rendered`, as **Portable Text** with **Source format** HTML.
+   - **Venue**: `acf.venue`, as **Text**.
+   - **Starts**: `acf.starts`, as **Date**, with **Source date format** `yyyy-MM-dd HH:mm:ss` and **Timezone** set to your WordPress timezone.
+   - **Price**: `acf.price`, as **Number**.
+   - **Sold out**: `acf.sold_out`, as **Yes or no**.
+   - **Event type**: `acf.event_type`, as **Option**.
+   - **Audience**: `acf.audience`, as **Options**. The list is taken item by item.
+   - **Poster**: `acf.poster.url`, as **Image**, with **Alt text key** `acf.poster.alt`.
+   - **Booking link**: `acf.booking_url`, as **Text**.
+
+   <AdminScreenshot
+   	alt="the Map step: id as the key, title and content from WordPress, each acf key mapped to its Events field, and the Starts row's date settings in Details"
+   	light={MapLight}
+   	dark={MapDark}
+   	caption="Map: each ACF value goes to a typed field. Starts reads ACF's local time in the site's timezone."
+   />
+
+   Choose **Next: Options**.
+
+4. **Save it as a template.** Keep the defaults, tick **Save as template** and name it, so the import can run again or on a schedule. Choose **Next: Preview**.
+
+5. **Check the dry run.** The wizard fetches every page and runs the whole import without writing: "Dry run of 6 records. Nothing is written yet.", with **6 to create**. Each record shows the value every field would get: the start time in UTC, the price as a number, the poster as "new media from" its WordPress address.
+
+   <AdminScreenshot
+   	alt="the Preview step: a dry run of 6 records, 6 to create, with each event's typed values and its poster as new media"
+   	light={PreviewLight}
+   	dark={PreviewDark}
+   	caption="Preview: the converted values, before anything is written."
+   />
+
+6. **Run the import.** Choose **Run import**. It ends with "Import complete." and **6 created**. Each poster is downloaded into EmDash's media library, and the content's HTML is converted to Portable Text.
+
+</Steps>
+
+<AdminScreenshot
+	alt="an imported event in EmDash's editor: title, Portable Text content with a heading and a list, venue, start date, price, a Sold out switch, Event type select, Audience checkboxes and the poster image"
+	light={EntryLight}
+	dark={EntryDark}
+	maxWidth={652}
+	caption="The imported event in EmDash's editor, every custom field in a field of its own type."
+/>
+
+With the sample files instead, upload `wordpress-acf-events.json` on the **Upload a file** tab, import the template on the **Templates** tab, and load it under **Start from a template**. See [Templates](/emdash/guides/templates/).
+
+Run the same import again and the dry run says **6 unchanged**: each WordPress ID matches the entry it created. Change a field in WordPress, and that event shows as **1 to update**. To keep doing that until you switch over, see [Keep WordPress and EmDash in sync while you migrate](/guides/sync-wordpress-and-emdash-during-migration/).
+
+## Limits and gotchas
+
+- **Titles arrive HTML-escaped.** `title.rendered` is what WordPress prints, so "Tea & cake" comes through as `Tea &#038; cake`, and a straight apostrophe as `&#8217;`. Read `title.raw` instead, which needs an application password and `context=edit`; the [sync guide](/guides/sync-wordpress-and-emdash-during-migration/) sets that up. Content isn't affected: the HTML conversion reads the entities.
+- **Date and time fields have no timezone.** ACF stores the time as entered on the WordPress site. Set **Timezone** to the site's timezone (WordPress **Settings → General**); EmDash stores the result in UTC.
+- **Images need a URL.** Without `acf_format=standard` an Image field is an attachment ID. With it, the return format decides the shape: Image Array gives `acf.poster.url`, Image URL gives the address itself. Each poster is downloaded once and reused on later runs. See [Media](/emdash/guides/media/).
+- **Fields that point elsewhere hold WordPress IDs.** A Relationship field returns post IDs, such as `[27, 29]`, or with `acf_format=standard` the posts themselves, each with its `ID`. Those IDs mean nothing in EmDash. If Flux Importer imported the target posts keyed by their WordPress ID, a reference field matched by **Import key** can link them. See [Taxonomies, references and bylines](/emdash/guides/taxonomies/).
+- **Lists of objects go into a JSON field.** A value that is a list of objects, or an object such as an ACF group, can be stored as it is with the **JSON** mapping type, or one part of it mapped with a dotted key, such as `acf.organiser.name`.
+- **Limits per template:** up to 5 image and file fields, and up to 3 Portable Text fields.
+- **A local WordPress needs a public address.** On a live site, the importer refuses `localhost` and private networks. For a site on your machine, use `allowPrivateNetwork` while you develop. See [Fetch from your own network in development](/emdash/guides/url-sources/#fetch-from-your-own-network-in-development).
+
+## Questions
+
+<GuideFAQ />
+
+<GuideCTA platform="emdash" plan="free" />
