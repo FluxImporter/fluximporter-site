@@ -1,0 +1,200 @@
+---
+title: Import CSV, JSON, XML and Excel into EmDash
+description: How to import a CSV, JSON, XML or Excel file into an EmDash collection with Flux Importer. Map the columns, check a dry run, import, and roll back.
+lede: Import one product list, in four formats, into an EmDash collection. You map the columns in a wizard, check a dry run that writes nothing, run the import, and see how to undo it.
+platform: emdash
+plan: free
+updated: 2026-12-09
+sidebar:
+  label: Import CSV, JSON, XML and Excel
+  order: 1
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can EmDash import a CSV file without a plugin?
+    a: No. EmDash's own importer is for WordPress content, from a WordPress export (WXR) file or a site running the EmDash Exporter plugin. To import a CSV, JSON, XML or Excel file into a collection you need a plugin such as Flux Importer, which adds an import wizard to the admin.
+  - q: Will importing the same file twice create duplicate entries?
+    a: Not when each record has a stable import key, such as a SKU. Flux Importer remembers which entry each key created, so the next import updates those entries, or leaves them as they are when nothing changed. The dry run shows which before anything is written.
+  - q: How large a file can I import?
+    a: Up to 50 MiB by default. You can change that with maxSourceBytes on fluxImporterRoutes() in astro.config.mjs. Excel workbooks are limited to 10 MiB, because a workbook is held in memory once while it's read, and pasted text to 1 MiB.
+  - q: Can I import an Excel workbook with several sheets?
+    a: One sheet per import. Name the sheet, or give its number from 1, under How to read it in the Source step; without one, the first sheet is read. Old .xls files can't be read, so save them as .xlsx first.
+  - q: Does it work on Cloudflare Workers?
+    a: Yes. Flux Importer runs on EmDash sites on Node and on Cloudflare Workers. On Workers, scheduled imports need a Cron Trigger, and the copy an Excel sheet is converted to is limited to 32 MiB.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import SourceLight from "../../../assets/guides/import-csv-json-xml-excel-into-emdash/source-light.png";
+import SourceDark from "../../../assets/guides/import-csv-json-xml-excel-into-emdash/source-dark.png";
+import MapLight from "../../../assets/guides/import-csv-json-xml-excel-into-emdash/map-light.png";
+import MapDark from "../../../assets/guides/import-csv-json-xml-excel-into-emdash/map-dark.png";
+import PreviewLight from "../../../assets/guides/import-csv-json-xml-excel-into-emdash/preview-light.png";
+import PreviewDark from "../../../assets/guides/import-csv-json-xml-excel-into-emdash/preview-dark.png";
+import RunLight from "../../../assets/guides/import-csv-json-xml-excel-into-emdash/run-light.png";
+import RunDark from "../../../assets/guides/import-csv-json-xml-excel-into-emdash/run-dark.png";
+import RollbackLight from "../../../assets/guides/import-csv-json-xml-excel-into-emdash/rollback-light.png";
+import RollbackDark from "../../../assets/guides/import-csv-json-xml-excel-into-emdash/rollback-dark.png";
+
+## The short answer
+
+EmDash's own importer brings in WordPress content, and its site transfer moves a whole EmDash site. Neither reads a CSV, JSON, XML or Excel file of your own. To import a CSV, JSON, XML or Excel file into an EmDash collection, add [Flux Importer](/emdash/), a free, open-source plugin, and use its wizard:
+
+1. Open **Imports** in the admin and choose **New import**.
+2. Upload the file, and choose the collection it goes into.
+3. Map the file's columns to the collection's fields. The wizard suggests a mapping, and offers to add the fields the collection doesn't have yet.
+4. Check the **dry run**: what every record would create or change, with nothing written yet.
+5. Choose **Run import**. If the result isn't right, roll it back from the **Jobs** tab.
+
+The rest of this guide does exactly that with a sample product list, first as CSV, then as JSON, XML and Excel.
+
+## The sample data
+
+The sample is a made-up shop's product list: 12 products, each with a SKU, a name, a price, a stock count, a category and a short description. It comes in four formats, with the same records in each:
+
+- [products.csv](/samples/products.csv)
+- [products.json](/samples/products.json)
+- [products.xml](/samples/products.xml)
+- [products.xlsx](/samples/products.xlsx)
+
+The CSV starts like this:
+
+```csv title="products.csv"
+sku,name,price,stock,category,description
+LMP-100,Desk lamp,39.50,24,Lighting,"Adjustable arm, warm white bulb included."
+LMP-101,Floor lamp,89.00,8,Lighting,"Linen shade, oak base, 1.6 m tall."
+```
+
+The `sku` column matters most. It becomes the **import key**: the value that identifies each record. Flux Importer remembers which entry each key created, so a later import of the same products updates those entries instead of adding copies.
+
+## Before you start
+
+- Flux Importer is [installed](/emdash/) on your EmDash site, with `fluxImporter()` and `fluxImporterRoutes()` registered.
+- You're signed in as an Administrator. Only Administrators can import; see [Permissions](/emdash/permissions/).
+- The site has a **Products** collection to import into. Create it under **Content Types** in the admin, with a **Title** field. That's all it needs: the wizard adds the other fields in step 3.
+
+## Import the CSV file
+
+<Steps>
+
+1. **Choose the file.** Open **Imports** in the admin sidebar and choose **New import**. On the **Upload a file** tab, choose **Choose a file** and pick `products.csv`.
+
+   The wizard reads a sample and shows "12 records · 6 keys". The **Sample** table lists each column with its first values, and says whether they look like text, numbers or dates.
+
+   <AdminScreenshot
+   	alt="the Source step of the New import wizard with products.csv loaded: 12 records, 6 keys, and a sample table of the columns"
+   	light={SourceLight}
+   	dark={SourceDark}
+   	caption="Source: the file is read, and the wizard shows a sample of its records."
+   />
+
+   Choose **Next: Target**.
+
+2. **Choose the collection.** On **Target**, pick **Products** under **Collection**. A site with more than one locale also asks which locale the entries are written in. Choose **Next: Map**.
+
+3. **Map the columns.** The wizard fills in a mapping by matching column names to fields. Here it maps `sku` to the **Key** row and `name` to **Title**, and leaves four columns unused, because the collection has no fields for them yet.
+
+   To add a field for a column, select **+ Drop a key here to propose a new field** and choose the column under **Key for the new field**, or drag the column onto that row. Do it for `price`, `stock`, `category` and `description`. Each one is listed under **New fields**, with a type guessed from the sample: `price` becomes a **number**, `stock` an **integer**, and the other two **string** fields. Give each a **Label**, such as Price.
+
+   <AdminScreenshot
+   	alt="the Map step: sku mapped to the import key, name to Title, and four proposed new fields for price, stock, category and description"
+   	light={MapLight}
+   	dark={MapDark}
+   	caption="Map: two columns matched by name, and four new fields proposed for the rest."
+   />
+
+   Choose **Next: Options**. The wizard asks **Add these fields to the collection?** and lists each one. **Add the fields** creates them and maps each column to its new field. Existing fields are never changed.
+
+4. **Choose the options.** The defaults suit a first import: **Create and update** (new keys create entries, known keys update them) and **Publish**. Choose **Draft** instead if you'd like to check the entries before they go live. Choose **Next: Preview**.
+
+5. **Check the dry run.** **Preview** runs the whole import without writing anything, and says "Dry run of 12 records. Nothing is written yet." Here the counts say **12 to create**, and the table lists each record with the value every field would get.
+
+   <AdminScreenshot
+   	alt="the Preview step: a dry run of 12 records, 12 to create, and each record's new field values"
+   	light={PreviewLight}
+   	dark={PreviewDark}
+   	caption="Preview: the dry run counts what the import would do, record by record."
+   />
+
+   If a record would fail, the table says why, field by field. Go **Back** to fix the mapping, and the dry run runs again.
+
+6. **Run the import.** Choose **Run import**. The **Run** step imports the records in batches, then says "Import complete." with the counts: **12 created**. **View the entries** opens the collection.
+
+   <AdminScreenshot
+   	alt="the Run step: Import complete, 12 created, with buttons to view the entries and download the log"
+   	light={RunLight}
+   	dark={RunDark}
+   	caption="Run: the import is done, with a log you can download as CSV."
+   />
+
+</Steps>
+
+Every step and setting is described in full in [The import wizard](/emdash/guides/wizard/).
+
+## The same data as JSON, XML or Excel
+
+The other three samples go through the same steps. Only **How to read it**, on the Source step, changes:
+
+- **`products.json`**: set **Records path** to `products`. The records are a list inside an object, `{ "exported": "…", "products": [ … ] }`. A file that is itself a list needs no path.
+- **`products.xml`**: set **Records path** to `catalog/product`. XML always needs one: the element names from the root down to the element that holds one record.
+- **`products.xlsx`**: nothing to set. The first sheet is read, with its column names in row 1. Set **Sheet** or **Header row** when yours differ.
+
+Without a records path, the wizard stops on the Source step and says what's missing, for example "The document is an object; set source.records to the path of its records array".
+
+A few things differ between formats:
+
+- **JSON** keeps its types: `39.5` is already a number. Nested values are named with dots, as in `price.amount`.
+- **XML** reads every value as text. Each child element becomes a key; an attribute is named with `@`, as in `price/@currency`.
+- **Excel** keeps numbers as numbers. A formula cell gives the value saved in the file, and a date cell becomes text such as `2026-03-01`.
+
+Import any of the three after the CSV, and the dry run says **12 unchanged**. The SKUs match the entries the CSV import created, and no value differs, so there's nothing to write. Change a price in the file and import it again, and that record shows as **1 to update**.
+
+See [Source formats](/emdash/reference/source-formats/) for how each format is read.
+
+## Undo it with a rollback
+
+Every real import keeps a journal of what it changed, so you can undo it:
+
+<Steps>
+
+1. Open **Imports** and stay on the **Jobs** tab, which lists every run.
+2. Open the actions menu on the import's row and choose **Roll back**.
+3. A dry rollback counts what would change first: here, "A dry rollback found 12 entries" and **12 to delete**.
+4. Choose **Roll back 12 entries**, and wait for **Rollback finished.**
+
+</Steps>
+
+<AdminScreenshot
+	alt="the Roll back dialog: a dry rollback found 12 entries, 12 to delete, 0 to restore, 0 to bring back, 0 kept"
+	light={RollbackLight}
+	dark={RollbackDark}
+	maxWidth={546}
+	caption="Roll back: the counts come from a dry rollback, before anything changes."
+/>
+
+A rollback deletes the entries the import created and puts back the ones it updated. It never overwrites later work: an entry someone edited after the import is counted as **kept** and left alone. Fields the wizard added stay in the collection. See [Roll back an import](/emdash/guides/rollback/) for the details.
+
+## Limits and gotchas
+
+- **CSV means comma-separated, in UTF-8.** Semicolons and tabs aren't detected. A spreadsheet app set to a European locale often saves CSV with semicolons; save it with commas, or upload the `.xlsx` file instead.
+- **Decimal commas.** A price written `39,50` needs the decimal separator set. Select the field on **Map** and set **Decimal separator** in **Details**.
+- **Check a proposed field's type before you add it.** EmDash's admin can't change a field's type later, so a field added as **string** that should be a **number** has to be replaced.
+- **Pick a key that never changes.** A key that shifts between files, such as a row number, makes a later import update the wrong entries or create copies. A SKU or an ID from the system the file came from is the right kind of key.
+- **An extra field appears.** The first real import into a collection adds a `flux_source_id` field, which holds each entry's import key. Flux Importer never removes it. See [Storage](/emdash/reference/storage/).
+- **Rollback has a time limit.** Job records are deleted after **Keep import logs for (days)**, 30 by default, and an import can only be rolled back while its record exists.
+- **Size limits.** A file can be up to 50 MiB, a workbook up to 10 MiB and pasted text up to 1 MiB. See [Configuration and settings](/emdash/configuration/).
+- **ZIP files aren't read.** Unzip the archive and import each file.
+
+## Next steps
+
+- **Run it again later.** Tick **Save as template** on the Options step, and the mapping is saved to reuse with the next file. See [Templates](/emdash/guides/templates/).
+- **Import from a URL.** The wizard's **From a URL** tab fetches a feed instead of an upload, with a saved key for APIs that need one. See [URL sources and credentials](/emdash/guides/url-sources/).
+- **Put it on a timetable.** A schedule fetches a URL source and imports it with a template, hourly, daily, weekly or on a cron expression. See [Schedules](/emdash/guides/schedules/).
+
+## Questions
+
+<GuideFAQ />
+
+<GuideCTA platform="emdash" plan="free" />

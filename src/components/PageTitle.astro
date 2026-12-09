@@ -7,7 +7,7 @@ import { EMDASH_VERSION, PRODUCTS, WORDPRESS_ORG_URL, WORDPRESS_VERSION, product
 type Entry = StarlightRouteData["sidebar"][number];
 
 const route = Astro.locals.starlightRoute;
-const { title, template, lede, status } = route.entry.data;
+const { title, template, lede, status, platform } = route.entry.data;
 const splash = template === "splash";
 
 // Group labels on the way to the current sidebar link, and that link's label. A page outside
@@ -35,7 +35,10 @@ const pill =
 		: { text: `Available · ${EMDASH_VERSION}`, coming: false };
 const found = trail(route.sidebar);
 let crumbs: string[] = [];
-if (product && found && found.length > 1) {
+if (segment === "guides" && platform) {
+	// A guide: the section, then the product it's about.
+	crumbs = ["Guides", PRODUCTS[platform].name];
+} else if (product && found && found.length > 1) {
 	const page = found.at(-1);
 	// The page's own label only when it says something the title doesn't.
 	crumbs = [product, ...found.slice(0, -1), ...(page && page !== title ? [page] : [])];

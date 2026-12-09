@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalog>
+  <product>
+    <sku>LMP-100</sku>
+    <name>Desk lamp</name>
+    <price>39.50</price>
+    <stock>24</stock>
+    <category>Lighting</category>
+    <description>Adjustable arm, warm white bulb included.</description>
+  </product>
+  <product>
+    <sku>LMP-101</sku>
+    <name>Floor lamp</name>
+    <price>89.00</price>
+    <stock>8</stock>
+    <category>Lighting</category>
+    <description>Linen shade, oak base, 1.6 m tall.</description>
+  </product>
+  <product>
+    <sku>LMP-102</sku>
+    <name>Clip-on reading light</name>
+    <price>18.90</price>
+    <stock>40</stock>
+    <category>Lighting</category>
+    <description>Clips to a shelf or a headboard.</description>
+  </product>
+  <product>
+    <sku>MUG-200</sku>
+    <name>Stoneware mug</name>
+    <price>12.00</price>
+    <stock>120</stock>
+    <category>Kitchen</category>
+    <description>Holds 350 ml, dishwasher safe.</description>
+  </product>
+  <product>
+    <sku>MUG-201</sku>
+    <name>Espresso cup set</name>
+    <price>24.00</price>
+    <stock>35</stock>
+    <category>Kitchen</category>
+    <description>Four cups and saucers, matte glaze.</description>
+  </product>
+  <product>
+    <sku>JAR-210</sku>
+    <name>Glass storage jar</name>
+    <price>9.50</price>
+    <stock>60</stock>
+    <category>Kitchen</category>
+    <description>Airtight lid. Good for coffee beans or pasta.</description>
+  </product>
+  <product>
+    <sku>TWL-300</sku>
+    <name>Waffle bath towel</name>
+    <price>22.00</price>
+    <stock>50</stock>
+    <category>Bathroom</category>
+    <description>Cotton, 70 x 140 cm, quick to dry.</description>
+  </product>
+  <product>
+    <sku>TWL-301</sku>
+    <name>Hand towel pair</name>
+    <price>14.00</price>
+    <stock>75</stock>
+    <category>Bathroom</category>
+    <description>Two hand towels in sage green.</description>
+  </product>
+  <product>
+    <sku>PLT-400</sku>
+    <name>Ceramic plant pot</name>
+    <price>16.50</price>
+    <stock>30</stock>
+    <category>Garden</category>
+    <description>Drainage hole and saucer, 14 cm across.</description>
+  </product>
+  <product>
+    <sku>PLT-401</sku>
+    <name>Watering can</name>
+    <price>27.00</price>
+    <stock>12</stock>
+    <category>Garden</category>
+    <description>Galvanised steel, 2 litres, long spout.</description>
+  </product>
+  <product>
+    <sku>CSH-500</sku>
+    <name>Wool cushion cover</name>
+    <price>19.00</price>
+    <stock>45</stock>
+    <category>Living room</category>
+    <description>45 x 45 cm, hidden zip, cover only.</description>
+  </product>
+  <product>
+    <sku>BLK-501</sku>
+    <name>Knitted throw</name>
+    <price>49.00</price>
+    <stock>15</stock>
+    <category>Living room</category>
+    <description>Recycled cotton, 130 x 170 cm.</description>
+  </product>
+</catalog>

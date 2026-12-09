@@ -22,6 +22,9 @@ export const REFERENCE_URL = "/emdash/reference/api/jobs/create/";
 
 export const WORDPRESS_DOCS_URL = "/wordpress/";
 
+/** The guides: worked examples for either platform, with their own sidebar group. */
+export const GUIDES_URL = "/guides/";
+
 /** The free WordPress plugin's slug: its folder, text domain and WordPress.org address. */
 export const WORDPRESS_SLUG = "flux-importer";
 
@@ -66,4 +69,9 @@ export type Product = keyof typeof PRODUCTS;
 /** The product a path belongs to: WordPress under /wordpress/, EmDash everywhere else. */
 export function productOf(path: string): Product {
 	return path.startsWith(WORDPRESS_DOCS_URL) ? "wordpress" : "emdash";
+}
+
+/** Whether a path is in the guides section, which has its own sidebar and no product switcher. */
+export function isGuidePath(path: string): boolean {
+	return path.startsWith(GUIDES_URL);
 }
