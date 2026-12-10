@@ -1,8 +1,7 @@
 /**
  * schema.org structured data (JSON-LD): on the home page, the two free plugins as
- * SoftwareApplications; on the services pages, the maintainer as a Person, and each package as a
- * Service with its prices as Offers; on each guide, an Article by the maintainer with its FAQPage. Search engines and AI answer engines read it to tell what the
- * product is, who offers what, and for how much.
+ * SoftwareApplications; on each guide, an Article by the maintainer with its FAQPage. Search
+ * engines and AI answer engines read it to tell what the product is and who makes it.
  */
 
 import {
@@ -16,9 +15,7 @@ import {
 	WORDPRESS_ORG_URL,
 	WORDPRESS_VERSION,
 } from "../site";
-import { CURRENCIES } from "./pricing";
 import { MAINTAINER } from "./maintainer";
-import type { Service } from "./services";
 
 /** The free plugins, one per platform. WordPress gets its version and listing once it's on WordPress.org. */
 export function plugins(site: URL) {
@@ -54,55 +51,6 @@ export function plugins(site: URL) {
 			offers: free,
 		},
 	];
-}
-
-export const servicesUrl = (site: URL) => new URL("/services/", site).href;
-export const serviceUrl = (site: URL, s: Service) => new URL(`/services/${s.id}/`, site).href;
-
-export function person(site: URL) {
-	return {
-		"@type": "Person",
-		"@id": `${servicesUrl(site)}#maintainer`,
-		name: MAINTAINER.name,
-		jobTitle: MAINTAINER.role,
-		description: `${MAINTAINER.role} with ${MAINTAINER.years} years of experience. ${MAINTAINER.bio}`,
-		image: new URL(MAINTAINER.photoLarge.src, site).href,
-		address: { "@type": "PostalAddress", addressCountry: MAINTAINER.country },
-		sameAs: MAINTAINER.links.map((l) => l.href),
-	};
-}
-
-/** One Offer per price and currency. "From" prices are minimums; monthly prices are per month. */
-function offers(site: URL, s: Service) {
-	return s.prices.flatMap((p) =>
-		CURRENCIES.map((c) => ({
-			"@type": "Offer",
-			url: serviceUrl(site, s),
-			...(p.label ? { name: p.label } : {}),
-			price: p.amount[c.id],
-			priceCurrency: c.id.toUpperCase(),
-			priceSpecification: {
-				"@type": p.per ? "UnitPriceSpecification" : "PriceSpecification",
-				...(s.from ? { minPrice: p.amount[c.id] } : { price: p.amount[c.id] }),
-				priceCurrency: c.id.toUpperCase(),
-				valueAddedTaxIncluded: false,
-				...(p.per ? { unitText: "month" } : {}),
-			},
-		})),
-	);
-}
-
-export function service(site: URL, s: Service) {
-	return {
-		"@type": "Service",
-		"@id": `${serviceUrl(site, s)}#service`,
-		name: s.name,
-		serviceType: s.page.title,
-		description: s.page.description,
-		url: serviceUrl(site, s),
-		provider: { "@id": `${servicesUrl(site)}#maintainer` },
-		...(s.prices.length > 0 ? { offers: offers(site, s) } : {}),
-	};
 }
 
 /** Who writes the guides: their byline (PageTitle.astro) and their Article's author. */

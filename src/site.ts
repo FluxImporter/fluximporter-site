@@ -55,7 +55,7 @@ export const NAV = [
 	{ label: "WordPress", href: WORDPRESS_DOCS_URL, match: ["/wordpress/"] },
 	{ label: "Integrations", href: "/integrations/", match: ["/integrations/"] },
 	{ label: "Pricing", href: "/pricing/", match: ["/pricing/"] },
-	{ label: "Services", href: "/services/", match: ["/services/"] },
+	{ label: "Contact", href: "/contact/", match: ["/contact/"] },
 ] as const;
 
 /** The docs' products, by the first segment of their pages' paths. */

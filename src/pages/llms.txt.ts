@@ -2,12 +2,11 @@
 // docs collection, so it lists every published page without being kept up to date by hand.
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
-import { SERVICES, priceSentence } from "../data/services";
 
 // Not useful to an agent: the 404 page, the security page not written yet, and the checkout
 // confirmation page.
 const SKIP = new Set(["404", "security", "pricing/thanks"]);
-const PRODUCT = new Set(["index", "integrations", "pricing", "services"]);
+const PRODUCT = new Set(["index", "integrations", "pricing", "contact"]);
 /** The guides index and the guides: worked examples with sample files, listed apart from the docs. */
 const isGuide = (id: string) => id === "guides" || id.startsWith("guides/");
 
@@ -27,12 +26,6 @@ export const GET: APIRoute = async ({ site }) => {
 		"## Product",
 		"",
 		...entries.filter((e) => PRODUCT.has(e.id)).map(line),
-		"",
-		"## Services",
-		"",
-		...SERVICES.map(
-			(s) => `- [${s.page.title}](${new URL(`/services/${s.id}/`, site)}): ${s.page.description} ${priceSentence(s)}`,
-		),
 		"",
 		"## Guides",
 		"",

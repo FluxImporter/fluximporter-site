@@ -1,0 +1,5 @@
+# Cloudflare static asset redirects (https://developers.cloudflare.com/workers/static-assets/redirects/).
+# The site sells only software: the old services pages go to the contact page.
+/services /contact/ 301
+/services/ /contact/ 301
+/services/* /contact/ 301
