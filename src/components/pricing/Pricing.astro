@@ -1,10 +1,10 @@
 ---
-// /pricing/: the free Core plan, Flux Importer Pro in three tiers (on sale at launch, waitlist only), custom
-// work and sponsorship, where each source works, and the small print. Prices live in
+// /pricing/: the free Core plan, Flux Importer Pro in three tiers (on sale at launch, waitlist only),
+// sponsorship, where each source works, and the small print. Prices live in
 // src/data/pricing.ts.
 import { CHECKOUT } from "../../data/checkout";
 import { FAQ } from "../../data/faq";
-import { CORE, CUSTOM_CONNECTOR_FROM, PLATFORMS, PRO } from "../../data/pricing";
+import { CORE, PLATFORMS, PRO } from "../../data/pricing";
 import { SPONSORS_URL, WORDPRESS_DOCS_URL, WORDPRESS_ORG_URL } from "../../site";
 import CurrencySwitch from "../marketing/CurrencySwitch.astro";
 import EnquiryForm from "../marketing/EnquiryForm.astro";
@@ -125,21 +125,11 @@ const WAITLIST_TOPICS = [
 					</section>
 				</div>
 
-				<div class="more">
-					<article class="mk-card" aria-labelledby="plan-custom">
-						<h3 id="plan-custom">Custom integration</h3>
-						<p>
-							Need a source that isn't listed? A custom connector, built and tested for your
-							system, starts at <Money price={CUSTOM_CONNECTOR_FROM} />.
-						</p>
-						<a class="mk-btn secondary" href="/services/?source=pricing-custom&topic=custom-connector#enquire">Ask about a connector</a>
-					</article>
-					<article class="mk-card" aria-labelledby="plan-sponsor">
-						<h3 id="plan-sponsor">Sponsor the project</h3>
-						<p>Keep the free importer maintained. Sponsorship goes through GitHub Sponsors.</p>
-						<a class="mk-btn secondary" href={SPONSORS_URL}>Sponsor on GitHub</a>
-					</article>
-				</div>
+				<article class="mk-card" aria-labelledby="plan-sponsor">
+					<h3 id="plan-sponsor">Sponsor the project</h3>
+					<p>Keep the free importer maintained. Sponsorship goes through GitHub Sponsors.</p>
+					<a class="mk-btn secondary" href={SPONSORS_URL}>Sponsor on GitHub</a>
+				</article>
 			</div>
 		</section>
 	</div>
@@ -319,15 +309,8 @@ const WAITLIST_TOPICS = [
 		text-align: center;
 	}
 
-	.more {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--fx-space-5);
-	}
-
 	@media (max-width: 960px) {
-		.plans,
-		.more {
+		.plans {
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}

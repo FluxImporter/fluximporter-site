@@ -121,6 +121,3 @@ export const PLATFORMS: PlatformRow[] = [
 		wordpress: "Direct",
 	},
 ];
-
-/** Custom connector work starts at this price (see /services/). */
-export const CUSTOM_CONNECTOR_FROM: Price = { usd: 2400, eur: 2200 };

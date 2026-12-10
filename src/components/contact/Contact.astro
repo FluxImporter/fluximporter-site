@@ -1,0 +1,42 @@
+---
+// /contact/: how to reach us, by email or through the enquiry form (which also takes source
+// requests from /integrations/). The site sells only software; custom work is quoted by email.
+import { ENQUIRY_EMAIL } from "../../site";
+import EnquiryForm from "../marketing/EnquiryForm.astro";
+import Marketing from "../marketing/Marketing.astro";
+
+const TOPICS = [
+	{ value: "flux-importer", label: "Flux Importer (the free plugins)" },
+	{ value: "pro", label: "Flux Importer Pro" },
+	{ value: "connector-request", label: "Request or vote for a source" },
+	{ value: "other", label: "Something else" },
+];
+---
+
+<Marketing
+	eyebrow="Contact"
+	title="Get in touch"
+	lede="Questions about Flux Importer, Flux Importer Pro or your licence all go to one inbox."
+>
+	<section aria-labelledby="email">
+		<div class="mk-inner">
+			<h2 id="email">Email</h2>
+			<p>
+				For help with Flux Importer or Flux Importer Pro, email{" "}
+				<a class="mk-link" href={`mailto:${ENQUIRY_EMAIL}`}>{ENQUIRY_EMAIL}</a>.
+			</p>
+			<p>Need a custom connector or help with a large migration? Email us and we'll reply with a quote.</p>
+		</div>
+	</section>
+
+	<EnquiryForm
+		id="enquire"
+		variant="enquiry"
+		heading="Send a message"
+		intro="Or fill this in: your email app opens with the message ready to send."
+		topicLabel="What is it about?"
+		topics={TOPICS}
+		source="contact"
+		submit="Send message"
+	/>
+</Marketing>

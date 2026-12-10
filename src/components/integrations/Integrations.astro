@@ -2,10 +2,9 @@
 // /integrations/: every source, available or not, from src/data/integrations.ts, with how it works
 // on EmDash and on WordPress and filters by status and plan, then how SQL Server and the other Pro
 // sources go through Flux Relay. Without JavaScript the filters stay hidden and the whole table shows.
-import { CUSTOM_CONNECTOR_FROM } from "../../data/pricing";
 import { INTEGRATIONS, type IntegrationStatus, PLANS, STATUSES, WP_IN_REVIEW } from "../../data/integrations";
+import { ENQUIRY_EMAIL } from "../../site";
 import Marketing from "../marketing/Marketing.astro";
-import Money from "../marketing/Money.astro";
 import StatusBadge from "../marketing/StatusBadge.astro";
 
 const BADGE = {
@@ -15,10 +14,10 @@ const BADGE = {
 	Vote: "vote",
 } as const satisfies Record<IntegrationStatus, string>;
 
-// TODO(owner): the voting mechanism. For now a request goes to the enquiry form on /services/,
+// TODO(owner): the voting mechanism. For now a request goes to the enquiry form on /contact/,
 // with its source; GitHub Discussions is enabled on FluxImporter/emdash if votes should be public.
 const requestHref = (slug: string) =>
-	`/services/?source=integrations-${slug}&topic=connector-request#enquire`;
+	`/contact/?source=integrations-${slug}&topic=connector-request#enquire`;
 const UNDECIDED = "To be decided";
 ---
 
@@ -134,13 +133,13 @@ const UNDECIDED = "To be decided";
 		</div>
 	</section>
 
-	<section class="mk-band" aria-labelledby="custom">
-		<div class="mk-inner callout">
-			<div class="mk-heading">
-				<h2 id="custom">Need something not listed?</h2>
-				<p>A custom connector for your ERP, API or database starts at <Money price={CUSTOM_CONNECTOR_FROM} />.</p>
-			</div>
-			<a class="mk-btn primary" href="/services/custom-connector/">See custom connectors</a>
+	<section class="mk-band" aria-label="Request a source">
+		<div class="mk-inner">
+			<p>
+				Need a source that isn't listed?{" "}
+				<a class="mk-link" href={requestHref("unlisted")}>Request one</a>, or{" "}
+				<a class="mk-link" href={`mailto:${ENQUIRY_EMAIL}`}>email us</a>.
+			</p>
 		</div>
 	</section>
 </Marketing>
@@ -227,12 +226,5 @@ const UNDECIDED = "To be decided";
 
 	.empty[hidden] {
 		display: none;
-	}
-
-	:global(.fx-mk) .mk-inner.callout {
-		flex-direction: row;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
 	}
 </style>
