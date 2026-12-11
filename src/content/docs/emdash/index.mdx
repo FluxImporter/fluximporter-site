@@ -46,6 +46,10 @@ Install `@fluximporter/emdash@0.7`, with `@cloudflare/kumo` 2.6.0. Each release 
 
    <div class="not-content"><InstallBlock /></div>
 
+   :::caution[Installed with npm on 0.10.0 and the importer's pages are blank?]
+   Run `npm install @tanstack/react-query@5.90.21`, the version EmDash's admin uses (EmDash 1.6 and 1.7), then rebuild. This isn't needed from 0.11.0.
+   :::
+
 2. ### Register the plugin
 
    Add `fluxImporter()` to EmDash's plugins, and `fluxImporterRoutes()` to Astro's integrations. The second one adds the upload route, so large files don't hit EmDash's 8 MiB limit on plugin requests.
