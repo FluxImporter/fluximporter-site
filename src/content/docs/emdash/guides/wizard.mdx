@@ -103,6 +103,7 @@ The middle pane lists the rows you can map, top to bottom:
 
 - **Key**, the unique import key. It identifies each record, so a later import updates the entry an earlier one created instead of adding a copy. It's required, and its values should be unique.
 - **Slug**, optional.
+- **Published date**, optional, from version 0.11.0: the date each entry was first published, such as a migrated post's original date.
 - The collection's fields, with required ones marked. A field the importer can't write is shown with the reason.
 - One row per taxonomy the collection uses. See [Taxonomies](/emdash/guides/taxonomies/).
 - **Bylines**, to credit existing bylines.
@@ -137,6 +138,8 @@ The key picker lists the keys to choose from. Type in **Find a key** to search; 
 
 </div>
 
+The **Published date** row takes a **Source date format** (empty reads ISO 8601) and a **Timezone**: **Not set (read as UTC)**, **UTC**, **The site's timezone**, or **Another timezone**, which asks for an **IANA timezone** such as `Europe/Paris`. Leave the row empty for drafts, and to date entries when they are published; for WordPress, map `date_gmt`. When the timezone isn't set and the key's first sample values have none, the panel says "These dates have no timezone; they are read as UTC. Choose the source's timezone." Choosing **UTC** says the dates are UTC, and the import doesn't warn about them. Preview shows the change as **Published date**. See [Published date](/emdash/reference/template-format/#published-date).
+
 Taxonomy rows take **Match terms by** (**Slug** or **Label**), a **Term separator**, a **Path separator** for hierarchical taxonomies (as in `Kitchen/Mugs`), and **Create missing terms**. The Bylines row takes **Match bylines by** (**Slug** or **Name**) and a **Separator**.
 
 Under the settings, **Sample values** lists the chosen key's raw values. Converted values show in Preview.
@@ -155,7 +158,7 @@ Each suggested row has a badge with where it came from and how sure it is, such 
 
 Warnings about the suggestion as a whole show under **About these suggestions**; **Dismiss** hides them.
 
-**Ask again** asks for new suggestions. If you've mapped rows yourself, it asks first: **Keep my choices** or **Replace them**. Suggestions never fill the taxonomy, Bylines or Translation of rows.
+**Ask again** asks for new suggestions. If you've mapped rows yourself, it asks first: **Keep my choices** or **Replace them**. Suggestions never fill the taxonomy, Bylines or Translation of rows. They fill **Published date** only from a key named `date_gmt`, `post_date_gmt`, `pubDate`, `published_at` or `publishedAt`, never from a bare `date` or `post_date`, which WordPress writes in the source site's own time.
 
 See [AI mapping](/emdash/guides/ai-mapping/) to set up a provider and see what it sends.
 
@@ -194,7 +197,7 @@ With updates on, **Update only these fields** limits an update to the fields you
 
 - **Publish** (default): entries go live at once.
 - **Draft**: entries are saved as drafts.
-- **Schedule**: entries are published at a **Publish date**. Choose **The same date for every record** (a **Date** and **Time** in the site's timezone), or **A date from the feed** (a **Source key**, its **Date format** and its **Timezone**). A date already past publishes the entry at once. A template that sets a date the wizard can't show offers **As the saved template sets it**.
+- **Schedule**: entries are published at a **Publish date**. Choose **The same date for every record** (a **Date** and **Time** in the site's timezone), or **A date from the feed** (a **Source key**, its **Date format** and its **Timezone**). A date already past publishes the entry at once. A template that sets a date the wizard can't show offers **As the saved template sets it**. A scheduled entry takes its published date from the schedule, not from the **Published date** row; see [Record rules](/emdash/guides/record-rules/#schedule-and-published-date).
 
 ### Missing from the feed
 
