@@ -27,19 +27,37 @@ Flux Importer Pro goes on sale at launch. You need a licence key to install it: 
 
    The line holds no secret, only the name of an environment variable, so it is safe to commit. npm and pnpm send the variable's value as `Authorization: Bearer <key>` to that host, and only that host. The key never goes in a URL, and the lockfile stores only the URL.
 
+   **With pnpm 11**, which EmDash's site templates use, put the line in your user-level `~/.npmrc` instead. pnpm 11 doesn't read an environment variable in a project `.npmrc`'s credentials: it warns `Ignored project-level auth setting` and sends no key.
+
 2. **Set `FLUX_PRO_KEY` to your key** in the shell you install from, without putting it in a file you commit:
 
    ```sh
    export FLUX_PRO_KEY=FLUX-…
    ```
 
-3. **Add the package** from the licence service, with the version you want in place of `<version>`:
+3. **Add the package** from the licence service, with the version you want in place of `<version>`. The current version is `1.0.0`, and this page names the newest one whenever a new version comes out.
 
    ```sh
    pnpm add https://licences.fluximporter.com/v1/download/emdash/<version>
    ```
 
    With npm, `npm install` takes the same address. The package is `@fluximporter/emdash-pro`. It depends on the free importer and brings it along, so you don't add `@fluximporter/emdash` yourself.
+
+   **With pnpm 11**, the first install stops with `ERR_PNPM_IGNORED_BUILDS` for `ssh2` and `cpu-features`. Pro doesn't need their native build, so set both to `false` under `allowBuilds` in `pnpm-workspace.yaml`, then run `pnpm install`:
+
+   ```yaml title="pnpm-workspace.yaml"
+   allowBuilds:
+     cpu-features: false
+     ssh2: false
+   ```
+
+   **With npm**, also add the React Query and Lingui versions that EmDash's admin uses. Otherwise npm installs their newest versions for the importer's pages next to the admin's own copies, and those pages stay blank with `No QueryClient set` in the browser console. For EmDash 1.6 and 1.7:
+
+   ```sh
+   npm install @tanstack/react-query@5.90.21 @lingui/core@^5.9.4 @lingui/react@^5.9.4
+   ```
+
+   For another EmDash version, `npm view @emdash-cms/admin@<emdash version> dependencies` lists them. pnpm shares the admin's copies by itself.
 
 4. **Register the plugin.** Pro replaces the importer's two calls with its own, which take the same options. Import them from `@fluximporter/emdash-pro` instead of `@fluximporter/emdash`:
 
@@ -89,9 +107,9 @@ A reinstall keeps working after your licence lapses: a version released while yo
 
 ## In CI
 
-The install needs `FLUX_PRO_KEY` wherever it runs, because the lockfile holds only the address. Without the variable, or with it empty, the licence service answers `401` and the install fails.
+The install needs `FLUX_PRO_KEY` wherever it runs, because the lockfile holds only the address. Without the variable, or with it empty, the install fails. pnpm gets `401`, and so does npm with an empty variable. npm with no variable at all sends the text `${FLUX_PRO_KEY}` as the key and gets `404`.
 
-If the variable isn't set, npm and pnpm warn `Failed to replace env in config: ${FLUX_PRO_KEY}`. Export it before you install. A command that doesn't install Pro doesn't need the key, so an empty `FLUX_PRO_KEY` is fine there.
+If the variable isn't set, pnpm warns `Failed to replace env in config: ${FLUX_PRO_KEY}`; npm says nothing until the download fails. Export it before you install. A command that doesn't install Pro doesn't need the key, so an empty `FLUX_PRO_KEY` is fine there.
 
 **GitHub Actions.** Keep the key as a repository secret and pass it to the install step:
 
@@ -101,13 +119,19 @@ If the variable isn't set, npm and pnpm warn `Failed to replace env in config: $
     FLUX_PRO_KEY: ${{ secrets.FLUX_PRO_KEY }}
 ```
 
-**Cloudflare Workers Builds.** In the Worker's **Settings → Build**, add `FLUX_PRO_KEY` under **Build variables and secrets**, as a secret. It has to be a build variable: the install runs in the build, before the Worker exists, so a runtime secret isn't visible to it.
+With pnpm 11, write the `.npmrc` line to the runner's `~/.npmrc` in a step before the install. The single quotes keep `${FLUX_PRO_KEY}` as text, for pnpm to fill in:
+
+```yaml title=".github/workflows/ci.yml"
+- run: echo '//licences.fluximporter.com/:_authToken=${FLUX_PRO_KEY}' >> ~/.npmrc
+```
+
+**Cloudflare Workers Builds.** In the Worker's **Settings → Build**, add `FLUX_PRO_KEY` under **Build variables and secrets**, as a secret. It has to be a build variable: the install runs in the build, before the Worker exists, so a runtime secret isn't visible to it. This works with npm and pnpm 10. A site on pnpm 11 has only its project `.npmrc` there, which pnpm 11 doesn't take the key from: install it [from a committed tarball](#if-your-package-manager-doesnt-send-the-token) instead.
 
 Other CI systems work the same way: put the key in the system's secret store and expose it as `FLUX_PRO_KEY` to the install step.
 
 ## If your package manager doesn't send the token
 
-Some package managers don't send `_authToken` for a plain tarball address. Download the tarball once with `curl`, commit it, and install the file:
+Some package managers don't send `_authToken` for a plain tarball address, and pnpm 11 doesn't take it from a project `.npmrc`. Download the tarball once with `curl`, commit it, and install the file:
 
 ```sh
 mkdir -p vendor
@@ -131,8 +155,10 @@ If you install Pro on a Workers site anyway, you get the **Pro licence** page an
 
 | What you see | Why |
 | --- | --- |
-| The install fails with `401` | `FLUX_PRO_KEY` isn't set where the install runs, or is empty. |
-| The install fails with `404` | The key, or the version in the address, isn't known to the licence service. Check both. |
+| The install fails with `401` | `FLUX_PRO_KEY` isn't set where the install runs, or is empty. With pnpm 11, also when the `.npmrc` line is only in the project's `.npmrc` (step 1). |
+| The install fails with `404` | The key, or the version in the address, isn't known to the licence service. Check both. With npm, also when `FLUX_PRO_KEY` isn't set at all. |
+| pnpm 11 stops with `ERR_PNPM_IGNORED_BUILDS` for `ssh2` or `cpu-features` | Set both to `false` under `allowBuilds` (step 3). |
+| The importer's admin pages stay blank, with `No QueryClient set` in the browser console | npm installed a second React Query. Add the admin's versions (step 3). |
 | The install fails with `403` | The licence was refunded or charged back, or that version was released after your updates ended. |
 | A Pro source says `LICENCE_REQUIRED` or `NOT_ACTIVATED` | The package is installed but the key isn't activated for this site. Open **Imports → Pro licence**. |
 | Sources of a Pro kind show `PROVIDER_MISSING` | The site no longer loads Pro, for example after it was removed from `astro.config.mjs`. Install it again, or delete the sources. |
