@@ -325,7 +325,7 @@ From version 0.9.0, when the collection doesn't allow scheduling (EmDash's `no-s
 | --- | --- | --- |
 | `from` or `expr` | exactly one | Where the date is read, as for any value. |
 | `format` | No | As for a `date` mapping: a Luxon format such as `yyyy-MM-dd HH:mm:ss`, `"unix"` or `"unixMs"`. ISO 8601 when absent. |
-| `tz` | No | The timezone of a value that names none: an IANA timezone such as `Europe/Paris`, `"site"` for the site's own, or `"UTC"`. Read as UTC when absent, with a warning (below). |
+| `tz` | No | The timezone of a value that names none: an IANA timezone such as `Europe/Paris`, `"site"` for the site's own, or `"UTC"`. Read as UTC when absent; dates that name no timezone then get a warning (below). |
 
 Any other key is refused at the path `publishedAt`, such as `publishedAt: Unrecognized key: "output"`.
 
@@ -360,10 +360,10 @@ A template that imports only drafts can leave `publishedAt` out.
 - **Published entries** get the date when the job publishes them.
 - **Drafts** (`publish: false`) keep the date, and publishing them later keeps it too. When an editor schedules such a draft, EmDash publishes it with the imported date, not the scheduled time. On a collection with revisions, an update that leaves new content waiting in a draft changes the live entry's date at once: the date belongs to the entry, not to the draft.
 - **With `publishAt`**: a template can set both. A record that `publishAt` schedules (a time more than a minute ahead) is scheduled as without `publishedAt`; its date is neither checked nor written, and EmDash dates the entry with its scheduled time when it publishes it, unless the entry already has a date. Every other record is published now with `publishedAt`'s date; with that empty too, it gets the time it's published. So one template can migrate scheduled and published posts alike, with both keys reading the same column.
-- **Scheduled entries**: an existing entry that is scheduled and was never published keeps its date when the record leaves it scheduled. The record writes everything else and gets the warning `published_date_scheduled`: "The entry is scheduled, so its date was left as it is".
+- **Scheduled entries**: an existing entry that is scheduled and was never published keeps its date when the record leaves it scheduled. The record writes everything else and, when its date differs from the entry's, gets the warning `published_date_scheduled`: "The entry is scheduled, so its date was left as it is".
 - **Updates** write the date only when it differs from the stored one, compared to the second, so the same moment written another way (`+01:00`, or with milliseconds) is no change. A dry run shows the change as `publishedAt`, before and after as UTC times.
 - **Record rules** treat `publishedAt` like `slug`: `rules.updateFields` can list it, and an update that lists other names and not `publishedAt` leaves the date alone (a new entry still gets it). `protectEdited` keeps a date an editor changed since the import last wrote it, with the warning `field_edited`.
-- **Rollback** gives each entry back the date it had before the job, or no date for an entry that had none, and names the change `publishedAt` in its dry run. An entry the job created is deleted, as before.
+- **Rollback** gives each entry back the date it had before the job, or no date for an entry that had none, and names the change `publishedAt` in its dry run. That includes a date EmDash gave the entry itself when the job published it, or when the scheduler published a record the job scheduled, while the template maps `publishedAt`. An entry the job created is deleted, as before.
 
 ## Record rules
 

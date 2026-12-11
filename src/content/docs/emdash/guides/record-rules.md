@@ -26,7 +26,7 @@ Use **Update only** for a feed that should change entries but never add any, suc
 
 A new entry still gets every mapped field. The list can name a field, the slug, the **Published date**, a taxonomy or the bylines. It doesn't apply with **Create only**, which never updates.
 
-From version 0.11.0, **Published date** is listed when the Map step maps it. Leave it unticked to set each entry's date once, when the import creates it, and never move it on later runs.
+From version 0.11.0, **Published date** is listed when the Map step maps it. With other fields ticked, leave it unticked to set each entry's date once, when the import creates it, and never move it on later runs. Ticking no field at all updates every mapped field, the date included.
 
 ## Keep changes made in the admin
 
