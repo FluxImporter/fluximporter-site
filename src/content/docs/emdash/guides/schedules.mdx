@@ -121,7 +121,7 @@ At its time, a schedule fetches its source and creates an import job, which the 
 The **Last run** column says how the last launch went:
 
 - **Started an import.**
-- **The feed had not changed, so nothing was imported.** The fetched content and the template were the same as at the last import.
+- **The feed had not changed, so nothing was imported.** The fetched content and the template were the same as at the last import. From version 0.11.0, a real import of the source from the wizard counts as its last import too.
 - **Skipped: an import from this source was still running.**
 - **Couldn't start:** followed by the reason.
 
@@ -129,7 +129,7 @@ Every import a schedule runs keeps a journal, so it can be rolled back.
 
 ### Run now
 
-**Run now** queues a run straight away instead of waiting for the timetable. It follows the same rules: when the feed hasn't changed, nothing is imported. Run now is only offered while the schedule is active, and is refused with `SCHEDULE_BUSY` while an import from that source is still running.
+**Run now** queues a run straight away instead of waiting for the timetable. It follows the same rules: when the feed hasn't changed, nothing is imported. Run now is only offered while the schedule is active, and is refused with `SCHEDULE_BUSY` while an import from that source is still running. From version 0.11.0, that includes an unfinished import or dry run that the wizard started on the source's file, such as one whose tab was closed mid-run: resume it to the end or cancel it on the **Jobs** tab, and the schedule runs again.
 
 ### Start a run from a webhook
 
@@ -174,7 +174,7 @@ Every call reaches the site, even the ones it refuses. To drop floods before the
 
 ### Run log
 
-**Run log** lists the schedule's last 20 runs, newest first: when each one finished, its outcome (**Completed**, **Failed**, **Cancelled**, or stopped because the feed was empty, the source had too few records or too many entries were missing), its record counts, who was [emailed](#notification-emails), and a link to the import. A run that was rolled back says **Rolled back**. Deleting a schedule deletes its run log; the imports it ran stay.
+**Run log** lists the schedule's last 20 runs, newest first: when each one finished, its outcome (**Completed**, **Failed**, **Cancelled**, or stopped because the feed was empty, the source had too few records or too many entries were missing), its record counts (entries the missing-entries step took out count as **unpublished** with **Unpublish them**, or **deleted** with **Move them to the trash**; runs logged before 0.11.0 say **removed**), who was [emailed](#notification-emails), and a link to the import. A run that was rolled back says **Rolled back**. Deleting a schedule deletes its run log; the imports it ran stay.
 
 ## Active and paused
 

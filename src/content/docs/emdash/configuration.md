@@ -79,12 +79,28 @@ On Workers, scheduled imports and log cleanup run on EmDash's Cron Trigger. With
 | --------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `maxSourceBytes`      | `52428800` (50 MiB)  | The largest file the upload route accepts, and the largest URL source it fetches. A positive whole number of bytes.            |
 | `allowPrivateNetwork` | `false`              | Lets URL sources reach private and loopback addresses. Only for local development: production builds ignore it.               |
+| `shareReactQuery`     | automatic            | From version 0.11.0: points every `@tanstack/react-query` import in the site at the copy EmDash's admin uses. `true` always does, `false` never does. See [React Query](#react-query). |
 
 ```js
 fluxImporterRoutes({ maxSourceBytes: 100 * 1024 * 1024 }),
 ```
 
 Excel (`.xlsx`) files have their own limit of 10 MiB, or `maxSourceBytes` when that is lower. Pasted text is limited to 1 MiB.
+
+### React Query
+
+The importer's admin pages must use the same `@tanstack/react-query` as EmDash's admin. pnpm installs one copy. npm installs a second, newer one next to the admin's, and on 0.10.0 and earlier the pages stayed blank, with "No QueryClient set" in the browser console. From version 0.11.0, `fluxImporterRoutes()` points React Query at the admin's copy, the way EmDash already does for Lingui, so a site installed with npm needs no extra step. If you installed `@tanstack/react-query` in your site only to work around the blank pages, you can remove it.
+
+This applies to the whole site: React Query code of your own also gets the admin's version (5.90.21 with EmDash 1.6 and 1.7). When your site's `package.json` asks for another major version of `@tanstack/react-query`, the plugin leaves React Query alone, so your pages keep their version, and the build prints a warning. The importer's pages then get your version, and may fail to build or stay blank. Choose with `shareReactQuery`:
+
+- `true` always shares the admin's copy, your own code included;
+- `false` never shares it.
+
+```js
+fluxImporterRoutes({ shareReactQuery: true }),
+```
+
+If the pages stay blank with "No QueryClient set", check that `fluxImporterRoutes()` is in Astro's `integrations`, and read the build output for a Flux Importer warning about React Query.
 
 ## Settings
 

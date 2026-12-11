@@ -52,6 +52,7 @@ const TEMPLATE_KIDS: ApiField[] = [
 	{ name: "taxonomies", type: "object", description: "Terms to assign, by taxonomy name." },
 	{ name: "bylines", type: "object", description: "Existing bylines to credit." },
 	{ name: "publishAt", type: "object", description: "Each record's publication time. Needs publish: true." },
+	{ name: "publishedAt", type: "object", description: "From version 0.11.0: the date each entry was first published, such as a migrated post's original date. It doesn't schedule." },
 	{ name: "translationOf", type: "object", description: "The key of the entry each record translates." },
 	{ name: "rules", type: "object", description: "Record rules: write mode, update scope, edit protection, owner and missing entries." },
 ];
@@ -87,6 +88,7 @@ export const jobsCreate: ApiRouteData = {
 		{ name: "reuseStaged", type: "boolean", default: "false", description: "With sourceId and dryRun: true: dry run the source's latest fetched file without fetching it again. It's never skipped as unchanged. Not with force. Import the dry run with dryRunOf.", link: { label: "Re-run and re-import", href: "/emdash/guides/re-import/" } },
 		{ name: "onlyKey", type: "string · 1–256", description: "Import only the records with this key. The missing-entries phase is off and minRecords is ignored. A file with no such record fails the job with KEY_NOT_FOUND. The job never becomes the source's last import." },
 		{ name: "dryRunOf", type: "string", description: "The real run of a completed dry run, with dryRun: false. It imports the dry run's own file with its template revision, publish choice, missing limit, minRecords and onlyKey, so it takes no uploadId, sourceId, template or other options except batchSize and budgetMs. A dry run is imported once." },
+		{ name: "linkSourceId", type: "string", description: "From version 0.11.0, with uploadId: the URL source the file was fetched from, with sources/fetch, as the wizard sends for an import from a URL or a saved source. The job is linked to the source as one made with sourceId is: the entries' Import panel names the source and offers Re-import this entry, the source's schedule waits while the job is unfinished, and a real run whose file is still the source's latest fetch becomes its last import. Not with sourceId or dryRunOf.", link: { label: "Re-run and re-import", href: "/emdash/guides/re-import/" } },
 	],
 	request: [
 		{
@@ -165,13 +167,13 @@ export const jobsCreate: ApiRouteData = {
 		].join("\n"),
 	},
 	errors: [
-		{ code: "VALIDATION_ERROR", status: 400, meaning: "The body doesn't match the schema, or sets both or neither of uploadId and sourceId, or of template and templateId." },
+		{ code: "VALIDATION_ERROR", status: 400, meaning: "The body doesn't match the schema, or sets both or neither of uploadId and sourceId, or of template and templateId, or sets linkSourceId without uploadId." },
 		{ code: "INVALID_TEMPLATE", status: 400, meaning: "The template is invalid, or doesn't fit the source or the collection. details.problems lists why." },
 		{ code: "INVALID_OPTIONS", status: 400, meaning: "An option is out of range or doesn't fit the template, such as missing without rules.missing." },
 		{ code: "INVALID_SOURCE", status: 400, meaning: "The upload is gone or can't be read as the template's format. details.code has the reader's code." },
 		{ code: "TEMPLATE_NOT_FOUND", status: 404, meaning: "No saved template has this templateId." },
 		{ code: "TEMPLATE_CHANGED", status: 409, meaning: "The saved template isn't at templateRevision. details.revision has the current one." },
-		{ code: "NOT_FOUND", status: 404, meaning: "No URL source has this sourceId." },
+		{ code: "NOT_FOUND", status: 404, meaning: "No URL source has this sourceId or linkSourceId." },
 		{ code: "CREDENTIAL_MISSING", status: 409, meaning: "The source's credential no longer exists." },
 		{ code: "URL_BLOCKED", status: 400, meaning: "The source's address can't be fetched from the site." },
 		{ code: "FETCH_FAILED", status: 503, meaning: "The source's address couldn't be reached. HTTP_ERROR, TOO_MANY_REDIRECTS and LENGTH_REQUIRED are 503 too (502 before 0.10.0)." },
