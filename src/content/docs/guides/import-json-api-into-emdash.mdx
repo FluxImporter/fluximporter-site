@@ -5,7 +5,7 @@ lede: Import a paged JSON API into an EmDash collection. You store the API key a
 platform: emdash
 plan: free
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-11
 sidebar:
   label: Import any JSON API
   order: 6
@@ -179,6 +179,7 @@ To keep the collection in step with the API, put the template and source on a [s
 - **Fetch now reads the first page only.** It checks the address and the key. A source without its key shows the API's own answer, such as "HTTP 401 · UNAUTHORIZED".
 - **One feed, all or nothing.** A failure on any page fails the whole fetch, and nothing from it is staged. With **Most pages** at 2, the sample API failed with `TOO_MANY_PAGES` and imported nothing.
 - **Size and time.** All pages share the source's size limit, 50 MiB by default, and one 120-second limit. On Cloudflare Workers, pages are held in memory: at most 8 MiB each and 32 MiB together.
+- **Keeping each record's original date.** Map the API's creation or publication date to the **Published date** row (Flux Importer 0.11.0 or later); set its **Timezone** when the API's dates have no offset. Some APIs send `0001-01-01T00:00:00Z` for a date that isn't set, which fails the record as before the year 1000: use the expression `created = '0001-01-01T00:00:00Z' ? null : created` instead of the key. See [Published date](/emdash/reference/template-format/#published-date).
 - **JSON and JSON Lines only.** Paging works for URL sources read as JSON or JSON Lines, not CSV or XML.
 - **Your own network is refused.** On a live site, `localhost` and private addresses fail with `URL_BLOCKED`. `allowPrivateNetwork` works under `astro dev` only.
 

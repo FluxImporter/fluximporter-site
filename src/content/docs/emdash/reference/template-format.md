@@ -54,12 +54,13 @@ It fits a CSV whose header has the columns `sku`, `name`, `status`, `price`, `re
 | `bylines` | No | Existing bylines to credit. See [Bylines](#bylines). |
 | `translationOf` | No | The record this one translates. See [Translations](#translations). |
 | `publishAt` | No | When the entry goes live. See [Publication time](#publication-time). |
+| `publishedAt` | No | The date the entry was first published, such as the original date of a migrated post. See [Published date](#published-date). From version 0.11.0. |
 | `target` | No | What a WordPress import writes. From version 0.9.0, EmDash accepts it and ignores it. See [Templates from another platform](#templates-from-another-platform). |
 | `rules` | No | Write mode, update scope, edit protection and missing entries. See [Record rules](#record-rules). |
 
 ## Reading a value: `from` or `expr`
 
-Every value the template reads (the key, the slug, each field, alt text, taxonomies, bylines, `translationOf` and `publishAt`) names exactly one of:
+Every value the template reads (the key, the slug, each field, alt text, taxonomies, bylines, `translationOf`, `publishAt` and `publishedAt`) names exactly one of:
 
 - **`from`**: a path in the record. In CSV and XLSX it's the column name exactly as the header has it, dots and spaces included. In JSON and JSON Lines it's dot-separated keys (`price.amount`). In XML it's `/`-separated element names, optionally ending in `@attribute` or `#text` (`price/@currency`). [Source formats](/emdash/reference/source-formats/#paths-and-nested-data) has the details.
 - **`expr`**: a [JSONata](https://jsonata.org) expression, evaluated on the whole record. See [Expressions](#expressions).
@@ -310,6 +311,60 @@ From version 0.9.0, when the collection doesn't allow scheduling (EmDash's `no-s
 "publishAt": { "from": "go_live", "tz": "site" }
 ```
 
+## Published date
+
+`publishedAt` sets the date an entry was first published: EmDash's `publishedAt`, which themes show and sort by, feeds carry and dated permalinks use. An import that moves content from another site uses it to keep each post's original date. It doesn't decide whether the entry is published or when: the job option `publish` does that as before, and `publishAt` schedules.
+
+`publishedAt` needs Flux Importer 0.11.0 or later; an earlier version refuses a template that has it. The WordPress version of Flux Importer reads the same key, so a template keeps it when it moves between the platforms.
+
+```json
+"publishedAt": { "from": "date_gmt", "tz": "UTC" }
+```
+
+| Key | Required | What it holds |
+| --- | --- | --- |
+| `from` or `expr` | exactly one | Where the date is read, as for any value. |
+| `format` | No | As for a `date` mapping: a Luxon format such as `yyyy-MM-dd HH:mm:ss`, `"unix"` or `"unixMs"`. ISO 8601 when absent. |
+| `tz` | No | The timezone of a value that names none: an IANA timezone such as `Europe/Paris`, `"site"` for the site's own, or `"UTC"`. Read as UTC when absent, with a warning (below). |
+
+Any other key is refused at the path `publishedAt`, such as `publishedAt: Unrecognized key: "output"`.
+
+### How the date is read
+
+The value is read as a `date` mapping into a datetime field reads it, which gives a UTC instant. A value with `Z` or an offset keeps it; one without (`2024-03-01T09:30:00`) is read in `tz`, and a date alone (`2024-03-01`) is midnight in `tz`. Then:
+
+- **Empty**: a missing path, `null`, blank text, an expression that gives nothing, and WordPress's zero dates `0000-00-00 00:00:00`, `0000-00-00T00:00:00` and `0000-00-00` (whatever the `format`) write no date. A new entry gets the time it is first published, and an existing entry keeps its date. It isn't an error.
+- **Whole seconds**: the date is cut to its whole second (`09:30:00.250Z` is `09:30:00.000Z`). The comparisons below use the cut value.
+- **Not a date** (text the format can't read, an impossible date, a number without `"unix"`) is `invalid_date`, and an object or array is `not_scalar`.
+- **Before the year 1000** is `invalid_date`: "The published date is before the year 1000". Some JSON APIs send `0001-01-01T00:00:00Z` for a date that isn't set; empty it with an expression, such as `"expr": "created = '0001-01-01T00:00:00Z' ? null : created"`.
+- **In the future**, 60 seconds or more after the record is read, is `published_in_future`: "The published date is in the future; use publishAt to schedule". A date less than 60 seconds ahead is written as it is, for clocks that differ a little.
+
+Each of these errors fails the record for the field `publishedAt`, as any value does: nothing of it is written, and the next record goes on.
+
+**No timezone.** When `publishedAt` sets no `tz` and a date was read from a value without a timezone (ISO 8601 text with no `Z` or offset, a date alone, or text read with a `format` that has no `Z` or `z` token), the job gets one warning, in a dry run too: "Some publishedAt values had no timezone and were read as UTC. Set publishedAt.tz to the source's timezone, or to UTC if that is right." The dates are written as read. Setting `tz`, `"UTC"` included, says the choice is deliberate, and there is no warning. Unix times always name an instant.
+
+### Dates from WordPress
+
+Map the UTC column: `date_gmt` from the REST API (ISO 8601 without an offset, so set `"tz": "UTC"`), or `post_date_gmt` from a database export or a WXR file, with `"format": "yyyy-MM-dd HH:mm:ss"` and `"tz": "UTC"`. Map the local `date` or `post_date` only with `tz` set to the source site's own timezone; `"site"` is this site's timezone, which is right only when both sites share one.
+
+A draft in WordPress has no published date: the REST API fills its `date_gmt` with its last save, which would stay the post's date when you publish it later. Leave the date empty for drafts:
+
+```json
+"publishedAt": { "expr": "status in ['publish', 'private'] ? date_gmt : null", "tz": "UTC" }
+```
+
+A template that imports only drafts can leave `publishedAt` out.
+
+### Drafts, schedules and updates
+
+- **Published entries** get the date when the job publishes them.
+- **Drafts** (`publish: false`) keep the date, and publishing them later keeps it too. When an editor schedules such a draft, EmDash publishes it with the imported date, not the scheduled time. On a collection with revisions, an update that leaves new content waiting in a draft changes the live entry's date at once: the date belongs to the entry, not to the draft.
+- **With `publishAt`**: a template can set both. A record that `publishAt` schedules (a time more than a minute ahead) is scheduled as without `publishedAt`; its date is neither checked nor written, and EmDash dates the entry with its scheduled time when it publishes it, unless the entry already has a date. Every other record is published now with `publishedAt`'s date; with that empty too, it gets the time it's published. So one template can migrate scheduled and published posts alike, with both keys reading the same column.
+- **Scheduled entries**: an existing entry that is scheduled and was never published keeps its date when the record leaves it scheduled. The record writes everything else and gets the warning `published_date_scheduled`: "The entry is scheduled, so its date was left as it is".
+- **Updates** write the date only when it differs from the stored one, compared to the second, so the same moment written another way (`+01:00`, or with milliseconds) is no change. A dry run shows the change as `publishedAt`, before and after as UTC times.
+- **Record rules** treat `publishedAt` like `slug`: `rules.updateFields` can list it, and an update that lists other names and not `publishedAt` leaves the date alone (a new entry still gets it). `protectEdited` keeps a date an editor changed since the import last wrote it, with the warning `field_edited`.
+- **Rollback** gives each entry back the date it had before the job, or no date for an entry that had none, and names the change `publishedAt` in its dry run. An entry the job created is deleted, as before.
+
 ## Record rules
 
 `rules` controls how each record treats the entry it matches. All keys are optional. [Record rules](/emdash/guides/record-rules/) and [Missing entries](/emdash/guides/missing-entries/) explain them in full.
@@ -317,7 +372,7 @@ From version 0.9.0, when the collection doesn't allow scheduling (EmDash's `no-s
 | Key | Values | Default | What it does |
 | --- | --- | --- | --- |
 | `mode` | `"upsert"`, `"create"`, `"update"` | `"upsert"` | `create` only creates entries and skips records whose entry exists; `update` only updates and skips records with no entry. A skipped record counts as unchanged, with a warning. |
-| `updateFields` | 1 to 200 mapping names | all | Updates only these mappings when the entry exists; a new entry still gets every mapping. Names are field slugs, `slug`, `taxonomies.<name>` and `bylines`, each mapped by the template and listed once. |
+| `updateFields` | 1 to 200 mapping names | all | Updates only these mappings when the entry exists; a new entry still gets every mapping. Names are field slugs, `slug`, `publishedAt`, `taxonomies.<name>` and `bylines`, each mapped by the template and listed once. |
 | `protectEdited` | `true`, `false` | `false` | Leaves a value alone when someone changed it outside the import since the import last wrote it (`field_edited` warning). |
 | `owner` | 1 to 100 of `A-Z a-z 0-9 . _ : -` | none | Names the entries this template's jobs create, so a later run can tell which entries it owns. |
 | `missing` | `{ "action", "maxPercent" }` | none | Acts on owned entries a later feed no longer has. Needs `owner`. |

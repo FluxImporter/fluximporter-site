@@ -24,13 +24,15 @@ Use **Update only** for a feed that should change entries but never add any, suc
 
 **Update only these fields** limits what an update writes. Tick the fields the feed owns, and every other field of an existing entry stays as it is. Tick none to update every mapped field. You can tick at most 200.
 
-A new entry still gets every mapped field. The list can name a field, the slug, a taxonomy or the bylines. It doesn't apply with **Create only**, which never updates.
+A new entry still gets every mapped field. The list can name a field, the slug, the **Published date**, a taxonomy or the bylines. It doesn't apply with **Create only**, which never updates.
+
+From version 0.11.0, **Published date** is listed when the Map step maps it. Leave it unticked to set each entry's date once, when the import creates it, and never move it on later runs.
 
 ## Keep changes made in the admin
 
 **Never overwrite fields edited in the admin** protects editors' work. When someone changed a field in the admin after the last import wrote it, the import leaves that field alone and writes the others. The record's log says: "Not updated: the value was changed outside the import since it last wrote it."
 
-The protection covers every mapped field, the slug, taxonomies, references and bylines. It lifts on its own when the feed's value and the entry's value are the same again, or when a run without this option writes the field. It doesn't apply with **Create only**.
+The protection covers every mapped field, the slug, the published date, taxonomies, references and bylines. It lifts on its own when the feed's value and the entry's value are the same again, or when a run without this option writes the field. It doesn't apply with **Create only**.
 
 ## Rules every import follows
 
@@ -63,6 +65,12 @@ A publish date that is empty, already past, or less than a minute away publishes
 
 On a collection without revisions, an update to a published entry goes live at once, so it can't be scheduled. The record says so ("Not scheduled: the update goes live at once…") and is written anyway. A schedule an editor set is never replaced.
 
+### Schedule and Published date
+
+**Schedule** and the Map step's **Published date** row (from version 0.11.0) do different jobs. **Schedule** decides when an entry goes live. **Published date** sets the date the entry shows as first published, such as a migrated post's original date; it never schedules, and a date in the future fails the record ("The published date is in the future; use publishAt to schedule").
+
+They work together. With both set, often from the same source column, a record whose date is more than a minute ahead is scheduled, and EmDash gives the entry its scheduled time as its date when it publishes it. Every other record is published at once with the **Published date**. An entry that is already scheduled keeps its date when a run leaves it scheduled, with a warning. See [Published date](/emdash/reference/template-format/#published-date) for the full rules.
+
 A scheduled status needs publishing turned on. A [schedule](/emdash/guides/schedules/) set to **Save them as drafts** can't run a template that sets a publish date: its runs fail and the schedule pauses.
 
 ## Owner and missing entries
@@ -71,7 +79,7 @@ A scheduled status needs publishing turned on. A [schedule](/emdash/guides/sched
 
 ## In the template
 
-In a [template file](/emdash/reference/template-format/), the rules sit under `rules`, the publish date at the top level as `publishAt`, and the row filter under `source`:
+In a [template file](/emdash/reference/template-format/), the rules sit under `rules`, the publish date at the top level as `publishAt`, the published date as `publishedAt`, and the row filter under `source`:
 
 ```json
 {
@@ -94,7 +102,7 @@ In a [template file](/emdash/reference/template-format/), the rules sit under `r
 ```
 
 - `mode`: `"upsert"`, `"create"` or `"update"`. Default `"upsert"`.
-- `updateFields`: 1 to 200 mapping names: a field name, `slug`, `taxonomies.<name>` or `bylines`. Each must be mapped, once.
+- `updateFields`: 1 to 200 mapping names: a field name, `slug`, `publishedAt`, `taxonomies.<name>` or `bylines`. Each must be mapped, once.
 - `protectEdited`: `true` to keep changes made in the admin.
 - `publishAt`: `from` (a source key) or `expr` (an expression), with an optional `format`, and `tz` set to an IANA timezone, `site`, or `UTC` (the default).
 
