@@ -341,7 +341,7 @@ The value is read as a `date` mapping into a datetime field reads it, which give
 
 Each of these errors fails the record for the field `publishedAt`, as any value does: nothing of it is written, and the next record goes on.
 
-**No timezone.** When `publishedAt` sets no `tz` and a date was read from a value without a timezone (ISO 8601 text with no `Z` or offset, a date alone, or text read with a `format` that has no `Z` or `z` token), the job gets one warning, in a dry run too: "Some publishedAt values had no timezone and were read as UTC. Set publishedAt.tz to the source's timezone, or to UTC if that is right." The dates are written as read. Setting `tz`, `"UTC"` included, says the choice is deliberate, and there is no warning. Unix times always name an instant.
+**No timezone.** When `publishedAt` sets no `tz` and a date was read from a value without a timezone (ISO 8601 text with no `Z` or offset, a date alone, or text read with a `format` that has no `Z` or `z` token), the job gets one warning, in a dry run too: "Some publishedAt values had no timezone and were read as UTC. Set publishedAt.tz to the source's timezone, or to UTC if that is right." A date counts once it is read, also when its record then fails as before the year 1000 or in the future, since the timezone may be why; text that can't be read as a date doesn't count. The dates are written as read. Setting `tz`, `"UTC"` included, says the choice is deliberate, and there is no warning. Unix times always name an instant.
 
 ### Dates from WordPress
 
