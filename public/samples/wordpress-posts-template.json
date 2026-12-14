@@ -4,7 +4,7 @@
   "exportedAt": "2026-12-09T17:14:14.469Z",
   "generator": {
     "plugin": "fluximporter",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "name": "WordPress posts",
   "description": "Published posts from the WordPress REST API, kept in sync",
@@ -53,6 +53,10 @@
         "match": "label",
         "create": true
       }
+    },
+    "publishedAt": {
+      "expr": "status in ['publish', 'private'] ? date_gmt : null",
+      "tz": "UTC"
     },
     "rules": {
       "owner": "wordpress-posts",
