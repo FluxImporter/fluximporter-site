@@ -4,7 +4,7 @@ description: Dry run a source's last file again, import exactly what a dry run p
 lede: Run an import again on the file its source last fetched, without fetching it again, import exactly what a dry run showed, and see on each entry which import wrote it.
 ---
 
-These tools work on imports from a [URL source](/emdash/guides/url-sources/), because they read the file the source last fetched, which the site keeps. An import from an uploaded or pasted file can't be run again this way: start a new import with the file instead. Only Administrators see them.
+These tools work on imports from a [URL source](/emdash/guides/url-sources/), because they read the file the source last fetched, which the site keeps. From version 0.11.0 that includes the wizard's imports **From a URL** or from a **Saved source**, which are linked to their source; before 0.11.0, the wizard's imports counted as uploaded files. An import from an uploaded or pasted file can't be run again this way: start a new import with the file instead. Only Administrators see them.
 
 ## Dry run the whole file again
 

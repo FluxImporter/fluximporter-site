@@ -45,7 +45,7 @@ A schedule imports one URL source with one revision of a saved template. Its tim
 | `nextRunAt` | Its next run, or `null` while it's disabled. |
 | `due`, `current` | A run waiting to launch, and the launch in progress. |
 | `lastLaunch` | `{ at, outcome, jobId?, errorCode? }`, with `outcome` `started`, `unchanged`, `busy` or `failed`. |
-| `runs` | Its last 20 runs, newest first: `{ jobId, at, outcome, counters, rolledBack?, notified? }`. `notified` lists who was emailed about the run, as `{ to, ok }`. |
+| `runs` | Its last 20 runs, newest first: `{ jobId, at, outcome, counters, missingAction?, rolledBack?, notified? }`. `missingAction`, from version 0.11.0, says what the missing-entries step did to the `removed` entries: `trash` or `unpublish`. It's set when `counters.removed` isn't 0; runs logged before 0.11.0 have none. `notified` lists who was emailed about the run, as `{ to, ok }`. |
 | `launchFailures` | Failed launches in a row. |
 | `revision` | Starts at 1 and goes up with each change. |
 | `sourcePin`, `armedBy`, `createdAt`, `updatedAt`, `createdBy`, `updatedBy` | Bookkeeping. |
