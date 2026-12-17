@@ -1,7 +1,7 @@
 ---
-// Replaces Starlight's ThemeProvider: with no stored choice the site opens dark instead of
-// following the system (design default). Runs inline in <head> to avoid a flash of the
-// wrong theme. The switch itself is ThemeSelect.astro.
+// Replaces Starlight's ThemeProvider: a stored light/dark choice wins, otherwise the visitor's
+// prefers-color-scheme decides (dark if it can't be read). Runs inline in <head> to avoid a
+// flash of the wrong theme. The switch itself is ThemeSelect.astro.
 ---
 
 <script is:inline>
@@ -10,9 +10,13 @@
 		try {
 			stored = localStorage.getItem("starlight-theme");
 		} catch {
-			// Storage blocked: dark.
+			// Storage blocked: follow the system.
 		}
-		document.documentElement.dataset.theme = stored === "light" ? "light" : "dark";
+		let theme = stored;
+		if (theme !== "light" && theme !== "dark") {
+			theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+		}
+		document.documentElement.dataset.theme = theme;
 	})();
 	// Starlight's own scripts call this; the switch syncs its buttons itself.
 	window.StarlightThemeProvider = { updatePickers() {} };

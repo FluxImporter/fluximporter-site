@@ -1,6 +1,7 @@
 ---
 // Two-button colour switch (Header.dc.html). Replaces Starlight's Auto/Dark/Light select:
-// with no stored choice the site is dark (design default), so there is no "Auto" state.
+// with no stored choice the site follows the system setting (see ThemeProvider.astro), so
+// there is no "Auto" state: the buttons show the theme in effect and a click stores a choice.
 ---
 
 <fx-theme-switch>
