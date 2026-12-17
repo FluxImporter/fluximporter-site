@@ -101,7 +101,7 @@ A reinstall keeps working after your licence lapses: a version released while yo
 
 ## In CI
 
-The install needs `FLUX_PRO_KEY` wherever it runs, because the lockfile holds only the address. Without the variable, or with it empty, the install fails. pnpm gets `401`, and so does npm with an empty variable. npm with no variable at all sends the text `${FLUX_PRO_KEY}` as the key and gets `404`.
+The install needs `FLUX_PRO_KEY` wherever it runs, because the lockfile holds only the address. Without the variable, or with it empty, the install fails. pnpm gets `401`, and so does npm with an empty variable. npm with no variable at all sends the text `${FLUX_PRO_KEY}` as the key, which the licence service refuses with `401` too, so npm reports `E401` ("Unable to authenticate"). Older versions of the service answered `404` to that text.
 
 If the variable isn't set, pnpm warns `Failed to replace env in config: ${FLUX_PRO_KEY}`; npm says nothing until the download fails. Export it before you install. A command that doesn't install Pro doesn't need the key, so an empty `FLUX_PRO_KEY` is fine there.
 
@@ -149,8 +149,8 @@ If you install Pro on a Workers site anyway, you get the **Pro licence** page an
 
 | What you see | Why |
 | --- | --- |
-| The install fails with `401` | `FLUX_PRO_KEY` isn't set where the install runs, or is empty. With pnpm 11, also when the `.npmrc` line is only in the project's `.npmrc` (step 1). |
-| The install fails with `404` | The key, or the version in the address, isn't known to the licence service. Check both. With npm, also when `FLUX_PRO_KEY` isn't set at all. |
+| The install fails with `401` (npm: `E401`, "Unable to authenticate") | `FLUX_PRO_KEY` isn't set where the install runs, or is empty, or holds something that isn't a licence key (a licence key looks like `FLUX-XXXXX-XXXXX-XXXXX-XXXXX`). With pnpm 11, also when the `.npmrc` line is only in the project's `.npmrc` (step 1). |
+| The install fails with `404` | The key, or the version in the address, isn't known to the licence service. Check both. (npm showed this too when `FLUX_PRO_KEY` wasn't set at all, before the licence service learned to answer `401` for that.) |
 | pnpm 11 stops with `ERR_PNPM_IGNORED_BUILDS` for `ssh2` or `cpu-features` | Set both to `false` under `allowBuilds` (step 3). |
 | pnpm stops with `ERR_PNPM_NO_MATURE_MATCHING_VERSION` or `ERR_PNPM_NO_MATCHING_VERSION` for `@fluximporter/emdash` | That Pro version needs a free importer released less than a day ago, and your `pnpm-workspace.yaml` holds back new releases with `minimumReleaseAge` (a day in EmDash's templates). Wait a day, or add `"@fluximporter/emdash"` under `minimumReleaseAgeExclude`. |
 | The importer's admin pages stay blank, with `No QueryClient set` in the browser console | Pro 1.0.0 installed with npm. Update to the current version. If the pages are still blank, see [React Query](/emdash/configuration/#react-query). |
