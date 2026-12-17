@@ -58,6 +58,6 @@ export const CHECKOUT: CheckoutConfig = checkoutConfig({
 
 /**
  * The newest Flux Importer Pro for WordPress release on the licence service, offered as a download on
- * the confirmation page. Null until the first release exists; the download button is hidden till then.
+ * the confirmation page. Null hides the download button.
  */
-export const WORDPRESS_PRO_VERSION: string | null = null;
+export const WORDPRESS_PRO_VERSION: string | null = "1.0.0";

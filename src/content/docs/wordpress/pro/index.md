@@ -12,6 +12,8 @@ Flux Importer Pro is a separate plugin, `flux-importer-pro`, that needs the free
 Installing Flux Importer Pro needs a licence key, which comes with each [Flux Importer Pro plan](/pricing/).
 :::
 
+The free plugin isn't listed on WordPress.org yet. Until it is, install it from its [GitHub releases](https://github.com/FluxImporter/wordpress/releases); once it's listed, it updates through WordPress as usual. [Install and licence](/wordpress/pro/install/) has the steps.
+
 ## What Pro adds
 
 **FTP, FTPS and SFTP sources.** Each downloads the newest file that matches a path or a pattern on the server, byte for byte, and the importer reads it in the format the template names, as it reads an upload. See [FTP, FTPS and SFTP](/wordpress/pro/connectors/).

@@ -5,7 +5,7 @@
  */
 
 /** Launch day, YYYY-MM-DD (UTC). */
-export const LAUNCH_DAY = "2026-12-19";
+export const LAUNCH_DAY = "2026-12-17";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FOUNDER_OFFER_DAYS = 60;

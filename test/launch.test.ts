@@ -18,9 +18,9 @@ describe("launch day", () => {
 		expect(FOUNDER_OFFER_ENDS.text).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
 	});
 
-	it("matches FLUXFOUNDER's provisional expiry for a 2026-12-19 launch", () => {
-		if (LAUNCH_DAY !== "2026-12-19") return;
-		expect(LAUNCH_UPDATED.text).toBe("19 December 2026");
-		expect(FOUNDER_OFFER_ENDS).toEqual({ iso: "2027-02-17", text: "17 February 2027" });
+	it("matches FLUXFOUNDER's expiry for the 2026-12-17 launch", () => {
+		expect(LAUNCH_DAY).toBe("2026-12-17");
+		expect(LAUNCH_UPDATED.text).toBe("17 December 2026");
+		expect(FOUNDER_OFFER_ENDS).toEqual({ iso: "2027-02-15", text: "15 February 2027" });
 	});
 });
