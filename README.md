@@ -21,7 +21,10 @@ Paddle checkout on /pricing/ is off unless the build sets `PUBLIC_CHECKOUT` (`sa
 and `PUBLIC_PADDLE_CLIENT_TOKEN` (a Paddle client-side token, public by design). For local work, put
 the sandbox token in a git-ignored `.env` and run `PUBLIC_CHECKOUT=sandbox pnpm dev`. Prices, the
 licence service and the WordPress Pro release offered on /pricing/thanks/ are in
-`src/data/checkout.ts`. Production stays off until launch.
+`src/data/checkout.ts`, for both environments. Production stays off until launch, when the Workers
+Builds variables `PUBLIC_CHECKOUT=live` and `PUBLIC_PADDLE_CLIENT_TOKEN=live_9ccbd9f39b9bd8303a66aaf2f78`
+(the live client-side token `ctkn_01ma1p84ejq8gn67fnj132ms5j`) turn it on. Founders enter the code
+`FLUXFOUNDER` in the checkout's discount field.
 
 ## Deploy
 
