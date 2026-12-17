@@ -48,7 +48,7 @@ export const WORDPRESS_CHANGELOG_URL = `${WORDPRESS_GITHUB_URL}/blob/main/readme
 export const SPONSORS_URL = "https://github.com/sponsors/FluxImporter";
 
 /**
- * Where the waitlist and enquiry forms send, as a mailto: message. Cloudflare Email Routing
+ * Where the enquiry form sends, as a mailto: message. Cloudflare Email Routing
  * forwards it to the maintainer's inbox. If it's ever emptied, the forms say they can't send.
  */
 export const ENQUIRY_EMAIL = "enquiry@fluximporter.com";

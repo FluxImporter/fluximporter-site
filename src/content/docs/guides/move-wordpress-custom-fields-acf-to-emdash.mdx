@@ -5,7 +5,7 @@ lede: Read an ACF field group from the WordPress REST API and put each value int
 platform: emdash
 plan: free
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-11
 sidebar:
   label: WordPress custom fields and ACF
   order: 2
@@ -192,6 +192,7 @@ Run the same import again and the dry run says **6 unchanged**: each WordPress I
 
 - **Titles arrive HTML-escaped.** `title.rendered` is what WordPress prints, so "Tea & cake" comes through as `Tea &#038; cake`, and a straight apostrophe as `&#8217;`. Read `title.raw` instead, which needs an application password and `context=edit`; the [sync guide](/guides/sync-wordpress-and-emdash-during-migration/) sets that up. Content isn't affected: the HTML conversion reads the entities.
 - **Date and time fields have no timezone.** ACF stores the time as entered on the WordPress site. Set **Timezone** to the site's timezone (WordPress **Settings → General**); EmDash stores the result in UTC.
+- **Each post's own date** is the **Published date** row (Flux Importer 0.11.0 or later), not an ACF field: map the expression `status in ['publish', 'private'] ? date_gmt : null` with **Timezone** UTC. See [Post dates](/guides/sync-wordpress-and-emdash-during-migration/#post-dates).
 - **Images need a URL.** Without `acf_format=standard` an Image field is an attachment ID. With it, the return format decides the shape: Image Array gives `acf.poster.url`, Image URL gives the address itself. Each poster is downloaded once and reused on later runs. See [Media](/emdash/guides/media/).
 - **Fields that point elsewhere hold WordPress IDs.** A Relationship field returns post IDs, such as `[27, 29]`, or with `acf_format=standard` the posts themselves, each with its `ID`. Those IDs mean nothing in EmDash. If Flux Importer imported the target posts keyed by their WordPress ID, a reference field matched by **Import key** can link them. See [Taxonomies, references and bylines](/emdash/guides/taxonomies/).
 - **Lists of objects go into a JSON field.** A value that is a list of objects, or an object such as an ACF group, can be stored as it is with the **JSON** mapping type, or one part of it mapped with a dotted key, such as `acf.organiser.name`.

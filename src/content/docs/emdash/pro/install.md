@@ -8,7 +8,7 @@ tableOfContents:
   maxHeadingLevel: 2
 ---
 
-Flux Importer Pro goes on sale at launch. You need a licence key to install it: the package downloads only for a valid key, so until you have one there is nothing to install. This page describes the install you'll do with your key. If you haven't read it yet, [Flux Importer Pro](/emdash/pro/) says what Pro adds.
+You need a licence key to install Flux Importer Pro: the package downloads only for a valid key, which comes with each [Flux Importer Pro plan](/pricing/). If you haven't read it yet, [Flux Importer Pro](/emdash/pro/) says what Pro adds.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ Flux Importer Pro goes on sale at launch. You need a licence key to install it: 
    export FLUX_PRO_KEY=FLUX-…
    ```
 
-3. **Add the package** from the licence service, with the version you want in place of `<version>`. The current version is `1.0.0`, and this page names the newest one whenever a new version comes out.
+3. **Add the package** from the licence service, with the version you want in place of `<version>`. The current version is `1.0.1`, and this page names the newest one whenever a new version comes out.
 
    ```sh
    pnpm add https://licences.fluximporter.com/v1/download/emdash/<version>
@@ -51,13 +51,7 @@ Flux Importer Pro goes on sale at launch. You need a licence key to install it: 
      ssh2: false
    ```
 
-   **With npm**, also add the React Query and Lingui versions that EmDash's admin uses. Otherwise npm installs their newest versions for the importer's pages next to the admin's own copies, and those pages stay blank with `No QueryClient set` in the browser console. For EmDash 1.6 and 1.7:
-
-   ```sh
-   npm install @tanstack/react-query@5.90.21 @lingui/core@^5.9.4 @lingui/react@^5.9.4
-   ```
-
-   For another EmDash version, `npm view @emdash-cms/admin@<emdash version> dependencies` lists them. pnpm shares the admin's copies by itself.
+   **With npm**, Pro 1.0.1 and later need no extra step. Pro 1.0.0 needed React Query and Lingui added by hand; if you added them only for Pro, you can remove them after you update. [React Query](/emdash/configuration/#react-query) explains how the importer shares the admin's copy.
 
 4. **Register the plugin.** Pro replaces the importer's two calls with its own, which take the same options. Import them from `@fluximporter/emdash-pro` instead of `@fluximporter/emdash`:
 
@@ -158,7 +152,8 @@ If you install Pro on a Workers site anyway, you get the **Pro licence** page an
 | The install fails with `401` | `FLUX_PRO_KEY` isn't set where the install runs, or is empty. With pnpm 11, also when the `.npmrc` line is only in the project's `.npmrc` (step 1). |
 | The install fails with `404` | The key, or the version in the address, isn't known to the licence service. Check both. With npm, also when `FLUX_PRO_KEY` isn't set at all. |
 | pnpm 11 stops with `ERR_PNPM_IGNORED_BUILDS` for `ssh2` or `cpu-features` | Set both to `false` under `allowBuilds` (step 3). |
-| The importer's admin pages stay blank, with `No QueryClient set` in the browser console | npm installed a second React Query. Add the admin's versions (step 3). |
+| pnpm stops with `ERR_PNPM_NO_MATURE_MATCHING_VERSION` or `ERR_PNPM_NO_MATCHING_VERSION` for `@fluximporter/emdash` | That Pro version needs a free importer released less than a day ago, and your `pnpm-workspace.yaml` holds back new releases with `minimumReleaseAge` (a day in EmDash's templates). Wait a day, or add `"@fluximporter/emdash"` under `minimumReleaseAgeExclude`. |
+| The importer's admin pages stay blank, with `No QueryClient set` in the browser console | Pro 1.0.0 installed with npm. Update to the current version. If the pages are still blank, see [React Query](/emdash/configuration/#react-query). |
 | The install fails with `403` | The licence was refunded or charged back, or that version was released after your updates ended. |
 | A Pro source says `LICENCE_REQUIRED` or `NOT_ACTIVATED` | The package is installed but the key isn't activated for this site. Open **Imports → Pro licence**. |
 | Sources of a Pro kind show `PROVIDER_MISSING` | The site no longer loads Pro, for example after it was removed from `astro.config.mjs`. Install it again, or delete the sources. |

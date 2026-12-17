@@ -9,7 +9,7 @@ sidebar:
 Flux Importer Pro is a paid add-on to the free Flux Importer. Pro gives the importer more places to read from; the free importer stays as it is.
 
 :::note
-Flux Importer Pro goes on sale at launch. Installing it needs a licence key, so these guides describe the install you'll do once you have one.
+Installing Flux Importer Pro needs a licence key, which comes with each [Flux Importer Pro plan](/pricing/).
 :::
 
 ## What Pro adds

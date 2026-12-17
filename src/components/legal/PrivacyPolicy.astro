@@ -1,16 +1,18 @@
 ---
 // /privacy/: the privacy policy. Everything here describes how the site and the plugins actually
-// work (checked 2026-11-30): no cookies or analytics; Cloudflare hosts the site and routes
-// email; fonts come from Google Fonts; the forms open the reader's email app; the free plugin sends
-// nothing to us and Flux Importer Pro checks its licence with ours; Paddle will be the merchant of record once Flux Importer Pro is on sale. Update it, and
-// UPDATED, whenever one of those changes.
+// work (checked 2026-11-30, updated for the launch): no cookies or analytics; Cloudflare hosts the
+// site, routes email and sends the licence-key email (Cloudflare Email Sending); fonts come from
+// Google Fonts; the enquiry form opens the reader's email app; the free plugin sends nothing to us
+// and Flux Importer Pro checks its licence with ours; Paddle is the merchant of record. Update it,
+// and UPDATED, whenever one of those changes.
 import { ENQUIRY_EMAIL } from "../../site";
 import { BUSINESS } from "../../data/business";
+import { FOUNDER_OFFER_ENDS, LAUNCH_UPDATED } from "../../data/launch";
 import { MAINTAINER } from "../../data/maintainer";
 import BusinessDetails from "./BusinessDetails.astro";
 import LegalPage from "./LegalPage.astro";
 
-const UPDATED = { iso: "2026-12-10", text: "10 December 2026" };
+const UPDATED = LAUNCH_UPDATED;
 const email = ENQUIRY_EMAIL;
 ---
 
@@ -21,8 +23,8 @@ const email = ENQUIRY_EMAIL;
 >
 	<p class="summary">
 		<strong>In short:</strong> the site sets no cookies and runs no analytics. We get personal data when
-		you email us, including through the waitlist and enquiry forms, and we use it to answer you or to tell
-		you when Flux Importer Pro launches. If you buy Flux Importer Pro, the purchase and the licence checks send us the licence
+		you email us, including through the enquiry form, and we use it to answer you. If you joined the
+		waitlist before launch, we use your address only to send you the founder offer. If you buy Flux Importer Pro, the purchase and the licence checks send us the licence
 		and activation data described in <a class="mk-link" href="#flux-importer-pro">Flux Importer Pro licence checks</a>. We
 		never sell it.
 	</p>
@@ -72,18 +74,18 @@ const email = ENQUIRY_EMAIL;
 		</li>
 	</ul>
 
-	<h3>When you join the waitlist or send an enquiry</h3>
+	<h3>When you send an enquiry, or joined the waitlist</h3>
 	<p>
-		The forms don't send anything themselves: they open your email app with a message ready to send to{" "}
-		<a class="mk-link" href={`mailto:${email}`}>{email}</a>, and nothing from the forms reaches us unless you send it. The
-		message contains what you entered:
+		The enquiry form doesn't send anything itself: it opens your email app with a message ready to send
+		to <a class="mk-link" href={`mailto:${email}`}>{email}</a>, and nothing from it reaches us unless you send
+		it. The waitlist form, open until launch, worked the same way. The message contains what you entered:
 	</p>
 	<ul>
-		<li><strong>Waitlist:</strong> your email address, the plan that interests you and your consent.</li>
 		<li>
 			<strong>Enquiry:</strong> your email address, your name if you give it, the topic, your message
 			and your consent.
 		</li>
+		<li><strong>Waitlist:</strong> your email address, the plan that interested you and your consent.</li>
 		<li>
 			<strong>Both:</strong> which page or link you came from (for example, the pricing page), so we
 			know what you're asking about.
@@ -92,7 +94,7 @@ const email = ENQUIRY_EMAIL;
 
 	<h3 id="flux-importer-pro">Flux Importer Pro licence checks</h3>
 	<p>
-		Once Flux Importer Pro is on sale, a site running it activates with your licence key and checks the licence
+		A site running Flux Importer Pro activates with your licence key and checks the licence
 		with our licence service. Flux Relay checks the key when it starts and once a day. We keep this data
 		to issue and verify licences, count your activated sites and decide whether updates and downloads
 		are available to you:
@@ -128,8 +130,8 @@ const email = ENQUIRY_EMAIL;
 			Article 6(1)(b) and (f)).
 		</li>
 		<li>
-			<strong>To email you when Flux Importer Pro launches, with the founder offer.</strong> Only if you joined
-			the waitlist, and only with your consent (Article 6(1)(a)). You can withdraw it at any time by
+			<strong>To email you the founder offer at launch.</strong> Only if you joined the waitlist, and only
+			with your consent (Article 6(1)(a)). You can withdraw it at any time by
 			emailing us, without affecting anything we did before.
 		</li>
 		<li>
@@ -152,20 +154,19 @@ const email = ENQUIRY_EMAIL;
 	<ul>
 		<li>
 			<strong>Cloudflare, Inc.</strong> hosts the site and our licence service (its licence and
-			activation records and its error logs), and forwards email sent to @fluximporter.com addresses to
-			our inbox.
+			activation records and its error logs), sends the email with your licence key (Cloudflare Email
+			Sending), and forwards email sent to @fluximporter.com addresses to our inbox.
 		</li>
 		<li>
 			<strong>Google</strong> provides the inbox where our email is kept (Gmail), and the site's fonts
 			(Google Fonts).
 		</li>
 		<li>
-			<strong>Paddle</strong> (Paddle.com Market Ltd), once Flux Importer Pro goes on sale. Paddle is the
+			<strong>Paddle</strong> (Paddle.com Market Ltd). Paddle is the
 			merchant of record: it sells Flux Importer Pro to you, takes payment, charges tax and issues the invoice,
 			and handles your payment details under its own privacy policy. It tells us your name, email
 			address, country and what you bought, so we can deliver your licence and support you. We link the
-			licence to your Paddle transaction, subscription and customer IDs. We haven't
-			taken any payments yet.
+			licence to your Paddle transaction, subscription and customer IDs.
 		</li>
 	</ul>
 	<p>
@@ -181,8 +182,8 @@ const email = ENQUIRY_EMAIL;
 	<h2 id="how-long-we-keep-it">How long we keep it</h2>
 	<ul>
 		<li>
-			<strong>Waitlist:</strong> until Flux Importer Pro launches and the founder offer ends (60 days after
-			launch). Then we delete your address, unless you've become a customer or asked us something else.
+			<strong>Waitlist:</strong> until the founder offer ends on {FOUNDER_OFFER_ENDS.text}, 60 days after
+			launch. Then we delete your address, unless you've become a customer or asked us something else.
 		</li>
 		<li>
 			<strong>Enquiries and other email:</strong> as long as we need them to answer you, and then for up
@@ -231,8 +232,7 @@ const email = ENQUIRY_EMAIL;
 
 	<h2 id="changes">Changes to this policy</h2>
 	<p>
-		We'll update this page when how we handle data changes, for example when Flux Importer Pro goes on sale,
-		and change the date at the top. If a change affects how we use data you've already given
+		We'll update this page when how we handle data changes, and change the date at the top. If a change affects how we use data you've already given
 		us, we'll tell you by email first.
 	</p>
 

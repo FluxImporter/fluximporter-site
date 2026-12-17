@@ -8,6 +8,12 @@ const SANDBOX_PRICES = {
 	agency: "pri_01m8nvfkgn9tgd3npn2qaaedpv",
 };
 
+const LIVE_PRICES = {
+	site: "pri_01ma1nbye0thy5pk2450sw5316",
+	studio: "pri_01ma1nbz2bjdg9ktpy4evqzkqd",
+	agency: "pri_01ma1nc01se6zrfjypr4vm6a8z",
+};
+
 describe("checkoutConfig", () => {
 	it("is off by default", () => {
 		expect(checkoutConfig({})).toEqual({ mode: "off", clientToken: "", licenceUrl: "", prices: { site: "", studio: "", agency: "" } });
@@ -28,13 +34,22 @@ describe("checkoutConfig", () => {
 		expect(checkoutConfig({ PUBLIC_CHECKOUT: "sandbox", PUBLIC_PADDLE_CLIENT_TOKEN: " " }).mode).toBe("off");
 	});
 
-	it("stays off for live until the live prices exist, and for anything unknown", () => {
-		expect(checkoutConfig({ PUBLIC_CHECKOUT: "live", PUBLIC_PADDLE_CLIENT_TOKEN: "live_abc" }).mode).toBe("off");
+	it("uses the live first-year prices and licence service in live mode", () => {
+		expect(checkoutConfig({ PUBLIC_CHECKOUT: "live", PUBLIC_PADDLE_CLIENT_TOKEN: "live_abc" })).toEqual({
+			mode: "live",
+			clientToken: "live_abc",
+			licenceUrl: "https://licences.fluximporter.com",
+			prices: LIVE_PRICES,
+		});
+		expect(checkoutConfig({ PUBLIC_CHECKOUT: "live" }).mode).toBe("off");
+	});
+
+	it("stays off for anything unknown", () => {
 		expect(checkoutConfig({ PUBLIC_CHECKOUT: "on", PUBLIC_PADDLE_CLIENT_TOKEN: "test_abc" }).mode).toBe("off");
 	});
 
-	it("has no WordPress Pro release to offer yet", () => {
-		expect(WORDPRESS_PRO_VERSION).toBeNull();
+	it("offers WordPress Pro 1.0.0, the release on the licence service", () => {
+		expect(WORDPRESS_PRO_VERSION).toBe("1.0.0");
 	});
 });
 
@@ -99,11 +114,18 @@ describe("wireCheckout", () => {
 		expect(opened).toHaveLength(2);
 	});
 
-	it("doesn't set the sandbox environment in live mode", async () => {
-		wireCheckout(document, { ...SANDBOX, mode: "live" }, load, (url) => went.push(url));
+	it("doesn't set the sandbox environment in live mode, and opens the live price", async () => {
+		const live = checkoutConfig({ PUBLIC_CHECKOUT: "live", PUBLIC_PADDLE_CLIENT_TOKEN: "live_abc" });
+		wireCheckout(document, live, load, (url) => went.push(url));
 		await click("site");
 		expect(environments).toEqual([]);
-		expect(opened).toHaveLength(1);
+		expect(initialized[0]!.token).toBe("live_abc");
+		expect(opened).toEqual([
+			{
+				items: [{ priceId: LIVE_PRICES.site, quantity: 1 }],
+				settings: { displayMode: "overlay", showAddDiscounts: true },
+			},
+		]);
 	});
 
 	it("sends the browser to the thanks page with the transaction id on checkout.completed", async () => {

@@ -5,9 +5,10 @@
 // gating", "Relay gating") and the pricing page's 30-day promise. Update UPDATED whenever the
 // text changes.
 import { ENQUIRY_EMAIL } from "../../site";
+import { LAUNCH_UPDATED } from "../../data/launch";
 import LegalPage from "./LegalPage.astro";
 
-const UPDATED = { iso: "2026-12-10", text: "10 December 2026" };
+const UPDATED = LAUNCH_UPDATED;
 const email = ENQUIRY_EMAIL;
 ---
 
@@ -18,8 +19,7 @@ const email = ENQUIRY_EMAIL;
 >
 	<p class="summary">
 		<strong>In short:</strong> within 30 days of buying or renewing Flux Importer Pro, you can have a full refund with
-		no questions asked. Ask Paddle or email us. A refund ends the licence. Flux Importer Pro goes on sale at launch and
-		isn't on sale yet; this policy applies from the day it is.
+		no questions asked. Ask Paddle or email us. A refund ends the licence.
 	</p>
 
 	<h2 id="the-30-day-refund">The 30-day refund</h2>

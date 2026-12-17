@@ -1,8 +1,7 @@
 /**
  * The sources on /integrations/, in the order shown. "Available" rows are in the free plugins (on
- * WordPress, from the GitHub release while the WordPress.org listing is in review); "At launch" rows
- * are built and come with Flux Importer Pro when it goes on sale; the rest are plans or requests,
- * and nothing here promises a date.
+ * WordPress, from the GitHub release while the WordPress.org listing is in review), or in Flux Importer
+ * Pro where the plan is Pro; the rest are plans or requests, and nothing here promises a date.
  */
 
 import { WORDPRESS_ORG_URL } from "../site";
@@ -10,7 +9,7 @@ import { WORDPRESS_ORG_URL } from "../site";
 /** The free WordPress plugin's WordPress.org listing is in review until WORDPRESS_ORG_URL is set. */
 export const WP_IN_REVIEW = WORDPRESS_ORG_URL === null;
 
-export type IntegrationStatus = "Available" | "At launch" | "Planned" | "Vote";
+export type IntegrationStatus = "Available" | "Planned" | "Vote";
 export type Plan = "Free" | "Pro" | "Service";
 
 export interface Integration {
@@ -86,12 +85,12 @@ export const INTEGRATIONS: Integration[] = [
 		note: "A summary email per scheduled run, plus alerts",
 	},
 
-	// At launch (Pro): built on both platforms, on sale when Flux Importer Pro is.
+	// Pro: on both platforms, with Flux Importer Pro.
 	{
 		slug: "ftp-sftp-ftps",
 		name: "FTP and FTPS",
 		category: "File servers",
-		status: "At launch",
+		status: "Available",
 		plan: "Pro",
 		emdash: "Direct on Node; via Flux Relay on Workers",
 		wordpress: "Direct",
@@ -101,7 +100,7 @@ export const INTEGRATIONS: Integration[] = [
 		slug: "sftp",
 		name: "SFTP",
 		category: "File servers",
-		status: "At launch",
+		status: "Available",
 		plan: "Pro",
 		emdash: "Direct on Node; via Flux Relay on Workers",
 		wordpress: "Direct",
@@ -111,7 +110,7 @@ export const INTEGRATIONS: Integration[] = [
 		slug: "sql-server",
 		name: "SQL Server",
 		category: "Databases",
-		status: "At launch",
+		status: "Available",
 		plan: "Pro",
 		emdash: "Direct on Node; via Flux Relay on Workers",
 		wordpress: "Via Flux Relay",
@@ -121,7 +120,7 @@ export const INTEGRATIONS: Integration[] = [
 		slug: "flux-relay",
 		name: "Flux Relay",
 		category: "Infrastructure",
-		status: "At launch",
+		status: "Available",
 		plan: "Pro",
 		emdash: "For Workers and sandboxed sites",
 		wordpress: "For SQL Server",
@@ -211,5 +210,5 @@ export const INTEGRATIONS: Integration[] = [
 	{ slug: "mongodb", name: "MongoDB", category: "Databases", status: "Vote" },
 ];
 
-export const STATUSES: IntegrationStatus[] = ["Available", "At launch", "Planned", "Vote"];
+export const STATUSES: IntegrationStatus[] = ["Available", "Planned", "Vote"];
 export const PLANS: Plan[] = ["Free", "Pro", "Service"];
