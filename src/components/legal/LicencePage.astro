@@ -7,9 +7,10 @@
 // Pro licence below; the WordPress Pro add-on is GPL, as WordPress requires. Update UPDATED whenever
 // the text changes.
 import { EMDASH_GITHUB_URL, WORDPRESS_GITHUB_URL } from "../../site";
+import { LAUNCH_UPDATED } from "../../data/launch";
 import LegalPage from "./LegalPage.astro";
 
-const UPDATED = { iso: "2026-12-09", text: "9 December 2026" };
+const UPDATED = LAUNCH_UPDATED;
 ---
 
 <LegalPage
@@ -22,7 +23,7 @@ const UPDATED = { iso: "2026-12-09", text: "9 December 2026" };
 		Flux Importer for WordPress under GPL-2.0-or-later. Flux Importer Pro for EmDash and
 		Flux Relay are under the Flux Importer Pro licence: use them on as many production sites as your tier allows, and
 		don't share them. Flux Importer Pro for WordPress is GPL, and your licence key gets you its updates and
-		support. Flux Importer Pro goes on sale at launch; these licences apply from its release.
+		support.
 	</p>
 
 	<h2 id="core">Free plugins: MIT and GPL</h2>

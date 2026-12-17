@@ -2,9 +2,7 @@
 // A guide's one call to action, last on the page. What it offers follows the site's switches, so it
 // is never ahead of the product: the free EmDash plugin is on npm; the free WordPress plugin links
 // WordPress.org once WORDPRESS_ORG_URL (src/site.ts) is set, and says it's coming there until then;
-// Flux Importer Pro offers to buy once checkout is on (src/data/checkout.ts, as on /pricing/), and
-// the waitlist until then.
-import { CHECKOUT } from "../../data/checkout";
+// Flux Importer Pro sends readers to the plans on /pricing/.
 import { DOCS_URL, EMDASH_VERSION, PACKAGE, WORDPRESS_DOCS_URL, WORDPRESS_ORG_URL } from "../../site";
 
 interface Props {
@@ -36,20 +34,12 @@ const PRO_ADDS = {
 
 function cta(): Cta {
 	if (plan === "pro") {
-		// The same switch as /pricing/'s Buy buttons (src/data/checkout.ts), so this moves with it.
-		return CHECKOUT.mode !== "off"
-			? {
-					heading: "Get Flux Importer Pro",
-					text: `${PRO_ADDS[platform]} One licence covers both platforms.`,
-					button: { text: "See Pro plans", href: "/pricing/" },
-					link: { text: "What Pro adds", href: `${docs}pro/` },
-				}
-			: {
-					heading: "Flux Importer Pro goes on sale at launch",
-					text: `${PRO_ADDS[platform]} It isn't on sale yet: join the waitlist to hear when it is.`,
-					button: { text: "Join the waitlist", href: "/pricing/#waitlist" },
-					link: { text: "What Pro adds", href: `${docs}pro/` },
-				};
+		return {
+			heading: "Get Flux Importer Pro",
+			text: `${PRO_ADDS[platform]} One licence covers both platforms.`,
+			button: { text: "See Pro plans", href: "/pricing/" },
+			link: { text: "What Pro adds", href: `${docs}pro/` },
+		};
 	}
 	if (platform === "wordpress") {
 		return WORDPRESS_ORG_URL

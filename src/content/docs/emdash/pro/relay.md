@@ -12,10 +12,6 @@ A site on Cloudflare Workers, or an EmDash sandboxed plugin, can only make HTTPS
 
 Relay is under the Flux Importer Pro licence and needs a key, but **a Relay instance doesn't use one of your licence's production sites**.
 
-:::note
-Flux Importer Pro goes on sale at launch, and Relay's image is published then too. The commands below use the image name it will have. Until it is published, `docker pull` can't find it.
-:::
-
 ## Run it
 
 Relay reads its configuration from `/config/relay.json` and keeps its state in `/data`. Keep `/data` on a volume, so staged files, pinned SFTP host keys and the last licence check survive a restart.

@@ -28,7 +28,6 @@ import { Steps } from "@astrojs/starlight/components";
 import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
 import GuideCTA from "../../../components/guides/GuideCTA.astro";
 import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
-import { CHECKOUT } from "../../../data/checkout";
 import MapLight from "../../../assets/guides/import-supplier-product-catalog-into-emdash/map-light.png";
 import MapDark from "../../../assets/guides/import-supplier-product-catalog-into-emdash/map-dark.png";
 import OptionsLight from "../../../assets/guides/import-supplier-product-catalog-into-emdash/options-light.png";
@@ -48,7 +47,7 @@ EmDash has no product import of its own. With [Flux Importer](/emdash/), a free,
 2. In **Options**, let updates change only the price and the stock, unpublish products that leave the feed, and save the import as a template.
 3. Create a **Daily** schedule for the template, with a minimum record count as a safety net.
 
-Every morning the schedule fetches the feed. Changed prices and stock are updated, new products are created, discontinued ones are unpublished, and titles or descriptions you've edited are left alone. A feed on an FTP or SFTP server works the same way with [Flux Importer Pro](/emdash/pro/){CHECKOUT.mode === "off" ? ", which goes on sale at launch" : ""}.
+Every morning the schedule fetches the feed. Changed prices and stock are updated, new products are created, discontinued ones are unpublished, and titles or descriptions you've edited are left alone. A feed on an FTP or SFTP server works the same way with [Flux Importer Pro](/emdash/pro/).
 
 ## The sample feed
 
@@ -157,7 +156,7 @@ Check the feed, then switch the schedule back on with its **Active** switch. Wit
 
 ## A feed on an FTP or SFTP server
 
-Many suppliers drop a file on a server instead of publishing a URL. [Flux Importer Pro](/emdash/pro/){CHECKOUT.mode === "off" ? ", which goes on sale at launch," : ""} adds FTP, FTPS and SFTP sources:
+Many suppliers drop a file on a server instead of publishing a URL. [Flux Importer Pro](/emdash/pro/) adds FTP, FTPS and SFTP sources:
 
 - On **Sources**, choose **Add a source**, then the **SFTP** kind, with the host, the user, and a password or a private key. Passwords and keys are stored encrypted, as credentials.
 - **Path** can name a pattern, such as `/exports/catalog-*.csv`. Each fetch takes the newest matching file.

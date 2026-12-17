@@ -3,6 +3,8 @@
  * starts with "TODO(owner)" is shown as a placeholder until the owner supplies it.
  */
 
+import { FOUNDER_OFFER_ENDS } from "./launch";
+
 export interface Faq {
 	id: string;
 	question: string;
@@ -16,7 +18,6 @@ export const FAQ: Faq[] = [
 		question: "What does Pro include?",
 		answer: [
 			"Everything in the free Core plugin, plus the paid connectors on EmDash and WordPress (FTP, FTPS and SFTP file servers, and SQL Server; MySQL and PostgreSQL are planned), Flux Relay, the Pro operations features as they're built, and updates and email support while your licence is active.",
-			"Pro goes on sale at launch. Nothing in Pro can be bought yet; join the waitlist to hear when it can.",
 		],
 	},
 	{
@@ -81,7 +82,7 @@ export const FAQ: Faq[] = [
 		id: "founders",
 		question: "What is founder pricing?",
 		answer: [
-			"Waitlist members get 40% off the first year of any Pro tier, until 60 days after Pro launches.",
+			`Everyone who joined the waitlist before launch gets the founder code by email. It takes 40% off the first year of any Pro tier, entered at checkout, and works until ${FOUNDER_OFFER_ENDS.text}.`,
 		],
 	},
 	{

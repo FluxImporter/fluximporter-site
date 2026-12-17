@@ -9,7 +9,6 @@ import StatusBadge from "../marketing/StatusBadge.astro";
 
 const BADGE = {
 	Available: "available",
-	"At launch": "launch",
 	Planned: "planned",
 	Vote: "vote",
 } as const satisfies Record<IntegrationStatus, string>;
@@ -93,14 +92,15 @@ const UNDECIDED = "To be decided";
 			</div>
 			<p class="empty" hidden>No sources match these filters.</p>
 			<p class="mk-fine">
-				Statuses: <strong>Available</strong> is in the free plugins.{" "}
+				Statuses: <strong>Available</strong> works today, in the free plugins or, where the plan is Pro, with
+				Flux Importer Pro.{" "}
 				{WP_IN_REVIEW && (
 					<>
 						<strong>In review</strong>, on WordPress: the free plugin is built and in review for the WordPress.org
 						plugin directory, where you'll install it once it's listed.{" "}
 					</>
 				)}
-				<strong>At launch</strong> is built, and comes with Flux Importer Pro when it goes on sale. <strong>Planned</strong> is on the roadmap,
+				<strong>Planned</strong> is on the roadmap,
 				with no date yet. <strong>Vote</strong> isn't planned yet: requests decide.
 			</p>
 		</div>

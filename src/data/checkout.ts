@@ -1,7 +1,7 @@
 /**
  * Paddle checkout on /pricing/ and the confirmation page /pricing/thanks/. Off unless the build sets
  * PUBLIC_CHECKOUT ("sandbox" or "live") and PUBLIC_PADDLE_CLIENT_TOKEN (a Paddle client-side token,
- * public by design). With checkout off, /pricing/ shows the waitlist buttons.
+ * public by design). With checkout off (local builds), /pricing/ links each tier to the contact page.
  */
 
 export type CheckoutMode = "off" | "sandbox" | "live";
