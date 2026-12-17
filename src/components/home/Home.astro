@@ -61,11 +61,9 @@ const structured = jsonLd(plugins(site));
 		<div class="hero-inner">
 			<div class="hero-copy">
 				<a class="announce up" href={WORDPRESS_DOCS_URL}>
-					<span class="announce-version">{WORDPRESS_ORG_URL ? WORDPRESS_VERSION : "New"}</span>
+					<span class="announce-version">{WORDPRESS_VERSION}</span>
 					<span>
-						{WORDPRESS_ORG_URL
-							? "Flux Importer for WordPress is available"
-							: "Flux Importer for WordPress is coming to WordPress.org"}
+						{WORDPRESS_ORG_URL ? "Flux Importer for WordPress is available" : "Flux Importer for WordPress is out on GitHub"}
 					</span>
 					<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d={arrow}></path></svg>
 				</a>
@@ -118,11 +116,7 @@ const structured = jsonLd(plugins(site));
 				</a>
 				<a class="product wordpress" href={WORDPRESS_DOCS_URL}>
 					<div class="product-top">
-						{WORDPRESS_ORG_URL ? (
-							<span class="available"><span class="pulse" aria-hidden="true"></span>Available · {WORDPRESS_VERSION}</span>
-						) : (
-							<span class="coming">Coming to WordPress.org</span>
-						)}
+						<span class="available"><span class="pulse" aria-hidden="true"></span>Available · {WORDPRESS_VERSION}</span>
 						<code>{WORDPRESS_SLUG}</code>
 					</div>
 					<h3>WordPress</h3>

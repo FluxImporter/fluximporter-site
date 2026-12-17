@@ -3,7 +3,7 @@
 // is never ahead of the product: the free EmDash plugin is on npm; the free WordPress plugin links
 // WordPress.org once WORDPRESS_ORG_URL (src/site.ts) is set, and says it's coming there until then;
 // Flux Importer Pro sends readers to the plans on /pricing/.
-import { DOCS_URL, EMDASH_VERSION, PACKAGE, WORDPRESS_DOCS_URL, WORDPRESS_ORG_URL } from "../../site";
+import { DOCS_URL, EMDASH_VERSION, PACKAGE, WORDPRESS_DOCS_URL, WORDPRESS_ORG_URL, WORDPRESS_RELEASE_URL } from "../../site";
 
 interface Props {
 	platform: "emdash" | "wordpress";
@@ -50,11 +50,10 @@ function cta(): Cta {
 					link: { text: "Install guide", href: WORDPRESS_DOCS_URL },
 				}
 			: {
-					heading: "Flux Importer for WordPress is on its way",
-					text: "The free plugin is coming to the WordPress.org plugin directory. The docs describe the install you'll do once it's listed.",
-					status: "Coming to WordPress.org",
-					button: null,
-					link: { text: "Read the WordPress docs", href: WORDPRESS_DOCS_URL },
+					heading: "Try it on your own data",
+					text: "Flux Importer for WordPress is free and open source (GPL). Download it from the GitHub release, then follow your first import. The WordPress.org listing is in review and coming.",
+					button: { text: "Download from GitHub", href: WORDPRESS_RELEASE_URL },
+					link: { text: "Install guide", href: WORDPRESS_DOCS_URL },
 				};
 	}
 	return {

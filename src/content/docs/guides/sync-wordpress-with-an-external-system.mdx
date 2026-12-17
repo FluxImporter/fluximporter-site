@@ -28,7 +28,7 @@ import { Aside, Steps } from "@astrojs/starlight/components";
 import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
 import GuideCTA from "../../../components/guides/GuideCTA.astro";
 import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
-import { WORDPRESS_ORG_URL } from "../../../site";
+import { WORDPRESS_ORG_URL, WORDPRESS_RELEASE_URL } from "../../../site";
 import Credential from "../../../assets/guides/sync-wordpress-with-an-external-system/credential.png";
 import Source from "../../../assets/guides/sync-wordpress-with-an-external-system/source.png";
 import Pages from "../../../assets/guides/sync-wordpress-with-an-external-system/pages.png";
@@ -49,7 +49,7 @@ Most systems a business runs, such as an HR system, a booking system, a product 
 	Everything in this guide is in the free Flux Importer plugin.{" "}
 	{WORDPRESS_ORG_URL
 		? <>Get it from <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
-		: <>It is coming to WordPress.org; the <a href="/wordpress/">WordPress docs</a> describe the install.</>}
+		: <>Download it from its <a href={WORDPRESS_RELEASE_URL}>GitHub release</a> (the WordPress.org listing is in review); the <a href="/wordpress/">WordPress docs</a> describe the install.</>}
 </Aside>
 
 ## The example
