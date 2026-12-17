@@ -6,8 +6,8 @@
 // By default the tabs are package managers (pnpm / npm / yarn) for the EmDash package. With
 // `platforms` (the home page) they are the two plugins: EmDash's npm command, and WordPress's
 // WP-CLI command once the plugin is on WordPress.org (WORDPRESS_ORG_URL); until then the WordPress
-// tab says it's coming there, with no command to copy.
-import { PACKAGE, WORDPRESS_ORG_URL, WORDPRESS_SLUG } from "../../site";
+// tab links the GitHub release and says the listing is in review, with no command to copy.
+import { PACKAGE, WORDPRESS_ORG_URL, WORDPRESS_RELEASE_URL, WORDPRESS_SLUG } from "../../site";
 
 interface Props {
 	platforms?: boolean;
@@ -37,7 +37,7 @@ const tabs: Tab[] = platforms
 						id: "wordpress",
 						label: "WordPress",
 						command: null,
-						next: "# once listed: Plugins → Add New, search for Flux Importer",
+						next: "# Plugins → Add New → Upload Plugin, then activate it",
 					},
 		]
 	: [
@@ -84,7 +84,7 @@ const data = Object.fromEntries(tabs.map((t) => [t.id, { command: t.command, nex
 		{platforms && !WORDPRESS_ORG_URL && (
 			<p class="soon" hidden={first.command !== null}>
 				<span class="dot" aria-hidden="true"></span>
-				Coming to the WordPress.org plugin directory
+				<a href={WORDPRESS_RELEASE_URL}>Download the plugin from GitHub</a>. The WordPress.org listing is in review.
 			</p>
 		)}
 		<p class="next">{first.next}</p>
@@ -388,6 +388,12 @@ const data = Object.fromEntries(tabs.map((t) => [t.id, { command: t.command, nex
 		line-height: 26px;
 		font-weight: 600;
 		color: #e6edf2;
+	}
+
+	.soon a {
+		color: inherit;
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	.dot {

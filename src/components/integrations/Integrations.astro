@@ -3,7 +3,7 @@
 // on EmDash and on WordPress and filters by status and plan, then how SQL Server and the other Pro
 // sources go through Flux Relay. Without JavaScript the filters stay hidden and the whole table shows.
 import { INTEGRATIONS, type IntegrationStatus, PLANS, STATUSES, WP_IN_REVIEW } from "../../data/integrations";
-import { ENQUIRY_EMAIL } from "../../site";
+import { ENQUIRY_EMAIL, WORDPRESS_RELEASE_URL } from "../../site";
 import Marketing from "../marketing/Marketing.astro";
 import StatusBadge from "../marketing/StatusBadge.astro";
 
@@ -73,9 +73,6 @@ const UNDECIDED = "To be decided";
 								<td>{i.plan ?? UNDECIDED}</td>
 								<td>{i.emdash ?? UNDECIDED}</td>
 								<td>
-									{WP_IN_REVIEW && i.plan === "Free" && i.status === "Available" && (
-										<span class="review"><StatusBadge status="review" /></span>
-									)}
 									{i.wordpress ?? UNDECIDED}
 								</td>
 								<td>{i.note ?? ""}</td>
@@ -96,8 +93,8 @@ const UNDECIDED = "To be decided";
 				Statuses: <strong>Available</strong> is in the free plugins.{" "}
 				{WP_IN_REVIEW && (
 					<>
-						<strong>In review</strong>, on WordPress: the free plugin is built and in review for the WordPress.org
-						plugin directory, where you'll install it once it's listed.{" "}
+						On WordPress, the free plugin is available from its <a class="mk-link" href={WORDPRESS_RELEASE_URL}>GitHub release</a>;
+						its WordPress.org listing is in review.{" "}
 					</>
 				)}
 				<strong>At launch</strong> is built, and comes with Flux Importer Pro when it goes on sale. <strong>Planned</strong> is on the roadmap,
@@ -213,11 +210,6 @@ const UNDECIDED = "To be decided";
 
 	.request {
 		white-space: nowrap;
-	}
-
-	.review {
-		display: block;
-		margin-bottom: 4px;
 	}
 
 	.empty {

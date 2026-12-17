@@ -30,13 +30,17 @@ export const WORDPRESS_SLUG = "flux-importer";
 
 /**
  * The free WordPress plugin's page on WordPress.org, or null while the listing isn't live. While it
- * is null, the WordPress pages say the plugin is coming to WordPress.org and show no download
- * button. To switch the button on, set it to "https://wordpress.org/plugins/flux-importer/".
+ * is null, the WordPress pages link the GitHub release (WORDPRESS_RELEASE_URL) and say the
+ * WordPress.org listing is in review. To switch to the listing, set it to
+ * "https://wordpress.org/plugins/flux-importer/".
  */
 export const WORDPRESS_ORG_URL: string | null = null;
 
 /** The free WordPress plugin's current version (its readme's Stable tag). Update it with each release. */
 export const WORDPRESS_VERSION = "v1.0.0";
+
+/** Where the free WordPress plugin can be downloaded now: its GitHub release (a zip to upload in WordPress). */
+export const WORDPRESS_RELEASE_URL = `${WORDPRESS_GITHUB_URL}/releases/tag/${WORDPRESS_VERSION}`;
 
 export const EMDASH_RELEASES_URL = `${EMDASH_GITHUB_URL}/releases`;
 /** The WordPress plugin's changelog: the Changelog section of its readme.txt. */

@@ -3,7 +3,7 @@
 // pill, and an optional lede. Splash pages (home, 404) render their own <h1> in the page body.
 import type { StarlightRouteData } from "@astrojs/starlight/route-data";
 import { GUIDE_AUTHOR } from "../data/structured";
-import { EMDASH_VERSION, PRODUCTS, WORDPRESS_ORG_URL, WORDPRESS_VERSION, productOf } from "../site";
+import { EMDASH_VERSION, PRODUCTS, WORDPRESS_VERSION, productOf } from "../site";
 
 type Entry = StarlightRouteData["sidebar"][number];
 
@@ -27,12 +27,10 @@ function trail(entries: Entry[], groups: string[] = []): string[] | undefined {
 const path = Astro.url.pathname;
 const segment = path.split("/")[1] ?? "";
 const product = segment === "emdash" || segment === "wordpress" ? PRODUCTS[productOf(path)].name : undefined;
-// The status pill: the WordPress plugin is "coming to WordPress.org" until its listing is live.
+// The status pill: the WordPress plugin is available from its GitHub release before its WordPress.org listing.
 const pill =
 	productOf(path) === "wordpress"
-		? WORDPRESS_ORG_URL
-			? { text: `Available · ${WORDPRESS_VERSION}`, coming: false }
-			: { text: "Coming to WordPress.org", coming: true }
+		? { text: `Available · ${WORDPRESS_VERSION}`, coming: false }
 		: { text: `Available · ${EMDASH_VERSION}`, coming: false };
 const found = trail(route.sidebar);
 // A guide (any page under /guides/ with a platform; not the index) is signed by its author.

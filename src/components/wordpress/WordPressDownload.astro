@@ -1,8 +1,8 @@
 ---
-// Where the free WordPress plugin comes from. While WORDPRESS_ORG_URL (src/site.ts) is null, it says
-// the plugin is coming to WordPress.org and links nothing; set it to the listing's address and it
-// shows the download button instead.
-import { WORDPRESS_ORG_URL } from "../../site";
+// Where the free WordPress plugin comes from. While WORDPRESS_ORG_URL (src/site.ts) is null, it links
+// the GitHub release and says the WordPress.org listing is in review; set it to the listing's address
+// and it shows the WordPress.org button instead.
+import { WORDPRESS_ORG_URL, WORDPRESS_RELEASE_URL, WORDPRESS_VERSION } from "../../site";
 ---
 
 <div class="fx-wp-download not-content">
@@ -19,13 +19,17 @@ import { WORDPRESS_ORG_URL } from "../../site";
 		</>
 	) : (
 		<>
+			<a class="button" href={WORDPRESS_RELEASE_URL}>
+				Download Flux Importer {WORDPRESS_VERSION}
+				<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+			</a>
+			<p>
+				Download the zip from the GitHub release, then in your site's admin go to <strong>Plugins → Add New → Upload
+				Plugin</strong> and activate it.
+			</p>
 			<p class="coming">
 				<span class="dot" aria-hidden="true"></span>
-				Coming to the WordPress.org plugin directory
-			</p>
-			<p>
-				Once it's listed, you'll install it from <strong>Plugins → Add New</strong> in your site's admin, and this
-				page will link it.
+				The WordPress.org listing is in review and coming
 			</p>
 		</>
 	)}
