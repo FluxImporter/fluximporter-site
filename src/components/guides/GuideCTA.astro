@@ -36,8 +36,7 @@ const PRO_ADDS = {
 
 function cta(): Cta {
 	if (plan === "pro") {
-		// The same switch as /pricing/'s Buy buttons, so this moves with it: "live" stays off until
-		// the live prices exist (src/data/checkout.ts).
+		// The same switch as /pricing/'s Buy buttons (src/data/checkout.ts), so this moves with it.
 		return CHECKOUT.mode !== "off"
 			? {
 					heading: "Get Flux Importer Pro",

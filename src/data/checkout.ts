@@ -20,7 +20,7 @@ export interface CheckoutConfig {
 const NO_PRICES: Record<CheckoutTier, string> = { site: "", studio: "", agency: "" };
 
 /** Paddle's prices and the licence service, per environment. */
-const ENVIRONMENTS: Record<Exclude<CheckoutMode, "off">, { licenceUrl: string; prices: Record<CheckoutTier, string> | null }> = {
+const ENVIRONMENTS: Record<Exclude<CheckoutMode, "off">, { licenceUrl: string; prices: Record<CheckoutTier, string> }> = {
 	sandbox: {
 		licenceUrl: "https://licences-sandbox.fluximporter.com",
 		prices: {
@@ -29,8 +29,16 @@ const ENVIRONMENTS: Record<Exclude<CheckoutMode, "off">, { licenceUrl: string; p
 			agency: "pri_01m8nvfkgn9tgd3npn2qaaedpv",
 		},
 	},
-	// The live prices don't exist yet; until they do, "live" stays off.
-	live: { licenceUrl: "https://licences.fluximporter.com", prices: null },
+	// The live catalog (licence service README "Live"). Buyers enter the founder code FLUXFOUNDER
+	// (dsc_01ma1p7tdszvtfpg9es0mn6rp3, first-year prices only) in the checkout's discount field.
+	live: {
+		licenceUrl: "https://licences.fluximporter.com",
+		prices: {
+			site: "pri_01ma1nbye0thy5pk2450sw5316",
+			studio: "pri_01ma1nbz2bjdg9ktpy4evqzkqd",
+			agency: "pri_01ma1nc01se6zrfjypr4vm6a8z",
+		},
+	},
 };
 
 export function checkoutConfig(env: { PUBLIC_CHECKOUT?: string; PUBLIC_PADDLE_CLIENT_TOKEN?: string }): CheckoutConfig {
@@ -38,7 +46,7 @@ export function checkoutConfig(env: { PUBLIC_CHECKOUT?: string; PUBLIC_PADDLE_CL
 	const clientToken = env.PUBLIC_PADDLE_CLIENT_TOKEN?.trim() ?? "";
 	if ((mode === "sandbox" || mode === "live") && clientToken) {
 		const { licenceUrl, prices } = ENVIRONMENTS[mode];
-		if (prices) return { mode, clientToken, licenceUrl, prices };
+		return { mode, clientToken, licenceUrl, prices };
 	}
 	return { mode: "off", clientToken: "", licenceUrl: "", prices: NO_PRICES };
 }
