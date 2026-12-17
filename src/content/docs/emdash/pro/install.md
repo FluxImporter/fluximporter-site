@@ -8,7 +8,7 @@ tableOfContents:
   maxHeadingLevel: 2
 ---
 
-Flux Importer Pro goes on sale at launch. You need a licence key to install it: the package downloads only for a valid key, so until you have one there is nothing to install. This page describes the install you'll do with your key. If you haven't read it yet, [Flux Importer Pro](/emdash/pro/) says what Pro adds.
+You need a licence key to install Flux Importer Pro: the package downloads only for a valid key, which comes with each [Flux Importer Pro plan](/pricing/). If you haven't read it yet, [Flux Importer Pro](/emdash/pro/) says what Pro adds.
 
 ## Requirements
 

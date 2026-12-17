@@ -9,8 +9,10 @@ sidebar:
 Flux Importer Pro is a separate plugin, `flux-importer-pro`, that needs the free Flux Importer installed and active. It has no screens of its own besides its **Licence** screen: its sources are added on the free plugin's **Sources** tab, chosen in the same wizard, scheduled by the same schedules, and rolled back the same way.
 
 :::note
-Flux Importer Pro goes on sale at launch; until then, the [pricing page](/pricing/) has a waitlist. Installing it needs a licence key, so these guides describe the install you'll do once you have one.
+Installing Flux Importer Pro needs a licence key, which comes with each [Flux Importer Pro plan](/pricing/).
 :::
+
+The free plugin isn't listed on WordPress.org yet. Until it is, install it from its [GitHub releases](https://github.com/FluxImporter/wordpress/releases); once it's listed, it updates through WordPress as usual. [Install and licence](/wordpress/pro/install/) has the steps.
 
 ## What Pro adds
 

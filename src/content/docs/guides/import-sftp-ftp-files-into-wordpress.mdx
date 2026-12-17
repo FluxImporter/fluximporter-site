@@ -28,7 +28,6 @@ import { Aside, Steps } from "@astrojs/starlight/components";
 import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
 import GuideCTA from "../../../components/guides/GuideCTA.astro";
 import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
-import { CHECKOUT } from "../../../data/checkout";
 import { WORDPRESS_ORG_URL } from "../../../site";
 import SftpSource from "../../../assets/guides/import-sftp-ftp-files-into-wordpress/sftp-source.png";
 import Format from "../../../assets/guides/import-sftp-ftp-files-into-wordpress/format.png";
@@ -48,9 +47,7 @@ Each run downloads the newest file only when it changed, shows in the **Jobs** t
 
 <Aside type="note" title="What you need">
 	FTP, FTPS and SFTP sources come with Flux Importer Pro, a paid add-on whose sources need a licence key.{" "}
-	{CHECKOUT.mode === "off"
-		? <>Flux Importer Pro goes on sale at launch; the <a href="/pricing/#waitlist">waitlist</a> says when.</>
-		: <>See <a href="/pricing/">Pricing</a> for the plans.</>}{" "}
+	See <a href="/pricing/">Pricing</a> for the plans.{" "}
 	{WORDPRESS_ORG_URL
 		? <>Pro needs the free Flux Importer plugin, from <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
 		: <>Pro needs the free Flux Importer plugin, which is coming to WordPress.org.</>}

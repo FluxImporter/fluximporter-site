@@ -1,6 +1,6 @@
 /**
  * Plans and prices on /pricing/. Prices are per year, excluding VAT, in whole units of each
- * currency. Flux Importer Pro is built and goes on sale at launch: nothing here can be bought yet.
+ * currency. Flux Importer Pro is on sale through Paddle checkout (src/data/checkout.ts).
  */
 
 export type Currency = "usd" | "eur";
@@ -13,8 +13,8 @@ export const CURRENCIES: readonly { id: Currency; label: string; symbol: string 
 	{ id: "eur", label: "EUR", symbol: "€" },
 ];
 
-/** Whether a listed item exists today: "launch" is built and comes with Flux Importer Pro at launch. */
-export type ItemStatus = "available" | "launch" | "planned";
+/** Whether a listed item exists today. */
+export type ItemStatus = "available" | "planned";
 
 export interface Item {
 	text: string;
@@ -51,8 +51,7 @@ export interface ProTier {
 
 export const PRO = {
 	name: "Flux Importer Pro",
-	status: "launch" as ItemStatus,
-	founderOffer: "founders get 40% off the first year",
+	status: "available" as ItemStatus,
 	tiers: [
 		{
 			id: "site",

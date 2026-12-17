@@ -7,12 +7,13 @@
 // customers 30 days before a change applies to their renewal (see "Changes to these terms").
 import { ENQUIRY_EMAIL } from "../../site";
 import { BUSINESS } from "../../data/business";
+import { LAUNCH_UPDATED } from "../../data/launch";
 import { PRO } from "../../data/pricing";
 import Money from "../marketing/Money.astro";
 import BusinessDetails from "./BusinessDetails.astro";
 import LegalPage from "./LegalPage.astro";
 
-const UPDATED = { iso: "2026-12-10", text: "10 December 2026" };
+const UPDATED = LAUNCH_UPDATED;
 const email = ENQUIRY_EMAIL;
 ---
 
@@ -25,8 +26,7 @@ const email = ENQUIRY_EMAIL;
 		<strong>In short:</strong> you buy Flux Importer Pro from Paddle, our merchant of record, and get a yearly licence
 		from us. It renews automatically at the renewal price, and you can cancel any time. You can have a full
 		refund within 30 days, which ends the licence. If you stop renewing, Pro keeps working on the sites where
-		it's already active. Flux Importer Pro goes on sale at launch and isn't on sale yet; these terms apply from the
-		day it is.
+		it's already active.
 	</p>
 
 	<h2 id="who-these-terms-are-between">Who these terms are between</h2>

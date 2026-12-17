@@ -1,7 +1,7 @@
 /**
  * Paddle checkout on /pricing/ and the confirmation page /pricing/thanks/. Off unless the build sets
  * PUBLIC_CHECKOUT ("sandbox" or "live") and PUBLIC_PADDLE_CLIENT_TOKEN (a Paddle client-side token,
- * public by design). With checkout off, /pricing/ shows the waitlist buttons.
+ * public by design). With checkout off (local builds), /pricing/ links each tier to the contact page.
  */
 
 export type CheckoutMode = "off" | "sandbox" | "live";
@@ -58,6 +58,6 @@ export const CHECKOUT: CheckoutConfig = checkoutConfig({
 
 /**
  * The newest Flux Importer Pro for WordPress release on the licence service, offered as a download on
- * the confirmation page. Null until the first release exists; the download button is hidden till then.
+ * the confirmation page. Null hides the download button.
  */
-export const WORDPRESS_PRO_VERSION: string | null = null;
+export const WORDPRESS_PRO_VERSION: string | null = "1.0.0";
