@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+	<!-- The link preview image (public/og.png). Rendered by scripts/render-icons.mjs, which supplies the
+	     fonts (scripts/fonts/): Space Grotesk Bold for the name, Inter Medium for the rest. -->
+	<rect width="1200" height="630" fill="#0f2233"/>
+	<!-- The mark from public/favicon.svg, scaled 8x. -->
+	<g transform="translate(88 88) scale(7)">
+		<rect width="24" height="24" rx="6" fill="#ffd23f"/>
+		<rect x="4" y="6.2" width="6" height="2.6" rx="1.3" fill="#0f2233"/>
+		<rect x="4" y="10.7" width="8.5" height="2.6" rx="1.3" fill="#0f2233"/>
+		<rect x="4" y="15.2" width="6" height="2.6" rx="1.3" fill="#0f2233"/>
+		<rect x="13.8" y="5.2" width="6.2" height="13.6" rx="1.6" fill="#0f2233"/>
+	</g>
+	<text x="88" y="378" font-family="Space Grotesk" font-weight="700" font-size="124" fill="#ffffff">Flux Importer</text>
+	<text font-family="Inter" font-weight="500" font-size="44" fill="#c9d6e2">
+		<tspan x="88" y="456">Import CSV, JSON, XML and Excel files,</tspan>
+		<tspan x="88" y="516">and URL feeds, into EmDash or WordPress</tspan>
+	</text>
+	<text x="88" y="580" font-family="Inter" font-weight="500" font-size="30" fill="#ffd23f">www.fluximporter.com</text>
+</svg>

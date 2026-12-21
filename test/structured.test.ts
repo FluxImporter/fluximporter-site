@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guide, jsonLd } from "../src/data/structured";
+import { guide, jsonLd, organization } from "../src/data/structured";
 
 const site = new URL("https://www.fluximporter.com");
 const data = {
@@ -50,5 +50,21 @@ describe("guide", () => {
 		const doc = jsonLd(guide(site, data));
 		expect(doc).not.toContain("<");
 		expect(JSON.parse(doc)["@graph"]).toHaveLength(3);
+	});
+});
+
+describe("organization", () => {
+	it("names the logo, an absolute URL to a square PNG", () => {
+		expect(organization(site)).toEqual({
+			"@type": "Organization",
+			name: "Flux Importer",
+			url: "https://www.fluximporter.com/",
+			logo: "https://www.fluximporter.com/logo-512.png",
+		});
+	});
+
+	it("is the publisher of each guide", () => {
+		const [article] = guide(site, data);
+		expect((article as { publisher?: unknown }).publisher).toEqual(organization(site));
 	});
 });

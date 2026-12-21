@@ -17,6 +17,10 @@ function isCrossLink(entry: Entry): boolean {
 export const onRequest = defineRouteMiddleware((context) => {
 	const route = context.locals.starlightRoute;
 
+	// The icons are linked in astro.config.mjs (head); drop Starlight's own link to favicon.svg, which
+	// would name it twice.
+	route.head = route.head.filter((h) => !(h.tag === "link" && h.attrs?.rel === "shortcut icon"));
+
 	// One product's docs at a time: the groups whose links are all under the page's product (WordPress
 	// under /wordpress/, EmDash everywhere else), and the link to the other product's docs. The guides
 	// (/guides/) are a section of their own: their group, and links to both products' docs.

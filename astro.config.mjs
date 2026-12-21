@@ -41,6 +41,15 @@ export default defineConfig({
 					attrs: { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
 				},
 				{ tag: "link", attrs: { rel: "stylesheet", href: fonts } },
+				// Icons: favicon.svg is the mark; the .ico and the PNGs are rendered from it
+				// (scripts/render-icons.mjs).
+				{ tag: "link", attrs: { rel: "icon", href: "/favicon.ico", sizes: "32x32" } },
+				{ tag: "link", attrs: { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" } },
+				{ tag: "link", attrs: { rel: "apple-touch-icon", href: "/apple-touch-icon.png" } },
+				{ tag: "link", attrs: { rel: "manifest", href: "/site.webmanifest" } },
+				// The toolbar tint follows the page background in each colour scheme (src/styles/flux.css).
+				{ tag: "meta", attrs: { name: "theme-color", content: "#ffffff", media: "(prefers-color-scheme: light)" } },
+				{ tag: "meta", attrs: { name: "theme-color", content: "#0b1824", media: "(prefers-color-scheme: dark)" } },
 			],
 			sidebar: [
 				// The guides (/guides/), shown only on their own pages (src/starlightRouteData.ts). Each guide
