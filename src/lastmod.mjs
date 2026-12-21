@@ -24,15 +24,20 @@ export function shouldUnshallow({ env, shallow }) {
  * @param {string} [root]
  */
 export function ensureHistory(root = SITE_ROOT) {
+	let shallow = false;
 	try {
-		const shallow = git(root, ["rev-parse", "--is-shallow-repository"]) === "true";
-		if (shouldUnshallow({ env: process.env, shallow })) {
-			git(root, ["fetch", "--unshallow", "--quiet"]);
-			usable.delete(root);
-			cache.clear();
-		}
+		shallow = git(root, ["rev-parse", "--is-shallow-repository"]) === "true";
 	} catch {
-		// Not a repository, or the fetch failed: carry on with what there is.
+		return; // not a repository
+	}
+	if (!shouldUnshallow({ env: process.env, shallow })) return;
+	try {
+		git(root, ["fetch", "--unshallow", "--quiet"]);
+		usable.delete(root);
+		cache.clear();
+		console.log("[lastmod] Fetched the full git history (the clone was shallow).");
+	} catch {
+		console.log("[lastmod] Could not fetch the full git history: pages get no <lastmod>.");
 	}
 }
 
