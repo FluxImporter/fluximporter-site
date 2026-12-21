@@ -3,6 +3,9 @@ import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 
+/** The link preview image every page sends (public/og.png, scripts/og.svg). */
+const OG_IMAGE = "https://www.fluximporter.com/og.png";
+
 const fonts =
 	"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap";
 
@@ -47,6 +50,19 @@ export default defineConfig({
 				{ tag: "link", attrs: { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" } },
 				{ tag: "link", attrs: { rel: "apple-touch-icon", href: "/apple-touch-icon.png" } },
 				{ tag: "link", attrs: { rel: "manifest", href: "/site.webmanifest" } },
+				// The link preview image (public/og.png). The same on every page.
+				{ tag: "meta", attrs: { property: "og:image", content: OG_IMAGE } },
+				{ tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+				{ tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+				{
+					tag: "meta",
+					attrs: {
+						property: "og:image:alt",
+						content:
+							"Flux Importer: import CSV, JSON, XML and Excel files, and URL feeds, into EmDash or WordPress.",
+					},
+				},
+				{ tag: "meta", attrs: { name: "twitter:image", content: OG_IMAGE } },
 				// The toolbar tint follows the page background in each colour scheme (src/styles/flux.css).
 				{ tag: "meta", attrs: { name: "theme-color", content: "#ffffff", media: "(prefers-color-scheme: light)" } },
 				{ tag: "meta", attrs: { name: "theme-color", content: "#0b1824", media: "(prefers-color-scheme: dark)" } },

@@ -63,3 +63,10 @@ describe("the icon files", () => {
 		expect(sizes).toEqual([16, 32, 48]);
 	});
 });
+
+describe("the link preview image", () => {
+	it("is 1200 by 630", () => {
+		const { width, height } = png("public/og.png");
+		expect([width, height]).toEqual([1200, 630]);
+	});
+});

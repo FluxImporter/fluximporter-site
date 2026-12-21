@@ -24,6 +24,22 @@ describe.each(Object.entries(PAGES))("the head of %s", (_name, path) => {
 		const tints = [...doc.head.querySelectorAll("meta[name=theme-color]")].map((m) => m.getAttribute("media"));
 		expect(tints.sort()).toEqual(["(prefers-color-scheme: dark)", "(prefers-color-scheme: light)"]);
 	});
+
+	it("sends one link preview image, with its size and description", () => {
+		expect(one(`meta[property="og:image"]`).getAttribute("content")).toBe("https://www.fluximporter.com/og.png");
+		expect(one(`meta[property="og:image:width"]`).getAttribute("content")).toBe("1200");
+		expect(one(`meta[property="og:image:height"]`).getAttribute("content")).toBe("630");
+		expect(one(`meta[property="og:image:alt"]`).getAttribute("content")?.trim()).toBeTruthy();
+		expect(one(`meta[name="twitter:image"]`).getAttribute("content")).toBe("https://www.fluximporter.com/og.png");
+	});
+});
+
+describe("WordPress pages", () => {
+	it("keep the product in og:title next to the new og tags", () => {
+		const doc = builtPage("/wordpress/guides/wizard/");
+		expect(doc.head.querySelector(`meta[property="og:title"]`)?.getAttribute("content")).toContain("WordPress");
+		expect(doc.head.querySelector(`meta[property="og:image"]`)).not.toBeNull();
+	});
 });
 
 describe("guides", () => {
