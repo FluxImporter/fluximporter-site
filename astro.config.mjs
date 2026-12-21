@@ -3,7 +3,10 @@ import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
 import { execFileSync } from "node:child_process";
 import { defineConfig } from "astro/config";
-import { lastModified } from "./src/lastmod.mjs";
+import { ensureHistory, lastModified } from "./src/lastmod.mjs";
+
+// Workers Builds clones shallow: fetch the history before the sitemap or Starlight read git dates.
+ensureHistory();
 
 /** The link preview image every page sends (public/og.png, scripts/og.svg). */
 const OG_IMAGE = "https://www.fluximporter.com/og.png";

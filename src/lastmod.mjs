@@ -7,6 +7,35 @@ import { existsSync } from "node:fs";
 // under the tests' happy-dom environment.)
 const SITE_ROOT = process.cwd();
 
+/**
+ * Whether to fetch the full history before anything reads git dates: on Workers Builds (WORKERS_CI is set),
+ * which clones shallow, and only when the clone is shallow. Elsewhere a shallow clone is the caller's
+ * choice, and lastModified() leaves the dates out.
+ * @param {{ env: Record<string, string | undefined>, shallow: boolean }} state
+ */
+export function shouldUnshallow({ env, shallow }) {
+	return shallow && Boolean(env.WORKERS_CI);
+}
+
+/**
+ * Fetches the full history on Workers Builds, so git dates every page by its own last commit (this
+ * sitemap's <lastmod> and Starlight's "Last updated"). Call it once, before anything reads git. If the fetch
+ * fails the repository stays shallow, and lastModified() leaves the dates out.
+ * @param {string} [root]
+ */
+export function ensureHistory(root = SITE_ROOT) {
+	try {
+		const shallow = git(root, ["rev-parse", "--is-shallow-repository"]) === "true";
+		if (shouldUnshallow({ env: process.env, shallow })) {
+			git(root, ["fetch", "--unshallow", "--quiet"]);
+			usable.delete(root);
+			cache.clear();
+		}
+	} catch {
+		// Not a repository, or the fetch failed: carry on with what there is.
+	}
+}
+
 /** @type {Map<string, string | undefined>} per root and path, for the length of a build */
 const cache = new Map();
 /** @type {Map<string, boolean>} */

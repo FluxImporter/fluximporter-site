@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { lastModified } from "../src/lastmod.mjs";
+import { ensureHistory, lastModified, shouldUnshallow } from "../src/lastmod.mjs";
 
 const DATE = /^\d{4}-\d{2}-\d{2}T/;
 const scratch = mkdtempSync(join(tmpdir(), "lastmod-"));
@@ -91,5 +91,50 @@ describe("the built sitemap", () => {
 		for (const [, date] of xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)) {
 			expect(Date.parse(date)).toBeLessThan(built - 1000);
 		}
+	});
+});
+
+describe("shouldUnshallow", () => {
+	it("fetches the history on Workers Builds when the clone is shallow", () => {
+		expect(shouldUnshallow({ env: { WORKERS_CI: "1" }, shallow: true })).toBe(true);
+	});
+
+	it("leaves a full clone alone", () => {
+		expect(shouldUnshallow({ env: { WORKERS_CI: "1" }, shallow: false })).toBe(false);
+	});
+
+	it("leaves a shallow clone alone anywhere but Workers Builds", () => {
+		expect(shouldUnshallow({ env: {}, shallow: true })).toBe(false);
+		expect(shouldUnshallow({ env: { WORKERS_CI: "" }, shallow: true })).toBe(false);
+	});
+});
+
+describe("ensureHistory", () => {
+	it("unshallows a clone on Workers Builds, so pages get their own dates", () => {
+		const origin = repo("origin-ws", "2026-01-02T03:04:05Z");
+		writeFileSync(join(origin, "src/content/docs/other.mdx"), "x\n");
+		git(origin, "add", ".");
+		git(origin, "commit", "-q", "-m", "two");
+		const clone = join(scratch, "ws-clone");
+		execFileSync("git", ["clone", "-q", "--depth", "1", `file://${origin}`, clone]);
+		expect(lastModified("/old/", clone)).toBeUndefined();
+		process.env.WORKERS_CI = "1";
+		try {
+			ensureHistory(clone);
+		} finally {
+			delete process.env.WORKERS_CI;
+		}
+		expect(Date.parse(lastModified("/old/", clone) ?? "")).toBe(Date.parse("2026-01-02T03:04:05Z"));
+	});
+
+	it("leaves a shallow clone shallow elsewhere", () => {
+		const origin = repo("origin-local", "2026-01-02T03:04:05Z");
+		writeFileSync(join(origin, "src/content/docs/other.mdx"), "x\n");
+		git(origin, "add", ".");
+		git(origin, "commit", "-q", "-m", "two");
+		const clone = join(scratch, "local-clone");
+		execFileSync("git", ["clone", "-q", "--depth", "1", `file://${origin}`, clone]);
+		ensureHistory(clone);
+		expect(lastModified("/old/", clone)).toBeUndefined();
 	});
 });
