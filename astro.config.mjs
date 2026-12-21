@@ -1,11 +1,27 @@
 // @ts-check
 import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
+import { execFileSync } from "node:child_process";
 import { defineConfig } from "astro/config";
 import { lastModified } from "./src/lastmod.mjs";
 
 /** The link preview image every page sends (public/og.png, scripts/og.svg). */
 const OG_IMAGE = "https://www.fluximporter.com/og.png";
+
+/**
+ * The commit being built: Workers Builds sets WORKERS_CI_COMMIT_SHA, and elsewhere it is git's HEAD. Every
+ * page names it (a generator-commit meta tag) so the IndexNow workflow can tell when a deploy is live
+ * (.github/workflows/indexnow.yml). Left out when neither is known.
+ */
+const commit = (() => {
+	const sha = process.env.WORKERS_CI_COMMIT_SHA?.trim();
+	if (sha && /^[0-9a-f]{40}$/.test(sha)) return sha;
+	try {
+		return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+	} catch {
+		return undefined;
+	}
+})();
 
 const fonts =
 	"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap";
@@ -53,6 +69,7 @@ export default defineConfig({
 					attrs: { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
 				},
 				{ tag: "link", attrs: { rel: "stylesheet", href: fonts } },
+				...(commit ? [{ tag: /** @type {const} */ ("meta"), attrs: { name: "generator-commit", content: commit } }] : []),
 				// Icons: favicon.svg is the mark; the .ico and the PNGs are rendered from it
 				// (scripts/render-icons.mjs).
 				{ tag: "link", attrs: { rel: "icon", href: "/favicon.ico", sizes: "32x32" } },
