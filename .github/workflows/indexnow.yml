@@ -6,11 +6,20 @@ name: IndexNow
 # style, data file or the Astro config sends every sitemap URL. The checkout thanks page is never sent.
 # See scripts/indexnow.mjs. The key (public/<key>.txt) is public by design, so no secrets are needed.
 #
-# It always ends green: an IndexNow error or timeout is logged and nothing else waits on it.
+# It always ends green: an IndexNow error or timeout is logged and nothing else waits on it. A problem that
+# stops a submission (an unreadable sitemap, a non-2xx answer) shows as a warning on the run.
 
 on:
   push:
     branches: [main]
+  # Run by hand to submit every sitemap URL (all: true), for example the first time, or after the sitemap
+  # changes a lot:  gh workflow run indexnow.yml -R FluxImporter/fluximporter-site -f all=true
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Submit every sitemap URL, not just the pages a push changed
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +39,14 @@ jobs:
 
       - name: Submit to IndexNow
         env:
+          ALL: ${{ inputs.all }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
-        run: node scripts/indexnow.mjs --wait "$BEFORE" "$AFTER" || echo "::warning::IndexNow step failed, ignored"
+        run: |
+          if [ "$ALL" = "true" ]; then
+            node scripts/indexnow.mjs --all || echo "::warning::IndexNow step failed, ignored"
+          elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "::warning::Nothing to submit: run it with all=true to submit every sitemap URL."
+          else
+            node scripts/indexnow.mjs --wait "$BEFORE" "$AFTER" || echo "::warning::IndexNow step failed, ignored"
+          fi

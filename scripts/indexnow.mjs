@@ -3,11 +3,14 @@
 // name of the file public/<key>.txt, which proves we own the site.
 //
 //   node scripts/indexnow.mjs [--dry-run] [--wait] [--sitemap <url-or-file>] <before> <after>
+//   node scripts/indexnow.mjs [--dry-run] [--sitemap <url-or-file>] --all
 //
 // Reads the files changed between the two commits (git diff), works out which pages that touches
 // (pagesToSubmit), and, once the deploy of <after> is live (--wait), POSTs them to IndexNow. With
-// --dry-run it prints the list and posts nothing. It always exits 0: a failure is logged, and never fails
-// the workflow.
+// --dry-run it prints the list and posts nothing. With --all it submits every sitemap URL (the thanks page
+// apart), whatever changed. The flags may come in any order. It always exits 0: a failure is logged, and never fails
+// the workflow. A problem that stops a submission (an unreadable sitemap, an error from IndexNow) is
+// reported as a GitHub ::warning:: so it shows on the run.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
@@ -31,6 +34,28 @@ export function pageUrl(file) {
 	if (!match) return undefined;
 	const path = match[1].replace(/(^|\/)index$/, "");
 	return path ? `${ORIGIN}/${path}/` : `${ORIGIN}/`;
+}
+
+/**
+ * The command line: flags in any order, then the two commits.
+ * @param {string[]} argv the arguments after the script name
+ * @returns {{ before?: string, after?: string, dryRun: boolean, wait: boolean, all: boolean, sitemap: string }}
+ */
+export function parseArgs(argv) {
+	let sitemap = SITEMAP_URL;
+	const positional = [];
+	for (let i = 0; i < argv.length; i++) {
+		if (argv[i] === "--sitemap") sitemap = argv[++i] ?? sitemap;
+		else if (!argv[i].startsWith("--")) positional.push(argv[i]);
+	}
+	return {
+		before: positional[0],
+		after: positional[1],
+		dryRun: argv.includes("--dry-run"),
+		wait: argv.includes("--wait"),
+		all: argv.includes("--all"),
+		sitemap,
+	};
 }
 
 /**
@@ -122,36 +147,50 @@ export async function waitForDeploy(sha, options = {}) {
  * @property {Function} fetch
  * @property {(sha: string) => Promise<boolean>} waitForDeploy
  * @property {(message: string) => void} log
+ * @property {(message: string) => void} warn a problem that stopped a submission: shown on the workflow run
  */
 
 /**
  * The whole job. Resolves to the exit code, which is always 0.
- * @param {{ before: string, after: string, dryRun: boolean }} args
+ * @param {{ before?: string, after?: string, dryRun: boolean, all?: boolean }} args
  * @param {Deps} deps
  * @returns {Promise<number>}
  */
-export async function main({ before, after, dryRun }, deps) {
-	const { log } = deps;
+export async function main({ before, after, dryRun, all = false }, deps) {
+	const { log, warn } = deps;
+	const why = (/** @type {unknown} */ error) => (error instanceof Error ? error.message : String(error));
 	try {
-		const files = deps.changedFiles(before, after);
-		if (!affectsPages(files)) {
-			log(`No page changed in ${before.slice(0, 7)}..${after.slice(0, 7)}: nothing to submit.`);
-			return 0;
+		/** @type {string[]} */
+		let files = [];
+		if (!all) {
+			if (!before || !after) {
+				warn("IndexNow needs two commits, or --all: nothing submitted.");
+				return 0;
+			}
+			files = deps.changedFiles(before, after);
+			if (!affectsPages(files)) {
+				log(`No page changed in ${before.slice(0, 7)}..${after.slice(0, 7)}: nothing to submit.`);
+				return 0;
+			}
+			if (!dryRun && !(await deps.waitForDeploy(after))) {
+				warn(`The deploy of ${after.slice(0, 7)} was not live after 10 minutes: nothing submitted.`);
+				return 0;
+			}
 		}
-		if (!dryRun && !(await deps.waitForDeploy(after))) {
-			log(`The deploy of ${after.slice(0, 7)} was not live after 10 minutes: nothing submitted.`);
-			return 0;
+		let sitemap = /** @type {string[]} */ ([]);
+		try {
+			sitemap = await deps.sitemap();
+		} catch (error) {
+			warn(`The sitemap could not be read (${why(error)}).`);
 		}
-		const sitemap = await deps.sitemap().catch((error) => {
-			log(`The sitemap could not be read (${error instanceof Error ? error.message : error}).`);
-			return /** @type {string[]} */ ([]);
-		});
 		// A docs file that is not a public page (a draft, the 404 page) is dropped: only pages in the sitemap
 		// and pages whose file is gone (to be dropped by engines) are sent. Unless the sitemap is unknown.
 		const deleted = new Set(files.filter((f) => !deps.exists(f)).map(pageUrl));
-		const urls = pagesToSubmit(files, sitemap).filter(
-			(url) => sitemap.length === 0 || sitemap.includes(url) || deleted.has(url),
-		);
+		const urls = all
+			? sitemap.filter((url) => url !== THANKS)
+			: pagesToSubmit(files, sitemap).filter(
+					(url) => sitemap.length === 0 || sitemap.includes(url) || deleted.has(url),
+				);
 		if (urls.length === 0) {
 			log("No URLs to submit.");
 			return 0;
@@ -168,44 +207,51 @@ export async function main({ before, after, dryRun }, deps) {
 			signal: AbortSignal.timeout(30_000),
 		});
 		const body = (await res.text()).slice(0, 300);
-		// 200: submitted. 202: accepted, the key is still being checked. Anything else is only logged.
-		log(`IndexNow answered ${res.status} for ${urls.length} URL(s).${body ? ` ${body}` : ""}`);
+		const answer = `IndexNow answered ${res.status} for ${urls.length} URL(s).${body ? ` ${body}` : ""}`;
+		// 200: submitted. 202: accepted, the key is still being checked. Anything else is a warning.
+		if (res.status >= 200 && res.status < 300) log(answer);
+		else warn(answer);
 	} catch (error) {
-		log(`IndexNow could not be told: ${error instanceof Error ? error.message : error}`);
+		warn(`IndexNow could not be told: ${why(error)}`);
 	}
 	return 0;
 }
 
 /** @param {string} source a URL or a file path @returns {Promise<string[]>} */
 async function loadSitemap(source) {
-	if (!/^https?:/.test(source)) return sitemapLocs(readFileSync(source, "utf8"));
-	const res = await fetch(source, { signal: AbortSignal.timeout(15_000) });
-	if (!res.ok) throw new Error(`the sitemap answered ${res.status}`);
-	return sitemapLocs(await res.text());
+	let xml;
+	if (/^https?:/.test(source)) {
+		const res = await fetch(source, { signal: AbortSignal.timeout(15_000) });
+		if (!res.ok) throw new Error(`the sitemap answered ${res.status}`);
+		xml = await res.text();
+	} else {
+		xml = readFileSync(source, "utf8");
+	}
+	const urls = sitemapLocs(xml);
+	if (urls.length === 0) throw new Error("the sitemap lists no URLs");
+	return urls;
+}
+
+/** A GitHub Actions warning annotation, on one line. @param {string} message */
+export function annotation(message) {
+	return `::warning::${message.replace(/\s*\r?\n\s*/g, " ")}`;
 }
 
 if (process.argv[1]?.endsWith("indexnow.mjs")) {
-	const argv = process.argv.slice(2);
-	const flag = (name) => argv.includes(name);
-	const value = (name) => argv[argv.indexOf(name) + 1];
-	const positional = argv.filter((a, i) => !a.startsWith("--") && !["--sitemap"].includes(argv[i - 1]));
-	const [before, after] = positional;
-	const sitemap = value("--sitemap") ?? SITEMAP_URL;
-	process.exitCode = await main(
-		{ before, after, dryRun: flag("--dry-run") },
-		{
-			changedFiles: (b, a) =>
-				execFileSync("git", diffArgs(b, a), { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
-					.split("\n")
-					.filter(Boolean),
-			exists: (file) => existsSync(file),
-			sitemap: () => loadSitemap(sitemap),
-			get key() {
-				return findKey();
-			},
-			fetch,
-			waitForDeploy: (sha) => (flag("--wait") ? waitForDeploy(sha) : Promise.resolve(true)),
-			log: (message) => console.log(message),
+	const args = parseArgs(process.argv.slice(2));
+	process.exitCode = await main(args, {
+		changedFiles: (b, a) =>
+			execFileSync("git", diffArgs(b, a), { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+				.split("\n")
+				.filter(Boolean),
+		exists: (file) => existsSync(file),
+		sitemap: () => loadSitemap(args.sitemap),
+		get key() {
+			return findKey();
 		},
-	);
+		fetch,
+		waitForDeploy: (sha) => (args.wait ? waitForDeploy(sha) : Promise.resolve(true)),
+		log: (message) => console.log(message),
+		warn: (message) => console.log(annotation(message)),
+	});
 }
