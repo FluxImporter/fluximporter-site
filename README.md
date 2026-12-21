@@ -11,7 +11,7 @@ pnpm dev            # http://localhost:4321
 pnpm typecheck      # astro check
 pnpm build          # static site in dist/
 pnpm check-links    # internal links in dist/
-pnpm test           # unit tests (vitest)
+pnpm test           # unit tests (vitest); some read dist/, so run pnpm build first
 pnpm preview        # the build under wrangler dev
 ```
 

@@ -9,7 +9,7 @@
 // --dry-run it prints the list and posts nothing. It always exits 0: a failure is logged, and never fails
 // the workflow.
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 const ORIGIN = "https://www.fluximporter.com";
 const HOST = "www.fluximporter.com";
@@ -26,11 +26,22 @@ const SHARED = [
 ];
 
 /** The URL of a docs page's source file, e.g. src/content/docs/emdash/index.mdx -> /emdash/. @param {string} file */
-function pageUrl(file) {
+export function pageUrl(file) {
 	const match = file.match(/^src\/content\/docs\/(.+)\.mdx?$/);
 	if (!match) return undefined;
 	const path = match[1].replace(/(^|\/)index$/, "");
 	return path ? `${ORIGIN}/${path}/` : `${ORIGIN}/`;
+}
+
+/**
+ * The git arguments that list the files a push changed. A new branch has an all-zeros "before": list the
+ * files of the pushed commit alone then.
+ * @param {string} before @param {string} after @returns {string[]}
+ */
+export function diffArgs(before, after) {
+	return /^0+$/.test(before)
+		? ["diff-tree", "--no-commit-id", "--name-only", "-r", "-m", "--root", after]
+		: ["diff", "--name-only", before, after];
 }
 
 /**
@@ -106,6 +117,7 @@ export async function waitForDeploy(sha, options = {}) {
  * @typedef {object} Deps
  * @property {(before: string, after: string) => string[]} changedFiles
  * @property {() => Promise<string[]>} sitemap the live sitemap's URLs
+ * @property {(file: string) => boolean} exists whether a file is in the checkout (a deleted page's is not)
  * @property {string} key
  * @property {Function} fetch
  * @property {(sha: string) => Promise<boolean>} waitForDeploy
@@ -130,7 +142,16 @@ export async function main({ before, after, dryRun }, deps) {
 			log(`The deploy of ${after.slice(0, 7)} was not live after 10 minutes: nothing submitted.`);
 			return 0;
 		}
-		const urls = pagesToSubmit(files, await deps.sitemap());
+		const sitemap = await deps.sitemap().catch((error) => {
+			log(`The sitemap could not be read (${error instanceof Error ? error.message : error}).`);
+			return /** @type {string[]} */ ([]);
+		});
+		// A docs file that is not a public page (a draft, the 404 page) is dropped: only pages in the sitemap
+		// and pages whose file is gone (to be dropped by engines) are sent. Unless the sitemap is unknown.
+		const deleted = new Set(files.filter((f) => !deps.exists(f)).map(pageUrl));
+		const urls = pagesToSubmit(files, sitemap).filter(
+			(url) => sitemap.length === 0 || sitemap.includes(url) || deleted.has(url),
+		);
 		if (urls.length === 0) {
 			log("No URLs to submit.");
 			return 0;
@@ -174,9 +195,10 @@ if (process.argv[1]?.endsWith("indexnow.mjs")) {
 		{ before, after, dryRun: flag("--dry-run") },
 		{
 			changedFiles: (b, a) =>
-				execFileSync("git", ["diff", "--name-only", b, a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+				execFileSync("git", diffArgs(b, a), { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
 					.split("\n")
 					.filter(Boolean),
+			exists: (file) => existsSync(file),
 			sitemap: () => loadSitemap(sitemap),
 			get key() {
 				return findKey();

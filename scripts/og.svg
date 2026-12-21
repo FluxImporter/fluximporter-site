@@ -2,7 +2,7 @@
 	<!-- The link preview image (public/og.png). Rendered by scripts/render-icons.mjs, which supplies the
 	     fonts (scripts/fonts/): Space Grotesk Bold for the name, Inter Medium for the rest. -->
 	<rect width="1200" height="630" fill="#0f2233"/>
-	<!-- The mark from public/favicon.svg, scaled 8x. -->
+	<!-- The mark from public/favicon.svg, scaled 7x. -->
 	<g transform="translate(88 88) scale(7)">
 		<rect width="24" height="24" rx="6" fill="#ffd23f"/>
 		<rect x="4" y="6.2" width="6" height="2.6" rx="1.3" fill="#0f2233"/>

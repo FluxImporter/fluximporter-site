@@ -24,6 +24,7 @@ export const LOGO_PATH = "/logo-512.png";
 export function organization(site: URL) {
 	return {
 		"@type": "Organization",
+		"@id": `${new URL("/", site).href}#organization`,
 		name: "Flux Importer",
 		url: new URL("/", site).href,
 		logo: new URL(LOGO_PATH, site).href,

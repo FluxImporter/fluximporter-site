@@ -5,7 +5,7 @@
 //
 // Writes favicon.ico (16, 32, 48), apple-touch-icon.png (180), icon-192.png, icon-512.png,
 // icon-maskable-512.png, logo-512.png and og.png (1200x630). The fonts for og.svg are in scripts/fonts/
-// (Space Grotesk and Inter, SIL Open Font License 1.1, subset to Latin), so the render never depends on
+// (Space Grotesk and Inter, SIL Open Font License 1.1, subset to Latin; the licences are beside them), so the render never depends on
 // installed fonts.
 import { readFileSync, writeFileSync } from "node:fs";
 import { Resvg } from "@resvg/resvg-js";

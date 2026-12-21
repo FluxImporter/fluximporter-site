@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { findKey, main, pagesToSubmit, waitForDeploy } from "../scripts/indexnow.mjs";
+import { diffArgs, findKey, main, pagesToSubmit, waitForDeploy } from "../scripts/indexnow.mjs";
 
 const ORIGIN = "https://www.fluximporter.com";
 const SITEMAP = [
@@ -76,6 +76,18 @@ describe("pagesToSubmit", () => {
 	});
 });
 
+describe("diffArgs", () => {
+	it("diffs the two commits of a push", () => {
+		expect(diffArgs("a".repeat(40), "b".repeat(40))).toEqual(["diff", "--name-only", "a".repeat(40), "b".repeat(40)]);
+	});
+
+	it("lists the pushed commit's own files when the branch is new (an all-zeros before)", () => {
+		expect(diffArgs("0".repeat(40), "b".repeat(40))).toEqual([
+			"diff-tree", "--no-commit-id", "--name-only", "-r", "-m", "--root", "b".repeat(40),
+		]);
+	});
+});
+
 describe("the key file", () => {
 	it("is public/<key>.txt, with a 32 hex character key as its only content", () => {
 		const keyFiles = readdirSync("public").filter((f) => /^[0-9a-f]{32}\.txt$/.test(f));
@@ -95,6 +107,7 @@ function deps(overrides: Record<string, unknown> = {}) {
 		deps: {
 			changedFiles: () => ["src/content/docs/pricing.mdx"],
 			sitemap: async () => SITEMAP,
+			exists: () => true,
 			key: "0123456789abcdef0123456789abcdef",
 			fetch: async (url: string, init: { body: string }) => {
 				posts.push({ url, body: JSON.parse(init.body) });
@@ -125,6 +138,28 @@ describe("main", () => {
 			},
 		]);
 		expect(logs.join("\n")).toMatch(/200/);
+	});
+
+	it("drops a docs file that is not a public page, but keeps a deleted page", async () => {
+		const draft = deps({ changedFiles: () => ["src/content/docs/design-preview.mdx", "src/content/docs/404.mdx"] });
+		await main(args, draft.deps);
+		expect(draft.posts).toEqual([]);
+		const gone = deps({
+			changedFiles: () => ["src/content/docs/emdash/guides/old-page.mdx", "src/content/docs/design-preview.mdx"],
+			exists: (f: string) => f.includes("design-preview"),
+		});
+		await main(args, gone.deps);
+		expect(gone.posts[0].body.urlList).toEqual([`${ORIGIN}/emdash/guides/old-page/`]);
+	});
+
+	it("still submits the changed pages when the sitemap cannot be read", async () => {
+		const { deps: d, posts } = deps({
+			sitemap: async () => {
+				throw new Error("sitemap 503");
+			},
+		});
+		await main(args, d);
+		expect(posts[0].body.urlList).toEqual([`${ORIGIN}/pricing/`]);
 	});
 
 	it("posts nothing, and does not wait for the deploy, when no page changed", async () => {

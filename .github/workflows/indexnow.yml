@@ -15,9 +15,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: indexnow
-  cancel-in-progress: false
+# No concurrency group: a pending run would be cancelled by a newer push, and its pages never sent. Runs
+# in parallel are harmless.
 
 jobs:
   submit:

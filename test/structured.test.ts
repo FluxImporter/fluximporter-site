@@ -57,6 +57,7 @@ describe("organization", () => {
 	it("names the logo, an absolute URL to a square PNG", () => {
 		expect(organization(site)).toEqual({
 			"@type": "Organization",
+			"@id": "https://www.fluximporter.com/#organization",
 			name: "Flux Importer",
 			url: "https://www.fluximporter.com/",
 			logo: "https://www.fluximporter.com/logo-512.png",
