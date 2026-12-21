@@ -35,7 +35,7 @@ You need a licence key to install Flux Importer Pro: the package downloads only 
    export FLUX_PRO_KEY=FLUX-…
    ```
 
-3. **Add the package** from the licence service, with the version you want in place of `<version>`. The current version is `1.0.1`, and this page names the newest one whenever a new version comes out.
+3. **Add the package** from the licence service, with the version you want in place of `<version>`. The current version is `1.0.2`, and this page names the newest one whenever a new version comes out.
 
    ```sh
    pnpm add https://licences.fluximporter.com/v1/download/emdash/<version>
