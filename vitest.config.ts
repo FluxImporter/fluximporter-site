@@ -4,5 +4,6 @@ export default defineConfig({
 	test: {
 		include: ["test/**/*.test.ts"],
 		environment: "happy-dom",
+		globalSetup: ["./test/global-setup.ts"],
 	},
 });

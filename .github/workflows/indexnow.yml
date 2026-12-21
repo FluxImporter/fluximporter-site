@@ -1,0 +1,35 @@
+name: IndexNow
+
+# After each push to main, tells search engines (through IndexNow) which pages changed. It waits until the
+# Cloudflare Workers Builds deploy of the commit is live, which it sees by the generator-commit meta tag
+# every page carries (astro.config.mjs). Only the changed docs pages are sent; a change to a component,
+# style, data file or the Astro config sends every sitemap URL. The checkout thanks page is never sent.
+# See scripts/indexnow.mjs. The key (public/<key>.txt) is public by design, so no secrets are needed.
+#
+# It always ends green: an IndexNow error or timeout is logged and nothing else waits on it.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# No concurrency group: a pending run would be cancelled by a newer push, and its pages never sent. Runs
+# in parallel are harmless.
+
+jobs:
+  submit:
+    name: Submit the changed pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Submit to IndexNow
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: node scripts/indexnow.mjs --wait "$BEFORE" "$AFTER" || echo "::warning::IndexNow step failed, ignored"

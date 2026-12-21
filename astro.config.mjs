@@ -1,7 +1,30 @@
 // @ts-check
 import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
+import { execFileSync } from "node:child_process";
 import { defineConfig } from "astro/config";
+import { ensureHistory, lastModified } from "./src/lastmod.mjs";
+
+// Workers Builds clones shallow: fetch the history before the sitemap or Starlight read git dates.
+ensureHistory();
+
+/** The link preview image every page sends (public/og.png, scripts/og.svg). */
+const OG_IMAGE = "https://www.fluximporter.com/og.png";
+
+/**
+ * The commit being built: Workers Builds sets WORKERS_CI_COMMIT_SHA, and elsewhere it is git's HEAD. Every
+ * page names it (a generator-commit meta tag) so the IndexNow workflow can tell when a deploy is live
+ * (.github/workflows/indexnow.yml). Left out when neither is known.
+ */
+const commit = (() => {
+	const sha = process.env.WORKERS_CI_COMMIT_SHA?.trim();
+	if (sha && /^[0-9a-f]{40}$/.test(sha)) return sha;
+	try {
+		return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+	} catch {
+		return undefined;
+	}
+})();
 
 const fonts =
 	"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap";
@@ -14,7 +37,15 @@ export default defineConfig({
 	integrations: [
 		// Added here so the checkout thanks page can be left out of the sitemap (Starlight only adds its
 		// own sitemap when none is configured).
-		sitemap({ filter: (page) => new URL(page).pathname !== "/pricing/thanks/" }),
+		// Each entry is dated by its source file's last git commit (src/lastmod.mjs), or left undated.
+		sitemap({
+			filter: (page) => new URL(page).pathname !== "/pricing/thanks/",
+			serialize(item) {
+				const lastmod = lastModified(new URL(item.url).pathname);
+				if (lastmod) item.lastmod = lastmod;
+				return item;
+			},
+		}),
 		starlight({
 			title: "Flux Importer",
 			editLink: {
@@ -41,6 +72,29 @@ export default defineConfig({
 					attrs: { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
 				},
 				{ tag: "link", attrs: { rel: "stylesheet", href: fonts } },
+				...(commit ? [{ tag: /** @type {const} */ ("meta"), attrs: { name: "generator-commit", content: commit } }] : []),
+				// Icons: favicon.svg is the mark; the .ico and the PNGs are rendered from it
+				// (scripts/render-icons.mjs).
+				{ tag: "link", attrs: { rel: "icon", href: "/favicon.ico", sizes: "32x32" } },
+				{ tag: "link", attrs: { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" } },
+				{ tag: "link", attrs: { rel: "apple-touch-icon", href: "/apple-touch-icon.png" } },
+				{ tag: "link", attrs: { rel: "manifest", href: "/site.webmanifest" } },
+				// The link preview image (public/og.png). The same on every page.
+				{ tag: "meta", attrs: { property: "og:image", content: OG_IMAGE } },
+				{ tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+				{ tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+				{
+					tag: "meta",
+					attrs: {
+						property: "og:image:alt",
+						content:
+							"Flux Importer: import CSV, JSON, XML and Excel files, and URL feeds, into EmDash or WordPress.",
+					},
+				},
+				{ tag: "meta", attrs: { name: "twitter:image", content: OG_IMAGE } },
+				// The toolbar tint follows the page background in each colour scheme (src/styles/flux.css).
+				{ tag: "meta", attrs: { name: "theme-color", content: "#ffffff", media: "(prefers-color-scheme: light)" } },
+				{ tag: "meta", attrs: { name: "theme-color", content: "#0b1824", media: "(prefers-color-scheme: dark)" } },
 			],
 			sidebar: [
 				// The guides (/guides/), shown only on their own pages (src/starlightRouteData.ts). Each guide

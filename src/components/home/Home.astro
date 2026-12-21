@@ -1,7 +1,7 @@
 ---
 // Home page body (HomePage.dc.html), rendered inside Starlight's splash template.
 import GitHubIcon from "../GitHubIcon.astro";
-import { jsonLd, plugins } from "../../data/structured";
+import { jsonLd, organization, plugins } from "../../data/structured";
 import {
 	DOCS_URL,
 	EMDASH_VERSION,
@@ -52,7 +52,7 @@ const features = [
 const arrow = "M5 12h14M13 6l6 6-6 6";
 
 const site = Astro.site ?? new URL(Astro.url.origin);
-const structured = jsonLd(plugins(site));
+const structured = jsonLd([organization(site), ...plugins(site)]);
 ---
 
 <div class="fx-home fx-splash not-content">

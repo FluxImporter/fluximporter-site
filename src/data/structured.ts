@@ -17,6 +17,20 @@ import {
 } from "../site";
 import { MAINTAINER } from "./maintainer";
 
+/** The square logo search engines may show for the site: a PNG, at least 112 pixels (public/logo-512.png). */
+export const LOGO_PATH = "/logo-512.png";
+
+/** Flux Importer, the publisher of the site and of each guide. */
+export function organization(site: URL) {
+	return {
+		"@type": "Organization",
+		"@id": `${new URL("/", site).href}#organization`,
+		name: "Flux Importer",
+		url: new URL("/", site).href,
+		logo: new URL(LOGO_PATH, site).href,
+	};
+}
+
 /** The free plugins, one per platform. WordPress gets its version and listing once it's on WordPress.org. */
 export function plugins(site: URL) {
 	const free = { "@type": "Offer", price: 0, priceCurrency: "USD" };
@@ -80,7 +94,7 @@ export interface GuideData {
 export function guide(site: URL, g: GuideData) {
 	const url = new URL(g.path, site).href;
 	const day = (d: Date) => d.toISOString().slice(0, 10);
-	const flux = { "@type": "Organization", name: "Flux Importer", url: new URL("/", site).href };
+	const flux = organization(site);
 	const software =
 		g.platform === "wordpress"
 			? { name: "Flux Importer for WordPress", url: new URL(WORDPRESS_DOCS_URL, site).href }
