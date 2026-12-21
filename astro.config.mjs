@@ -2,6 +2,7 @@
 import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
+import { lastModified } from "./src/lastmod.mjs";
 
 /** The link preview image every page sends (public/og.png, scripts/og.svg). */
 const OG_IMAGE = "https://www.fluximporter.com/og.png";
@@ -17,7 +18,15 @@ export default defineConfig({
 	integrations: [
 		// Added here so the checkout thanks page can be left out of the sitemap (Starlight only adds its
 		// own sitemap when none is configured).
-		sitemap({ filter: (page) => new URL(page).pathname !== "/pricing/thanks/" }),
+		// Each entry is dated by its source file's last git commit (src/lastmod.mjs), or left undated.
+		sitemap({
+			filter: (page) => new URL(page).pathname !== "/pricing/thanks/",
+			serialize(item) {
+				const lastmod = lastModified(new URL(item.url).pathname);
+				if (lastmod) item.lastmod = lastmod;
+				return item;
+			},
+		}),
 		starlight({
 			title: "Flux Importer",
 			editLink: {
