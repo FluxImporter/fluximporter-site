@@ -155,7 +155,9 @@ Credentials are stored in EmDash's encrypted plugin settings, so the site needs 
 npx emdash secrets generate
 ```
 
-On Cloudflare, store it as a Worker secret with `wrangler secret put EMDASH_ENCRYPTION_KEY`. Keep a copy somewhere safe: a database backup doesn't include the key, and without it the stored credentials can't be read. See EmDash's guide to [secrets](https://docs.emdashcms.com/deployment/secrets/).
+On Cloudflare Workers with a current EmDash template (`@astrojs/cloudflare` 15 and a `cloudflare.config.ts`), declare the key as a secret binding under `worker.env` (`EMDASH_ENCRYPTION_KEY: bindings.secret()`), put its value in `.dev.vars` for local development, and store it on the deployed Worker with `pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY`. Without the declaration, local development never passes the key to the site, and saving a credential fails with `CREDENTIALS_UNAVAILABLE`. On `@astrojs/cloudflare` 14 (`wrangler.jsonc`), store it with `wrangler secret put EMDASH_ENCRYPTION_KEY`. See [The encryption key](/emdash/configuration/#store-the-key-on-cloudflare-workers) for the full setup.
+
+Keep a copy somewhere safe: a database backup doesn't include the key, and without it the stored credentials can't be read. See EmDash's guide to [secrets](https://docs.emdashcms.com/deployment/secrets/).
 
 ## Other kinds of source
 

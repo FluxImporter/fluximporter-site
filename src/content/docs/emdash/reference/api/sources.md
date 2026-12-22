@@ -87,7 +87,7 @@ Reads the first records of an upload, as the wizard's Source step shows them, so
 
 A URL source is an `http` or `https` address, at most 2,048 characters, without a user name or password. Private and loopback addresses are refused, unless `allowPrivateNetwork` is on in development. A feed that needs a key uses a [credential](/emdash/reference/api/credentials/).
 
-A source row has `id`, `name`, `url`, `createdAt` and `updatedAt`, and, once set, `credential` (its name), `lastFetch` (`at`, `status`, `etag`, `lastModified`, `sha256`, `bytes`, `uploadId`, `pages` (the page requests it made), `paged`, a key for the [paging](/emdash/reference/template-format/#paging) it was fetched with, and `records` once an import has read it), `lastError` (`at`, `code`, `message`), `lastImport` (the content and template of the last real import from it) and, from version 0.11.0, `format`: the format the last real import read the source in (`csv`, `json`, `jsonl`, `xml` or `xlsx`), which the wizard proposes the next time the source is used. A real import from the wizard counts too, from 0.11.0.
+A source row has `id`, `name`, `url`, `createdAt` and `updatedAt`, and, once set, `credential` (its name), `lastFetch` (`at`, `status`, `etag`, `lastModified`, `sha256`, `bytes`, `uploadId`, `pages` (the page requests it made), `paged`, a key for the [paging](/emdash/reference/template-format/#paging) it was fetched with, and `records` once an import has read it, and from version 0.11.2 `contentType`, the response's media type), `lastError` (`at`, `code`, `message`), `lastImport` (the content and template of the last real import from it) and, from version 0.11.0, `format`: the format the last real import read the source in (`csv`, `json`, `jsonl`, `xml` or `xlsx`), which the wizard proposes the next time the source is used. A real import from the wizard counts too, from 0.11.0.
 
 From version 0.9.0, an `HTTP_ERROR` in `lastError` also has the `status` the server answered, and `remote` (`code`, `message`) when the server named its own error in a JSON body, as Flux Relay does. See [The server's own error](/emdash/guides/url-sources/#the-servers-own-error).
 
@@ -192,7 +192,7 @@ Fetches a source now and stages the result, as **Fetch now** does on the Sources
 
 </div>
 
-**Response:** `{ changed, uploadId, bytes, sha256, pagesRead }`. `pagesRead` is the number of page requests a URL source's fetch made: 1 without paging. `changed` is `false` when the feed is the same as the last fetch; `uploadId` then names the copy already stored. A failed fetch is saved as the source's `lastError`.
+**Response:** `{ changed, uploadId, bytes, sha256, pagesRead }`. `pagesRead` is the number of page requests a URL source's fetch made: 1 without paging. From version 0.11.2, a URL source's answer also has `contentType` when the server sent one: the response's media type, lower-cased and without parameters, such as `application/jsonl`. The wizard proposes the format from it when the URL's path has no extension. `changed` is `false` when the feed is the same as the last fetch; `uploadId` then names the copy already stored. A failed fetch is saved as the source's `lastError`.
 
 ```json
 {

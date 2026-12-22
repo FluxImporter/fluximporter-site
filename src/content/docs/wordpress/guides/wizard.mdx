@@ -56,7 +56,7 @@ Once the data is in, the wizard reads a sample of up to 20 records and shows its
 
 Under **How to read it**:
 
-- **Format**: detected from the file name or the address. When it names no format, the wizard reads the data as CSV and says so. Change it if the data is another format.
+- **Format**: detected from the file name or the address's extension. A URL with no extension, such as a [Relay](/wordpress/pro/relay/) address, gets the format its server's `Content-Type` names, such as JSON Lines for Relay's `application/jsonl`. When neither names a format, the wizard reads the data as CSV and says so. Change it if the data is another format.
 - **Delimiter** (CSV): **Comma**, **Semicolon**, **Tab** or **Pipe**. A saved source keeps the delimiter you choose, so its scheduled runs read the file the same way.
 - **Records path** (JSON): where the records are, as dot-separated keys such as `data.products`. Leave it empty for a top-level list.
 - **Records path (XPath)** (XML): element names from the root, such as `/feed/item`. Only this simple form is accepted.
