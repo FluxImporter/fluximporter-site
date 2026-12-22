@@ -172,7 +172,7 @@ Credentials need `EMDASH_ENCRYPTION_KEY` on the site. With `@astrojs/cloudflare`
 
 <Steps>
 
-1. **Choose the source and its format.** Choose **New import**, open **Saved source** and choose **Use** next to Courses via Relay. Relay's address has no file extension, so the wizard says "The address names no format, so CSV was assumed." A SQL Server connection gives JSON Lines: set **Format** to **JSON Lines**. The sample then shows 11 records and 8 keys. For the `tea-stock` file, CSV is right.
+1. **Choose the source and its format.** Choose **New import**, open **Saved source** and choose **Use** next to Courses via Relay. A SQL Server connection gives JSON Lines. Relay's address has no file extension, so the wizard reads the format from the type Relay sends (`application/jsonl`) and proposes **JSON Lines**, from Flux Importer 0.11.2. Before 0.11.2, the wizard says "The address names no format, so CSV was assumed": set **Format** to **JSON Lines** yourself. The sample then shows 11 records and 8 keys. For the `tea-stock` file, Relay sends `text/csv`, and CSV is right.
 
    <AdminScreenshot
    	alt="the Source step for Courses via Relay with Format set to JSON Lines: 11 records, 8 keys, and a sample of code, title and summary"

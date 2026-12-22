@@ -71,6 +71,8 @@ export default defineConfig({
 });
 ```
 
+To store credentials or the AI provider's key, also declare `EMDASH_ENCRYPTION_KEY` as a secret in `cloudflare.config.ts`. See [Store the key on Cloudflare Workers](#store-the-key-on-cloudflare-workers).
+
 On Workers, scheduled imports and log cleanup run on EmDash's Cron Trigger. Without one they don't run, though imports from the wizard still work. See [Schedules](/emdash/guides/schedules/).
 
 ### `fluxImporterRoutes()` options
@@ -149,11 +151,39 @@ Generate a key with EmDash's CLI:
 npx emdash secrets generate
 ```
 
-On Node, add the value to the server's environment. On Cloudflare, store it as a Worker secret:
+On Node, add the value to the server's environment.
+
+### Store the key on Cloudflare Workers
+
+The current EmDash Cloudflare templates (`@astrojs/cloudflare` 15) configure the Worker in `cloudflare.config.ts`. There, declare the key as a secret binding under `worker.env`, beside the template's other bindings:
+
+```ts title="cloudflare.config.ts"
+env: {
+	EMDASH_ENCRYPTION_KEY: bindings.secret(),
+	DB: bindings.d1({
+		name: "my-emdash-site",
+	}),
+	// …the template's other bindings
+},
+```
+
+For local development, put the value in `.dev.vars` in the project's root, and keep that file out of git:
+
+```sh title=".dev.vars"
+EMDASH_ENCRYPTION_KEY=emdash_enc_v1_…
+```
+
+Local development only passes a secret from `.dev.vars` to the Worker when `cloudflare.config.ts` declares it. Without the declaration, the site never sees the key, and saving a credential or the provider API key fails with `CREDENTIALS_UNAVAILABLE`.
+
+For the deployed Worker, store the value as a Worker secret:
 
 ```sh
-npx wrangler secret put EMDASH_ENCRYPTION_KEY
+pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY
 ```
+
+On `@astrojs/cloudflare` 14, where the Worker is configured in `wrangler.jsonc`, use `npx wrangler secret put EMDASH_ENCRYPTION_KEY` instead. See EmDash's guide to [deploying to Cloudflare](https://docs.emdashcms.com/deployment/cloudflare/#worker-secrets) and Cloudflare's [local variables and secrets](https://developers.cloudflare.com/cf/projects/#local-variables-and-secrets).
+
+### Back up the key
 
 The key isn't stored in the database, so a database backup doesn't include it. Keep it in a secret manager: without it, saved secrets can't be read. See EmDash's [secrets guide](https://docs.emdashcms.com/deployment/secrets/) for rotation.
 

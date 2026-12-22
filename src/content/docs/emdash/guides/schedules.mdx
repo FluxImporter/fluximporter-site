@@ -11,7 +11,7 @@ import AdminScreenshot from "../../../../components/docs/AdminScreenshot.astro";
 import NewScheduleLight from "../../../../assets/admin/new-schedule-light.png";
 import NewScheduleDark from "../../../../assets/admin/new-schedule-dark.png";
 
-A schedule fetches a [URL source](/emdash/guides/url-sources/) and imports it with a saved [template](/emdash/guides/templates/), on a timetable you set. When the feed hasn't changed since the last import, the run imports nothing.
+A schedule fetches a saved source and imports it with a saved [template](/emdash/guides/templates/), on a timetable you set. The source is a [URL source](/emdash/guides/url-sources/), or, with [Flux Importer Pro](/emdash/pro/), an [FTP, FTPS, SFTP or SQL Server source](/emdash/pro/connectors/). When the feed hasn't changed since the last import, the run imports nothing.
 
 :::note
 Schedule times are in UTC, as EmDash runs schedules.
@@ -20,7 +20,7 @@ Schedule times are in UTC, as EmDash runs schedules.
 ## Before you start
 
 - A saved template. Save one from the wizard's **Options** step with **Save as template**, or see [Templates](/emdash/guides/templates/).
-- A URL source. If the feed needs a key, store it as a [credential](/emdash/guides/url-sources/#credentials).
+- A saved source: a URL source, or a Pro connector source. If a URL feed needs a key, store it as a [credential](/emdash/guides/url-sources/#credentials).
 - On Cloudflare Workers, a Cron Trigger. See [On Cloudflare Workers](#on-cloudflare-workers).
 
 Only Administrators can create and change schedules. A site holds at most 20 schedules.
@@ -31,7 +31,7 @@ Only Administrators can create and change schedules. A site holds at most 20 sch
 
 1. Open **Imports** in the admin sidebar, then the **Schedules** tab, and choose **New schedule**.
 2. Enter a **Name**, 1 to 100 characters.
-3. Pick the **Template** and the **URL source**.
+3. Pick the **Template** and the **Source**. The list holds every saved source: URL sources and, with Pro, FTP, FTPS, SFTP and SQL Server sources.
 4. Under **When it runs**, choose **Hourly**, **Daily**, **Weekly** or **Custom**, and set the time. See [When it runs](#when-it-runs).
 5. Under **Imported entries**, choose **Publish them** or **Save them as drafts**.
 6. Optionally set a **Batch size**: entries per batch, from 1 to 500. Left empty, it is 50. On Cloudflare Workers a smaller cap applies; see [On Cloudflare Workers](#on-cloudflare-workers).
