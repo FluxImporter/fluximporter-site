@@ -1,0 +1,36 @@
+{
+	"name": "example",
+	"baseURL": "http://127.0.0.1:4713",
+	"setup": [
+		{ "action": "goto", "url": "/_emdash/api/setup/dev-bypass?redirect=%2F_emdash%2Fadmin%2Fplugins%2Ffluximporter%2Fimports", "note": "sign in to the dev site" },
+		{ "action": "api", "path": "/_emdash/api/schema/collections", "body": { "slug": "countries", "label": "Countries", "supports": ["drafts", "revisions"] } },
+		{ "action": "api", "path": "/_emdash/api/schema/collections/countries/fields", "body": { "slug": "title", "label": "Title", "type": "string" } },
+		{ "action": "api", "path": "/_emdash/api/schema/collections/countries/fields", "body": { "slug": "code", "label": "Code", "type": "string" } },
+		{ "action": "goto", "url": "/_emdash/admin/plugins/fluximporter/imports" },
+		{ "action": "waitFor", "target": { "text": "New import" }, "timeout": 120000, "note": "the admin compiles on first load" },
+		{ "action": "click", "target": { "role": "button", "name": "^Close$" }, "timeout": 3000, "optional": true, "note": "the welcome dialog, if it shows" }
+	],
+	"steps": [
+		{ "action": "goto", "url": "/_emdash/admin/plugins/fluximporter/imports", "note": "the imports list" },
+		{ "action": "waitFor", "target": { "text": "New import" } },
+		{ "action": "pause", "ms": 800 },
+		{ "action": "click", "target": { "text": "New import" } },
+		{ "action": "upload", "file": ".recordings/input/countries.csv", "note": "a public CSV: the country list from datasets/country-list" },
+		{ "action": "waitFor", "target": { "text": "First 5 of" } },
+		{ "action": "pause", "ms": 1200 },
+		{ "action": "click", "target": { "role": "button", "name": "^Next: Target$" } },
+		{ "action": "select", "target": { "text": "^Choose a collection$" }, "option": "Countries" },
+		{ "action": "pause", "ms": 600 },
+		{ "action": "click", "target": { "role": "button", "name": "^Next: Map$" } },
+		{ "action": "waitFor", "target": { "text": "mapped" } },
+		{ "action": "pause", "ms": 1800, "note": "the suggested mapping" },
+		{ "action": "click", "target": { "role": "button", "name": "^Next: Options$" } },
+		{ "action": "pause", "ms": 1000 },
+		{ "action": "click", "target": { "role": "button", "name": "^Next: Preview$" } },
+		{ "action": "waitFor", "target": { "text": "Dry run of" } },
+		{ "action": "pause", "ms": 1500 },
+		{ "action": "click", "target": { "role": "button", "name": "^Run import$" } },
+		{ "action": "waitFor", "target": { "text": "Import complete" }, "timeout": 60000 },
+		{ "action": "pause", "ms": 1500 }
+	]
+}
