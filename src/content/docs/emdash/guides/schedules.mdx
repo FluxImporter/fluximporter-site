@@ -11,7 +11,7 @@ import AdminScreenshot from "../../../../components/docs/AdminScreenshot.astro";
 import NewScheduleLight from "../../../../assets/admin/new-schedule-light.png";
 import NewScheduleDark from "../../../../assets/admin/new-schedule-dark.png";
 
-A schedule fetches a saved source and imports it with a saved [template](/emdash/guides/templates/), on a timetable you set. The source is a [URL source](/emdash/guides/url-sources/), or, with [Flux Importer Pro](/emdash/pro/), an [FTP, FTPS, SFTP or SQL Server source](/emdash/pro/connectors/). When the feed hasn't changed since the last import, the run imports nothing.
+A schedule fetches a saved source and imports it with a saved [template](/emdash/guides/templates/), on a timetable you set. The source is a [URL source](/emdash/guides/url-sources/), or, with [Flux Importer Pro](/emdash/pro/), an [FTP, FTPS, SFTP or SQL Server source](/emdash/pro/connectors/). On Cloudflare Workers and sandboxed sites those servers are reached through [Relay](/emdash/pro/relay/), as URL sources, so pick the Relay URL source. When the feed hasn't changed since the last import, the run imports nothing.
 
 :::note
 Schedule times are in UTC, as EmDash runs schedules.

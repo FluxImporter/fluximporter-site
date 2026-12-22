@@ -71,7 +71,7 @@ export default defineConfig({
 });
 ```
 
-To store credentials or the AI provider's key, also declare `EMDASH_ENCRYPTION_KEY` as a secret in `cloudflare.config.ts`. See [Store the key on Cloudflare Workers](#store-the-key-on-cloudflare-workers).
+To store credentials or the AI provider's key, the site also needs `EMDASH_ENCRYPTION_KEY`, stored on the Worker and, on the current templates, declared in `cloudflare.config.ts`. See [Store the key on Cloudflare Workers](#store-the-key-on-cloudflare-workers).
 
 On Workers, scheduled imports and log cleanup run on EmDash's Cron Trigger. Without one they don't run, though imports from the wizard still work. See [Schedules](/emdash/guides/schedules/).
 
@@ -155,33 +155,35 @@ On Node, add the value to the server's environment.
 
 ### Store the key on Cloudflare Workers
 
-The current EmDash Cloudflare templates (`@astrojs/cloudflare` 15) configure the Worker in `cloudflare.config.ts`. There, declare the key as a secret binding under `worker.env`, beside the template's other bindings:
+The current EmDash Cloudflare templates (`@astrojs/cloudflare` 15) configure the Worker in `cloudflare.config.ts`. Set the key up in this order.
 
-```ts title="cloudflare.config.ts"
-env: {
-	EMDASH_ENCRYPTION_KEY: bindings.secret(),
-	DB: bindings.d1({
-		name: "my-emdash-site",
-	}),
-	// …the template's other bindings
-},
-```
+1. **Store the key on the deployed Worker.** In the project's folder, run the command EmDash's [Cloudflare guide](https://docs.emdashcms.com/deployment/cloudflare/#worker-secrets) gives, and paste the key when asked:
 
-For local development, put the value in `.dev.vars` in the project's root, and keep that file out of git:
+   ```sh
+   pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY
+   ```
 
-```sh title=".dev.vars"
-EMDASH_ENCRYPTION_KEY=emdash_enc_v1_…
-```
+   In a non-interactive shell or CI, add `--type secret_text` and pipe the value on stdin. If the Worker isn't deployed yet, skip this step and upload the key with the first deploy instead: `cf deploy --secrets-file <file>`, with a file that holds only secrets.
 
-Local development only passes a secret from `.dev.vars` to the Worker when `cloudflare.config.ts` declares it. Without the declaration, the site never sees the key, and saving a credential or the provider API key fails with `CREDENTIALS_UNAVAILABLE`.
+2. **Give local development the key.** `npx emdash secrets generate --write .env` writes a new key to `.env`, as EmDash's [CLI reference](https://docs.emdashcms.com/reference/cli/#secrets-generate) shows; to reuse the key from step 1, add the line `EMDASH_ENCRYPTION_KEY=…` yourself. Cloudflare's Vite plugin reads both `.env` and `.dev.vars`, but Wrangler reads `.env` only when the project has no `.dev.vars`, so if your project has a `.dev.vars`, put the key there. Keep both files out of git.
 
-For the deployed Worker, store the value as a Worker secret:
+3. **Declare the key as a secret** under `worker.env`, beside the template's other bindings:
 
-```sh
-pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY
-```
+   ```ts title="cloudflare.config.ts"
+   env: {
+   	EMDASH_ENCRYPTION_KEY: bindings.secret(),
+   	DB: bindings.d1({
+   		name: "my-emdash-site",
+   	}),
+   	// …the template's other bindings
+   },
+   ```
 
-On `@astrojs/cloudflare` 14, where the Worker is configured in `wrangler.jsonc`, use `npx wrangler secret put EMDASH_ENCRYPTION_KEY` instead. See EmDash's guide to [deploying to Cloudflare](https://docs.emdashcms.com/deployment/cloudflare/#worker-secrets) and Cloudflare's [local variables and secrets](https://developers.cloudflare.com/cf/projects/#local-variables-and-secrets).
+   EmDash's template doesn't declare the key, and EmDash's docs don't mention this step. We add it because Cloudflare's docs say local development passes a secret from those files to the Worker only when `cloudflare.config.ts` declares it with `bindings.secret()`, and because we saw exactly that: on EmDash's Cloudflare starter under `astro dev`, saving a credential failed with `CREDENTIALS_UNAVAILABLE` until the key was declared.
+
+   The declaration also makes `cf deploy`, and so Workers Builds, refuse to deploy until the secret is stored on the Worker. That's why step 1 comes first.
+
+On `@astrojs/cloudflare` 14, where the Worker is configured in `wrangler.jsonc`, store the key with `npx wrangler secret put EMDASH_ENCRYPTION_KEY` and put its local value in `.dev.vars` or `.env`. See Cloudflare's [local variables and secrets](https://developers.cloudflare.com/cf/projects/#local-variables-and-secrets).
 
 ### Back up the key
 

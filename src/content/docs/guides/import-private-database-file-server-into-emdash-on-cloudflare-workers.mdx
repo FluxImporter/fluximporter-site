@@ -166,13 +166,13 @@ The rest happens in the Workers site's admin, with the free importer.
 
 The SFTP file is the same with its own address, `https://relay.example.com/v1/sources/tea-stock`, and the same credential.
 
-Credentials need `EMDASH_ENCRYPTION_KEY` on the site. With `@astrojs/cloudflare` 15 and a `cloudflare.config.ts`, declare it as a secret under `env` (`EMDASH_ENCRYPTION_KEY: bindings.secret()`) and, for local development, put its value in `.dev.vars`. Without it, saving the credential fails with `CREDENTIALS_UNAVAILABLE`. See [The encryption key](/emdash/guides/url-sources/#the-encryption-key).
+Credentials need `EMDASH_ENCRYPTION_KEY` on the site. With `@astrojs/cloudflare` 15 and a `cloudflare.config.ts`, declare it as a secret under `env` (`EMDASH_ENCRYPTION_KEY: bindings.secret()`) and, for local development, put its value in `.dev.vars`. Without the declaration, saving the credential fails with `CREDENTIALS_UNAVAILABLE`. The declaration makes deploys require the secret, so store it on the Worker before you deploy. See [Store the key on Cloudflare Workers](/emdash/configuration/#store-the-key-on-cloudflare-workers).
 
 ## Import it
 
 <Steps>
 
-1. **Choose the source and its format.** Choose **New import**, open **Saved source** and choose **Use** next to Courses via Relay. A SQL Server connection gives JSON Lines. Relay's address has no file extension, so the wizard reads the format from the type Relay sends (`application/jsonl`) and proposes **JSON Lines**, from Flux Importer 0.11.2. Before 0.11.2, the wizard says "The address names no format, so CSV was assumed": set **Format** to **JSON Lines** yourself. The sample then shows 11 records and 8 keys. For the `tea-stock` file, Relay sends `text/csv`, and CSV is right.
+1. **Choose the source and its format.** Choose **New import**, open **Saved source** and choose **Use** next to Courses via Relay. A SQL Server connection gives JSON Lines. Relay's address has no file extension, so from Flux Importer 0.11.2 the wizard reads the format from the type Relay sends (`application/jsonl`) and proposes **JSON Lines**. Before 0.11.2, the wizard says "The address names no format, so CSV was assumed": set **Format** to **JSON Lines** yourself. A source last fetched before 0.11.2 and not imported since still gets CSV until Relay's data changes: until then Relay answers its fetch with "not modified", which carries no type. The sample then shows 11 records and 8 keys. For the `tea-stock` file, Relay sends `text/csv`, and CSV is right.
 
    <AdminScreenshot
    	alt="the Source step for Courses via Relay with Format set to JSON Lines: 11 records, 8 keys, and a sample of code, title and summary"
