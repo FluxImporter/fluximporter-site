@@ -8,7 +8,7 @@ tableOfContents:
   maxHeadingLevel: 2
 ---
 
-Add a connector on the **Sources** tab with **Add a source**: choose a **Kind**, fill in its settings and save. See [Other kinds of source](/emdash/guides/url-sources/#other-kinds-of-source) for how the tab works. A connector runs on your own site's server on Node. On Workers and in sandboxed plugins, [Flux Relay](/emdash/pro/relay/) runs it instead, with the same settings. Every connector checks the [licence](/emdash/pro/licence/) before it connects.
+Add a connector on the **Sources** tab with **Add a source**: choose a **Kind**, fill in its settings and save. See [Other kinds of source](/emdash/guides/url-sources/#other-kinds-of-source) for how the tab works. A connector runs on your own site's server on Node. On Workers and in sandboxed plugins, [Flux Relay](/emdash/pro/relay/) runs it instead, with the same settings. Every connector checks the [licence](/emdash/pro/licence/) before it connects. For a walk-through from source to schedule, see the guides for [SFTP or FTP](/guides/import-sftp-ftp-files-into-emdash/) and [SQL Server](/guides/import-sql-server-into-emdash/).
 
 ## Passwords and keys are stored as credentials
 
@@ -19,7 +19,7 @@ A setting that holds a password, a private key or a passphrase is saved as a [se
 A connector hands the importer the file as it is, and the importer reads it in the format the **template** names (`source.format`), which is CSV unless the template says otherwise. It doesn't read the format from the file's name.
 
 - **SQL Server** always produces JSON Lines, so its template reads `jsonl`. The wizard sets it.
-- **FTP, FTPS and SFTP:** the wizard proposes the format from the file's extension and asks you to confirm it when you set the source up.
+- **FTP, FTPS and SFTP:** the wizard proposes the format from the path's extension, and CSV when the path has none. Check **Format** on the wizard's Source step and change it if the file is another format.
 
 A template you use with a connector therefore always carries its format. See the [template format](/emdash/reference/template-format/).
 

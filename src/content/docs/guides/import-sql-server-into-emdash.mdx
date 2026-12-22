@@ -1,0 +1,188 @@
+---
+title: Import a SQL Server database into EmDash
+description: How to import SQL Server query results into an EmDash collection with Flux Importer Pro, then keep the entries in step with the database on a schedule.
+lede: Write a SELECT once, map its columns to an EmDash collection, and let a schedule run it every hour. New rows become entries, changed rows update them, and rows that leave the result are unpublished.
+platform: emdash
+plan: pro
+published: 2026-12-22
+updated: 2026-12-22
+sidebar:
+  label: SQL Server into EmDash
+  order: 9
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Does EmDash connect to SQL Server directly?
+    a: On Node, yes, with Flux Importer Pro's SQL Server source, which runs your query from the site's server. On Cloudflare Workers and from sandboxed plugins it can't, because they only make HTTPS requests. There, Flux Relay runs the query next to the database and the site reads the rows over HTTPS.
+  - q: Does it work with Windows authentication?
+    a: No. The connector logs in with SQL Server authentication, a login and a password. Create a SQL Server login that can only read the tables the query uses.
+  - q: Can I import from MySQL or PostgreSQL the same way?
+    a: Not yet. Pro connects to SQL Server, and to FTP, FTPS and SFTP servers. MySQL and PostgreSQL are planned. A database that can export a CSV or JSON file to a server or a URL can be imported with the other sources already.
+  - q: Does it run the whole query on every scheduled run?
+    a: Yes. The query runs each time. Rows that haven't changed since the last run are counted as unchanged and aren't written again, so an hourly schedule on a quiet table changes nothing.
+  - q: Why does a price arrive as text, such as "150.00"?
+    a: decimal, numeric and money values come as strings with their exact value, so no precision is lost. Set the field's mapping type to Number and the entry stores a number. Name matching does this for you when the target field is a number field.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import SourceLight from "../../../assets/guides/import-sql-server-into-emdash/source-light.png";
+import SourceDark from "../../../assets/guides/import-sql-server-into-emdash/source-dark.png";
+import SourceStepLight from "../../../assets/guides/import-sql-server-into-emdash/source-step-light.png";
+import SourceStepDark from "../../../assets/guides/import-sql-server-into-emdash/source-step-dark.png";
+import MapLight from "../../../assets/guides/import-sql-server-into-emdash/map-light.png";
+import MapDark from "../../../assets/guides/import-sql-server-into-emdash/map-dark.png";
+import PreviewLight from "../../../assets/guides/import-sql-server-into-emdash/preview-light.png";
+import PreviewDark from "../../../assets/guides/import-sql-server-into-emdash/preview-dark.png";
+import SyncLight from "../../../assets/guides/import-sql-server-into-emdash/sync-light.png";
+import SyncDark from "../../../assets/guides/import-sql-server-into-emdash/sync-dark.png";
+
+## The short answer
+
+EmDash keeps its content in its own database, and its importers read files. To bring rows from a SQL Server database into EmDash, and keep them up to date, use [Flux Importer Pro](/emdash/pro/):
+
+1. Add a **SQL Server** source with the connection details and a `SELECT`.
+2. Import it once in the wizard: each row becomes an entry, with its columns mapped to fields. Save the mapping as a template.
+3. Create a **schedule** that runs the template on the source every hour.
+
+The query's rows arrive as JSON Lines, one object per row, with the column names as keys. Every run shows in the **Jobs** tab with what it created, updated and unpublished.
+
+<Aside type="note" title="What you need">
+	SQL Server is a Flux Importer Pro source, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.{" "}
+	When EmDash runs on <strong>Node</strong>, Pro connects to SQL Server directly, as this guide shows. On <strong>Cloudflare Workers</strong>, and from EmDash's sandboxed plugins, it goes through Flux Relay: see{" "}
+	<a href="/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/">Import from a private database or file server on Cloudflare Workers</a>. The table in{" "}
+	<a href="/pricing/#platforms">Which sources work where</a> covers every setup.
+</Aside>
+
+## Before you start
+
+- EmDash runs on Node 22.16 or later, with Flux Importer Pro [installed](/emdash/pro/install/) and its key activated under **Imports → Pro licence**.
+- `EMDASH_ENCRYPTION_KEY` is set, because the database password is stored encrypted.
+- The site's server can reach SQL Server on its port, 1433 by default. Private addresses are fine.
+- The site has a **Courses** collection with **Title** (string), **Summary** (text), **Topic** (string), **Price** (number), **Starts on** (datetime) and **Seats** (integer) fields.
+
+## The sample database
+
+The example is a made-up training company's course catalogue: 12 courses in a `dbo.Courses` table, one of them withdrawn. [courses.sql](/samples/courses.sql) creates the `Training` database, fills the table and adds a login, `flux_reader`, that can only read it. Run it in SQL Server Management Studio, Azure Data Studio or `sqlcmd`, and choose your own password first.
+
+Each course becomes one entry. Its course code is the import key, so later runs update the same entries.
+
+## Add the SQL Server source
+
+<Steps>
+
+1. Open **Imports** in the admin sidebar, then the **Sources** tab, and choose **Add a source**. Under **Kind**, choose **SQL Server**.
+2. Fill in the connection:
+   - **Name**: Course catalogue.
+   - **Host**: `db.example.com`, without a scheme, port or path. **Port**: 1433, the default.
+   - **Database**: `Training`.
+   - **User** and **Password**: the read-only login. Windows authentication isn't supported.
+   - **Encrypt** stays on. Tick **Trust the server certificate** only when SQL Server uses a self-signed certificate, as a fresh install does.
+3. Enter the **Query**. It runs as written and must return exactly one result set. Name every column with `AS`: the names become the keys you map.
+
+   ```sql
+   SELECT Code AS code, Title AS title, Summary AS summary, Topic AS topic,
+          Price AS price, StartsOn AS starts_on, Seats AS seats, ModifiedAt AS modified_at
+   FROM dbo.Courses
+   WHERE Active = 1
+   ```
+
+   `WHERE Active = 1` keeps the withdrawn course out.
+
+4. Choose **Save**, then **Fetch now** on the source's row. It says "New content fetched.", and the row shows "SQL Server · db.example.com".
+
+</Steps>
+
+<AdminScreenshot
+	alt="the Add a source dialog with SQL Server chosen: host db.example.com, port 1433, database Training, user flux_reader, a hidden password, Encrypt and Trust the server certificate ticked, the query, and 1000 rows per read"
+	light={SourceLight}
+	dark={SourceDark}
+	maxWidth={560}
+	caption="The SQL Server source: the connection, the query, and how many rows are read at a time."
+/>
+
+The password is saved as a secret credential, here `course-catalogue-password`. It is encrypted and never shown again. **Rows per read** (1,000 by default) only limits memory. It doesn't change the result.
+
+## Import the rows
+
+<Steps>
+
+1. **Choose the source.** Choose **New import**, open the **Saved source** tab and choose **Use** next to Course catalogue (SQL Server). A SQL Server source always gives JSON Lines, so the wizard sets **Format** to **JSON Lines**. The sample says 11 records: the withdrawn course isn't in the result.
+
+   <AdminScreenshot
+   	alt="the Source step reading the Course catalogue source as JSON Lines: 11 records and 8 keys, with code, title, summary, topic, price, starts_on, seats and modified_at"
+   	light={SourceStepLight}
+   	dark={SourceStepDark}
+   	caption="Each column of the query is a key. price looks like a number, starts_on like a date."
+   />
+
+2. **Pick the collection.** Choose **Next: Target** and pick **Courses**.
+
+3. **Check the mapping.** Choose **Next: Map**. Because the query names its columns after the fields, name matching maps them all: `code` to the **Key** row, and the rest to the fields of the same name. `modified_at` stays unused.
+   - Select **Price**: its **Mapping type** is **Number**, so `"150.00"` is stored as 150.
+   - Select **Starts on**: its mapping type is **Date**, read as ISO 8601 in **UTC**. A `datetime2` column has no timezone, so set **Timezone** here when the database keeps local times.
+
+   <AdminScreenshot
+   	alt="the Map step for Courses: code as the key, and title, summary, topic, price, starts_on and seats matched by name; Price is selected, with the Number mapping type"
+   	light={MapLight}
+   	dark={MapDark}
+   	caption="One SQL row becomes one entry. Price is read as a number."
+   />
+
+4. **Choose the options.** Choose **Next: Options**. Tick **Save as template** and name it Courses from SQL Server. Then, under **Missing from the feed**, choose **Unpublish them**: a course that leaves the query's result, because it was withdrawn, is taken off the site. That choice needs the template, so tick **Save as template** first.
+
+5. **Check the dry run.** **Next: Preview** says "Dry run of 11 records. Nothing is written yet." and **11 to create**, with each entry's fields.
+
+   <AdminScreenshot
+   	alt="the Preview step: Dry run of 11 records, 11 to create, and each course's title, summary, topic, price, start date and seats"
+   	light={PreviewLight}
+   	dark={PreviewDark}
+   	caption="The dry run shows each entry the import would create, field by field."
+   />
+
+6. **Run it.** **Run import** ends with "Import complete." and **11 created**.
+
+</Steps>
+
+## Keep it in sync
+
+Open the **Schedules** tab and choose **New schedule**. Pick the template and the source, choose **Hourly**, and set the **Minute past the hour**. Under **Entries missing from the feed**, keep **As the template sets**. See [Schedules](/emdash/guides/schedules/) for every setting.
+
+To try it, change two rows in SQL Server: a new price for one course, and another course withdrawn.
+
+```sql
+UPDATE dbo.Courses SET Price = 360.00, ModifiedAt = SYSUTCDATETIME() WHERE Code = 'PM-201';
+UPDATE dbo.Courses SET Active = 0, ModifiedAt = SYSUTCDATETIME() WHERE Code = 'DA-301';
+```
+
+The schedule's next run (or **Run now**) runs the query again and imports **1 updated**, **1 unpublished** and **9 unchanged**. Agile in practice now costs 360, and Dashboards that get used is a draft.
+
+<AdminScreenshot
+	alt="the Run step of the scheduled import: Import complete, 1 updated, 1 unpublished, 9 unchanged"
+	light={SyncLight}
+	dark={SyncDark}
+	caption="The scheduled run updated one course and unpublished the withdrawn one."
+/>
+
+Run it again with nothing changed in the database, and the run counts **10 unchanged** and writes nothing. Every run can be [rolled back](/emdash/guides/rollback/) from the **Jobs** tab.
+
+## Limits and gotchas
+
+- **One result set, named columns.** A query that returns two result sets, or a column with no name or a duplicate name, fails with `QUERY_FAILED`. So do types such as `sql_variant` and `geography`: `CAST` them in the query.
+- **Exact numbers arrive as text.** `decimal`, `numeric` and `money` come as strings, such as `"360.00"`. A `bigint` outside JavaScript's safe range does too. The full list is in [What the query produces](/emdash/pro/connectors/#what-the-query-produces).
+- **Dates without an offset.** `datetime`, `datetime2` and `smalldatetime` come without a timezone. Set **Timezone** in the date mapping's details. `datetimeoffset` comes in UTC.
+- **Encryption.** With **Encrypt** off, the login and password travel unencrypted, and the dialog says so. **Trust the server certificate** accepts a certificate that can't be verified. It has no effect without **Encrypt**.
+- **Time and size.** 15 seconds to connect and log in, 120 seconds for the whole query. The result can be up to the site's `maxSourceBytes`, 50 MiB by default.
+- **Use a login that can only `SELECT`.** The connector doesn't check or rewrite the query.
+- **Missing entries only touch the template's own entries.** Courses written by hand, or by another import, are never unpublished. When more than 25% of the template's entries would go, the run leaves them all alone. See [Missing entries](/emdash/guides/missing-entries/).
+- **Not on Workers.** On Cloudflare Workers and in sandboxed plugins, use [Flux Relay](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/), which runs the same query next to the database.
+
+## Questions
+
+<GuideFAQ />
+
+For files on a server, see [Import files from SFTP or FTP into EmDash on a schedule](/guides/import-sftp-ftp-files-into-emdash/). The same database on WordPress is in [Import a SQL Server database into WordPress](/guides/import-sql-server-into-wordpress/).
+
+<GuideCTA platform="emdash" plan="pro" />

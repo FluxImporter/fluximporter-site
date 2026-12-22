@@ -1,0 +1,13 @@
+sku,name,origin,grade,price,stock
+TEA-101,Darjeeling First Flush,India,FTGFOP1,14.50,38
+TEA-102,Assam Breakfast,India,TGFOP,8.90,120
+TEA-103,Nilgiri Frost,India,FOP,10.20,44
+TEA-104,Ceylon Uva Highlands,Sri Lanka,BOP,9.40,65
+TEA-105,Keemun Mao Feng,China,Grade 1,16.80,22
+TEA-106,Yunnan Golden Buds,China,Grade 1,19.50,15
+TEA-107,Long Jing Dragon Well,China,Grade 2,21.00,18
+TEA-108,Sencha Asanoka,Japan,Grade 1,17.40,30
+TEA-109,Genmaicha,Japan,Grade 2,7.80,80
+TEA-110,Tie Guan Yin,China,Grade 1,18.20,26
+TEA-111,Rooibos Vanilla,South Africa,Blend,6.90,90
+TEA-112,Earl Grey Blue Flower,Blend,Blend,9.80,70

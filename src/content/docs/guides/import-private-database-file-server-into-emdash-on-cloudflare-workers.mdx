@@ -1,0 +1,231 @@
+---
+title: Import from a private database or file server into EmDash on Cloudflare Workers
+description: An EmDash site on Cloudflare Workers can only make HTTPS requests. Run Flux Relay next to your SQL Server database or SFTP server, and import its data on a schedule as an ordinary URL source.
+lede: A Worker can't open a SQL Server or SFTP connection, and it won't fetch from a private address. Flux Relay runs next to the server, makes the connection on a schedule, and serves the result over HTTPS for the site to import.
+platform: emdash
+plan: pro
+published: 2026-12-22
+updated: 2026-12-22
+sidebar:
+  label: Private servers on Workers
+  order: 10
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Do I need Flux Importer Pro on the Workers site?
+    a: No. The site reads Relay with the free importer's URL source and a credential. Relay is the Pro part. It needs a Flux Importer Pro licence key, but a Relay instance doesn't use one of your licence's sites.
+  - q: Which servers can Relay connect to?
+    a: SQL Server, and FTP, FTPS and SFTP servers, with the same settings as the Pro connectors on Node. One Relay can serve several connections, each at its own address. MySQL and PostgreSQL are planned.
+  - q: Why can't the Worker reach my server through a private address?
+    a: Workers can only make HTTPS requests, and the importer refuses private and loopback addresses for URL sources in production, to protect your own network. Relay needs a public host name with a valid certificate, served by Relay itself or by a reverse proxy or tunnel in front of it.
+  - q: How fresh is the data?
+    a: Two timers add up. Relay fetches each connection every refreshMinutes minutes, 60 by default, and the site's schedule reads Relay's latest result on its own timetable. On Workers, a scheduled run also imports a few records per Cron Trigger, so a larger result takes a few minutes more.
+  - q: Does this work for sandboxed plugins too?
+    a: Yes. EmDash's sandboxed plugins can only make HTTPS requests too, so they reach file servers and databases the same way, through Relay.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import CredentialLight from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/credential-light.png";
+import CredentialDark from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/credential-dark.png";
+import SourceLight from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/source-light.png";
+import SourceDark from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/source-dark.png";
+import SourcesLight from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/sources-light.png";
+import SourcesDark from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/sources-dark.png";
+import FormatLight from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/format-light.png";
+import FormatDark from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/format-dark.png";
+import ScheduleLight from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/schedule-light.png";
+import ScheduleDark from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/schedule-dark.png";
+import SyncLight from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/sync-light.png";
+import SyncDark from "../../../assets/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/sync-dark.png";
+
+## The short answer
+
+An EmDash site on Cloudflare Workers runs in a sandbox that can only make HTTPS requests. It can't open a SQL Server, SFTP or FTP connection. Flux Importer Pro therefore adds no direct connectors on Workers. Instead:
+
+1. **Flux Relay**, a small Docker service, runs next to your database or file server. It makes the connection every few minutes and keeps the latest result.
+2. Relay serves that result over **HTTPS**, at a public host name, to anyone who sends one of its Bearer tokens.
+3. The Workers site reads it as an ordinary **URL source** with a credential, maps it in the wizard, and imports it on a schedule. That part is the free Flux Importer.
+
+Your database never has to be reachable from the internet. Only Relay's HTTPS address is.
+
+<Aside type="note" title="What you need">
+	Flux Relay is part of Flux Importer Pro and needs a Pro licence key. See <a href="/pricing/">Pricing</a> for the plans. A Relay instance doesn't use one of your licence's sites.{" "}
+	The Workers site itself only needs the free <a href="/emdash/">Flux Importer</a>. Relay is the way in for EmDash on <strong>Cloudflare Workers</strong> and for EmDash's sandboxed plugins. EmDash on <strong>Node</strong> connects directly instead: see{" "}
+	<a href="/guides/import-sql-server-into-emdash/">Import a SQL Server database into EmDash</a> and{" "}
+	<a href="/guides/import-sftp-ftp-files-into-emdash/">Import files from SFTP or FTP into EmDash</a>. The table in{" "}
+	<a href="/pricing/#platforms">Which sources work where</a> covers every setup.
+</Aside>
+
+## The example
+
+The example uses the made-up training company from the SQL Server guide. [courses.sql](/samples/courses.sql) creates its `Training` database: 12 courses in `dbo.Courses`, one withdrawn, and a read-only login, `flux_reader`. The same Relay also fetches a CSV stock file from an SFTP server, to show both kinds side by side.
+
+The Workers site has a **Courses** collection with **Title** (string), **Summary** (text), **Topic** (string), **Price** (number), **Starts on** (datetime) and **Seats** (integer) fields.
+
+## Set up Flux Relay
+
+Relay reads one configuration file. This one has two connections: `courses`, a SQL Server query, and `tea-stock`, the newest CSV on an SFTP server.
+
+```json title="relay.json"
+{
+  "licenceKey": { "env": "FLUX_LICENCE_KEY" },
+  "publicHost": "relay.example.com",
+  "tokens": [{ "env": "RELAY_TOKEN" }],
+  "listen": { "host": "0.0.0.0", "port": 8080 },
+  "behindProxy": true,
+  "refreshMinutes": 15,
+  "connections": {
+    "courses": {
+      "kind": "sqlserver",
+      "host": "db.internal.example.com",
+      "database": "Training",
+      "user": "flux_reader",
+      "password": { "env": "TRAINING_DB_PASSWORD" },
+      "trustServerCertificate": true,
+      "query": "SELECT Code AS code, Title AS title, Summary AS summary, Topic AS topic, Price AS price, StartsOn AS starts_on, Seats AS seats, ModifiedAt AS modified_at FROM dbo.Courses WHERE Active = 1"
+    },
+    "tea-stock": {
+      "kind": "sftp",
+      "host": "sftp.internal.example.com",
+      "user": "feeds",
+      "privateKey": { "env": "SFTP_KEY" },
+      "path": "outgoing/tea-stock-*.csv"
+    }
+  }
+}
+```
+
+- **`publicHost`** is the name the site reaches Relay at. Relay's licence is activated for it.
+- **`tokens`** are the Bearer tokens the site sends: 43 to 512 letters, digits, `-` and `_`. Make one with `openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`.
+- **`behindProxy: true`** says a reverse proxy or a tunnel in front of Relay serves HTTPS for `publicHost` and forwards to port 8080. Caddy, nginx, Traefik or a Cloudflare Tunnel all work. To have Relay serve HTTPS itself, set `tls` to a certificate and key instead: see [TLS, or a proxy](/emdash/pro/relay/#tls-or-a-proxy).
+- **`refreshMinutes`** is how often each connection is fetched, 60 when you leave it out. A connection can set its own.
+- **Connection hosts can be private.** Relay runs inside your network, so `db.internal.example.com` is fine.
+- The connection settings are those of the [Pro connectors](/emdash/pro/connectors/), in camel case. Name every SQL column with `AS`: the names become the keys you map.
+
+Start it with Docker, with the secrets in the environment:
+
+```sh
+docker run -d --name relay --restart unless-stopped \
+  -p 127.0.0.1:8080:8080 \
+  -v /srv/relay/relay.json:/config/relay.json:ro \
+  -v relay-data:/data \
+  -e FLUX_LICENCE_KEY -e RELAY_TOKEN -e TRAINING_DB_PASSWORD -e SFTP_KEY \
+  ghcr.io/fluximporter/relay:1
+```
+
+Its log says it is serving, then fetches each connection and pins the SFTP server's host key:
+
+```text
+Flux Relay 1.0.0 serving 2 connection(s) on http://0.0.0.0:8080
+courses: fetched query.jsonl (2203 bytes)
+tea-stock: pinned the SFTP host key SHA256:gbXfFkfu6Usuei6af55v4RL08XKFPB1N8NiP4r6htsg
+tea-stock: fetched tea-stock-2026-12-21.csv (605 bytes)
+```
+
+Check it from outside, through the proxy: `https://relay.example.com/health` answers `{"status":"ok","version":"1.0.0"}` without a token, and `https://relay.example.com/v1/sources/courses` answers `401` until you send one. Every option, the API and the errors are in the [Flux Relay reference](/emdash/pro/relay/).
+
+## Add Relay as a source in EmDash
+
+The rest happens in the Workers site's admin, with the free importer.
+
+<Steps>
+
+1. **Store the token.** Open **Imports**, then the **Sources** tab, and choose **Add a credential**. Enter a **Name** (`relay-token`), keep the kind **Sent as a header**, set **Header** to `Authorization` and **Value** to `Bearer ` followed by one of Relay's tokens. Choose **Save credential**. The value is stored encrypted and never shown again.
+
+   <AdminScreenshot
+   	alt="the Add a credential dialog: name relay-token, Sent as a header, header Authorization, and a hidden value"
+   	light={CredentialLight}
+   	dark={CredentialDark}
+   	maxWidth={512}
+   	caption="Relay's token, stored as a header the site sends with each request."
+   />
+
+2. **Add the source.** Choose **Add a source**. Enter a **Name** (Courses via Relay), the **Address** `https://relay.example.com/v1/sources/courses`, where `courses` is the connection's name, and pick the `relay-token` **Credential**. Choose **Save**.
+
+   <AdminScreenshot
+   	alt="the Add a source dialog: name Courses via Relay, address https://relay.example.com/v1/sources/courses, credential relay-token"
+   	light={SourceLight}
+   	dark={SourceDark}
+   	maxWidth={512}
+   	caption="Each Relay connection has its own address."
+   />
+
+3. **Fetch it.** Choose **Fetch now** on the source's row. It says "New content fetched.", and the row shows the fetch and its size.
+
+   <AdminScreenshot
+   	alt="the Sources tab: Courses via Relay at relay.example.com/v1/sources/courses with the relay-token credential, fetched, 2.4 kB, and the relay-token credential sent in the Authorization header"
+   	light={SourcesLight}
+   	dark={SourcesDark}
+   	caption="The Workers site fetched Relay's latest result over HTTPS."
+   />
+
+</Steps>
+
+The SFTP file is the same with its own address, `https://relay.example.com/v1/sources/tea-stock`, and the same credential.
+
+Credentials need `EMDASH_ENCRYPTION_KEY` on the site. With `@astrojs/cloudflare` 15 and a `cloudflare.config.ts`, declare it as a secret under `env` (`EMDASH_ENCRYPTION_KEY: bindings.secret()`) and, for local development, put its value in `.dev.vars`. Without it, saving the credential fails with `CREDENTIALS_UNAVAILABLE`. See [The encryption key](/emdash/guides/url-sources/#the-encryption-key).
+
+## Import it
+
+<Steps>
+
+1. **Choose the source and its format.** Choose **New import**, open **Saved source** and choose **Use** next to Courses via Relay. Relay's address has no file extension, so the wizard says "The address names no format, so CSV was assumed." A SQL Server connection gives JSON Lines: set **Format** to **JSON Lines**. The sample then shows 11 records and 8 keys. For the `tea-stock` file, CSV is right.
+
+   <AdminScreenshot
+   	alt="the Source step for Courses via Relay with Format set to JSON Lines: 11 records, 8 keys, and a sample of code, title and summary"
+   	light={FormatLight}
+   	dark={FormatDark}
+   	caption="Set the format once. The template keeps it for every later run."
+   />
+
+2. **Map and choose the options.** Pick **Courses** under **Next: Target**. In **Map**, name matching maps `code` to the **Key** row and the other columns to the fields of the same names, with **Price** as a number and **Starts on** as a date. In **Options**, tick **Save as template** (Courses from Relay), then choose **Unpublish them** under **Missing from the feed**.
+
+3. **Check and run.** **Preview** shows a dry run of 11 records, **11 to create**. **Run import** ends with "Import complete." and **11 created**.
+
+</Steps>
+
+The mapping is the same as on Node. [Import a SQL Server database into EmDash](/guides/import-sql-server-into-emdash/) walks through it with screenshots.
+
+## Run it on a schedule
+
+Open **Schedules**, choose **New schedule**, pick the template and the Relay source, and choose **Hourly** with a **Minute past the hour**. Set it a few minutes after Relay's refresh, so each run reads a fresh result.
+
+<AdminScreenshot
+	alt="the New schedule dialog: Courses, hourly, with the Courses from Relay template and the Courses via Relay source, Hourly at minute 20, and Entries missing from the feed set to As the template sets"
+	light={ScheduleLight}
+	dark={ScheduleDark}
+	maxWidth={560}
+	caption="An hourly schedule on the Relay source."
+/>
+
+Scheduled imports on Workers need a **Cron Trigger**. EmDash's Cloudflare template adds one that fires every minute. Each trigger takes one small step: it starts a run, or imports a batch of at most 6 records. See [Schedules on Cloudflare Workers](/emdash/guides/schedules/#on-cloudflare-workers).
+
+To try it, change the database as in the SQL Server guide: a new price for one course, and another course withdrawn. After Relay's next refresh (or `POST /v1/sources/courses/refresh` with the token, to fetch at once), **Run now** queues a run. The next Cron Triggers carry it out. In our test, with the every-minute trigger, the 11 rows took about four minutes and ended with **1 updated**, **1 unpublished** and **9 unchanged**.
+
+<AdminScreenshot
+	alt="the Run step of the scheduled import on the Workers site: Import complete, 1 updated, 1 unpublished, 9 unchanged"
+	light={SyncLight}
+	dark={SyncDark}
+	caption="The scheduled run on Workers picked up both changes through Relay."
+/>
+
+## Limits and gotchas
+
+- **Relay needs a public HTTPS address.** In production, the importer refuses private and loopback addresses for URL sources, and on Workers it resolves host names over DNS over HTTPS. `https://10.0.0.5` or `http://relay.internal` won't fetch. See [Allowed hosts](/emdash/guides/url-sources/#allowed-hosts).
+- **Relay serves its last result.** A request never waits for the database: Relay answers from its last fetch. If a fetch fails, Relay keeps serving the last good result. Before its first fetch has finished, it answers `503 NOT_STAGED`, and the site imports nothing.
+- **Relay's errors show in the admin.** A wrong token fails the fetch with HTTP 401 and Relay's code, `UNAUTHORIZED`. A failed upstream fetch, such as `AUTH_FAILED` or `QUERY_FAILED`, comes back as `503` with Relay's code and message. See [The server's own error](/emdash/guides/url-sources/#the-servers-own-error).
+- **Rotate tokens without downtime.** Relay accepts several tokens. Add the new one, replace the credential's value on the site, then remove the old one from `relay.json`.
+- **Size.** Relay stages at most 50 MiB per connection by default (`maxBytes`), and the site accepts at most its `maxSourceBytes`, also 50 MiB by default.
+- **The licence.** Relay checks its licence at start and once a day. While the licence is inactive, every source answers `503 LICENCE_INACTIVE` and nothing is fetched. A lapsed licence keeps an activated Relay working. See [Licence](/emdash/pro/relay/#licence).
+- **SFTP host keys.** Relay pins each SFTP server's key on first use, like the connector. After a deliberate key change, clear the pin with `forget-host-key <name>`. See [SFTP host keys](/emdash/pro/relay/#sftp-host-keys).
+
+## Questions
+
+<GuideFAQ />
+
+WordPress sites read Relay the same way, for SQL Server: see [Import a SQL Server database into WordPress](/guides/import-sql-server-into-wordpress/).
+
+<GuideCTA platform="emdash" plan="pro" />
