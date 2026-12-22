@@ -36,7 +36,19 @@ In the wizard's **Saved source** tab, choose the source. Relay's rows are JSON L
 
 Because it is a URL source, everything about URL sources applies: the conditional requests and hash check, so an unchanged result imports nothing on a schedule; the site's upload limit; and fetches in steps that resume, which Relay supports. How each SQL Server type becomes JSON is in [What the query produces](/emdash/pro/connectors/#what-the-query-produces).
 
-The token's credential is listed under **Credentials** on the Sources tab. To change the token later, choose **Replace** on its row (see [Replace or delete a credential](/wordpress/guides/url-sources/#replace-or-delete-a-credential)): the source picks it up on its next fetch.
+## Change the token
+
+When Relay's tokens change, give the saved source the new one from the same form, so Relay checks it first:
+
+1. Choose **Add a source**, then **SQL Server (through Flux Relay)**.
+2. Enter the saved source's **Name**, **Relay address** and **Connection name**, and the new **Token**.
+3. Tick **Replace the token of a saved source**, and choose **Save**.
+
+Saving runs the same checks as a new source, with the new token. If Relay refuses it, nothing changes. Otherwise the new token is stored under the source's own credential, the source and its schedules use it from their next fetch, and the message starts "Replaced the token." With the box ticked, the setup only replaces: it answers `source_not_found` when no source has that name, and `not_this_relay_source` when the source wasn't saved by this setup with that address and connection. Neither asks Relay anything.
+
+The token's credential is also listed under **Credentials** on the Sources tab, where **Replace** on its row changes the value without asking Relay (see [Replace or delete a credential](/wordpress/guides/url-sources/#replace-or-delete-a-credential)).
+
+Deleting a source this setup saved deletes its token's credential too, unless another source still uses it.
 
 ## Errors when saving
 
@@ -50,7 +62,9 @@ The token's credential is listed under **Credentials** on the Sources tab. To ch
 | `UNKNOWN_SOURCE` | Relay has no connection by that name. | Check the connection's name in Relay's configuration. |
 | `ROUTE_NOT_FOUND` | Relay has no such route. | Check the address: it is Relay's root, without `/v1/sources`. |
 | `HTTP_ERROR` | Relay answered with another error status. | The message gives the status, and Relay's code and message when it sent them. |
-| `name_taken` | A source with that name exists. | Choose another name. |
+| `name_taken` | A source with that name exists. | Choose another name, or tick **Replace the token of a saved source** to give that source a new token. |
+| `source_not_found` | **Replace the token of a saved source** is ticked, and no source has that name. | Check the name, or untick Replace to save a new source. |
+| `not_this_relay_source` | **Replace the token of a saved source** is ticked, but that source wasn't saved by this setup with this address and connection. | Give the address and connection the source reads, or change its credential under **Credentials**. |
 
 ## Errors when fetching
 
