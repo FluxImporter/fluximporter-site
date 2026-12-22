@@ -128,15 +128,22 @@ export const INTEGRATIONS: Integration[] = [
 	},
 
 	// Planned.
-	{ slug: "google-sheets", name: "Google Sheets", category: "Spreadsheets", status: "Planned", plan: "Free" },
-	{ slug: "s3-r2", name: "S3 / R2 file pickup", category: "Cloud storage", status: "Planned", plan: "Free" },
+	{
+		slug: "google-sheets",
+		name: "Google Sheets",
+		category: "Spreadsheets",
+		status: "Planned",
+		plan: "Pro",
+		note: "A published sheet already imports as a CSV URL with the free plugin. Pro adds a sheet picker, automatic mapping and sign-in",
+	},
+	{ slug: "s3-r2", name: "S3 / R2 file pickup", category: "Cloud storage", status: "Planned", plan: "Pro" },
 	// Keeps the old "REST and GraphQL" slug, so enquiries made from that row still say where from.
 	{
 		slug: "rest-graphql",
 		name: "GraphQL APIs",
 		category: "APIs",
 		status: "Planned",
-		plan: "Free",
+		plan: "Pro",
 	},
 	{ slug: "api-oauth", name: "OAuth for APIs", category: "APIs", status: "Planned", plan: "Pro" },
 	{ slug: "mysql-mariadb", name: "MySQL / MariaDB", category: "Databases", status: "Planned", plan: "Pro" },
@@ -153,7 +160,7 @@ export const INTEGRATIONS: Integration[] = [
 		name: "Contentful, Sanity, Strapi and Ghost",
 		category: "CMS migration",
 		status: "Planned",
-		plan: "Free",
+		plan: "Pro",
 		note: "Migration presets",
 	},
 	{
@@ -164,8 +171,8 @@ export const INTEGRATIONS: Integration[] = [
 		plan: "Pro",
 		note: "Recurring sync from a WordPress site",
 	},
-	{ slug: "airtable", name: "Airtable", category: "Productivity", status: "Planned", plan: "Free" },
-	{ slug: "notion", name: "Notion", category: "Productivity", status: "Planned", plan: "Free" },
+	{ slug: "airtable", name: "Airtable", category: "Productivity", status: "Planned", plan: "Pro" },
+	{ slug: "notion", name: "Notion", category: "Productivity", status: "Planned", plan: "Pro" },
 	{ slug: "shopify", name: "Shopify", category: "E-commerce", status: "Planned", plan: "Pro" },
 	{ slug: "woocommerce", name: "WooCommerce", category: "E-commerce", status: "Planned", plan: "Pro" },
 	{
@@ -173,15 +180,15 @@ export const INTEGRATIONS: Integration[] = [
 		name: "RSS / Atom",
 		category: "Feeds",
 		status: "Planned",
-		plan: "Free",
-		note: "Preset",
+		plan: "Pro",
+		note: "An RSS feed is XML, so a basic import already works with the free plugin's URL sources. Pro adds a preset that maps the feed's fields",
 	},
 	{
 		slug: "google-merchant",
 		name: "Google Merchant feed",
 		category: "E-commerce",
 		status: "Planned",
-		plan: "Free",
+		plan: "Pro",
 		note: "Preset",
 	},
 
