@@ -1,5 +1,5 @@
 {
 	"extends": "astro/tsconfigs/strict",
 	"include": [".astro/types.d.ts", "**/*"],
-	"exclude": ["dist", ".preview-dist"]
+	"exclude": ["dist", ".preview-dist", "tools/animations/node_modules", "tools/animations/.recordings", "tools/animations/record.mjs", "tools/animations/convert.mjs"]
 }

@@ -1,0 +1,5 @@
+# Its own workspace root, so installing here never touches the site's lockfile or CI.
+packages: []
+onlyBuiltDependencies:
+  - ffmpeg-static
+minimumReleaseAge: 20160
