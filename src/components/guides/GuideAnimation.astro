@@ -1,0 +1,84 @@
+---
+// A short animation from a real import, as plain HTML with no JavaScript. Both sources only match under
+// prefers-reduced-motion: no-preference, so a reader who asks for reduced motion gets the still poster and
+// never downloads the animation. The poster's size is on the <img>, so nothing shifts when it loads.
+// Recorded and converted locally with tools/animations/; imported files are copied as hashed assets (no
+// Sharp in this site). A dark variant is shown the way AdminScreenshot shows one: the hidden one is
+// display: none and lazy, so the browser fetches only the theme in use.
+import type { ImageMetadata } from "astro";
+
+interface Props {
+	/** What the animation shows, for screen readers and for the poster. */
+	alt: string;
+	/** The still frame: what a reader with reduced motion sees, and the fallback for a browser that can't show the animation. Its size reserves the space. */
+	poster: ImageMetadata;
+	/** The animated WebP. */
+	animation: ImageMetadata;
+	/** An animated GIF for browsers without animated WebP. The spike decides whether one ships. */
+	fallback?: ImageMetadata;
+	posterDark?: ImageMetadata;
+	animationDark?: ImageMetadata;
+	caption?: string;
+}
+const { alt, poster, animation, fallback, posterDark, animationDark, caption } = Astro.props;
+const MOTION = "(prefers-reduced-motion: no-preference)";
+if (Boolean(posterDark) !== Boolean(animationDark)) throw new Error("GuideAnimation: posterDark and animationDark go together");
+const dark = posterDark && animationDark ? { poster: posterDark, animation: animationDark } : null;
+---
+
+<figure class="fx-guide-animation not-content">
+	<div class="frame">
+		<picture class={dark ? "light" : undefined}>
+			<source media={MOTION} type="image/webp" srcset={animation.src} />
+			{fallback && <source media={MOTION} srcset={fallback.src} />}
+			<img src={poster.src} width={poster.width} height={poster.height} alt={alt} loading="lazy" decoding="async" />
+		</picture>
+		{dark && (
+			<picture class="dark">
+				<source media={MOTION} type="image/webp" srcset={dark.animation.src} />
+				<img src={dark.poster.src} width={dark.poster.width} height={dark.poster.height} alt={alt} loading="lazy" decoding="async" />
+			</picture>
+		)}
+	</div>
+	{caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+	figure {
+		margin: 1.25rem 0 0;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.frame {
+		overflow: hidden;
+		border: 1px solid var(--fx-line-strong);
+		border-radius: 14px;
+		background: var(--fx-bg-1);
+	}
+
+	img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.light {
+		display: none;
+	}
+
+	:global(:root[data-theme="light"]) .light {
+		display: block;
+	}
+
+	:global(:root[data-theme="light"]) .dark {
+		display: none;
+	}
+
+	figcaption {
+		font-size: 14px;
+		line-height: 20px;
+		color: var(--fx-text-3);
+	}
+</style>
