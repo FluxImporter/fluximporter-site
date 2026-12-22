@@ -10,7 +10,7 @@ import type { ImageMetadata } from "astro";
 interface Props {
 	/** What the animation shows, for screen readers and for the poster. */
 	alt: string;
-	/** The still frame, shown under reduced motion and until the animation loads. */
+	/** The still frame: what a reader with reduced motion sees, and the fallback for a browser that can't show the animation. Its size reserves the space. */
 	poster: ImageMetadata;
 	/** The animated WebP. */
 	animation: ImageMetadata;
@@ -22,6 +22,7 @@ interface Props {
 }
 const { alt, poster, animation, fallback, posterDark, animationDark, caption } = Astro.props;
 const MOTION = "(prefers-reduced-motion: no-preference)";
+if (Boolean(posterDark) !== Boolean(animationDark)) throw new Error("GuideAnimation: posterDark and animationDark go together");
 const dark = posterDark && animationDark ? { poster: posterDark, animation: animationDark } : null;
 ---
 
