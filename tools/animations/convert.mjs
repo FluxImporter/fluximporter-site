@@ -8,7 +8,7 @@ import { existsSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ffmpeg from "ffmpeg-static";
-import { checkSize, ffmpegArgs, parseConvertArgs } from "./args.mjs";
+import { checkSize, POSTER_LIMIT, ffmpegArgs, parseConvertArgs } from "./args.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const opts = parseConvertArgs(process.argv.slice(2));
@@ -30,7 +30,7 @@ for (const { file, kind } of outputs) {
 	if (kind === "gif") rmSync(`${output}.palette.png`, { force: true });
 	const bytes = statSync(output).size;
 	try {
-		checkSize(bytes);
+		checkSize(bytes, kind === "poster" ? POSTER_LIMIT : undefined);
 		console.log(`${file}: ${bytes} bytes`);
 	} catch (error) {
 		failed = true;

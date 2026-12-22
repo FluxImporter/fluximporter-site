@@ -28,7 +28,7 @@ node tools/animations/record.mjs tools/animations/specs/example.json
 
 `record.mjs` drives Chromium at 1280 × 800 and writes `.recordings/<name>.webm`. It prints when each step began, in seconds from the start of the video: use those for `--from`, `--to` and `--poster`.
 
-A spec is JSON: `name`, `baseURL`, optional `setup` steps (run first in a context that is not recorded, and whose session the recording keeps: sign in, create a collection) and `steps`. A step has an `action`:
+A spec is JSON: `name`, `baseURL`, optional `setup` steps (run first in a context that is not recorded, and whose session the recording keeps: sign in, create a collection) and `steps`. `record.mjs --check <spec>` validates a spec and finds its upload files without a browser. Relative paths (an `upload` `file`) are resolved against `tools/animations/`, so it runs the same from the repo root or from here, and `baseURL` must be a local dev site (loopback). A step has an `action`:
 
 | Action | Fields |
 | --- | --- |

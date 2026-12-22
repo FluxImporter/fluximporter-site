@@ -1,6 +1,8 @@
 // Pure helpers for convert.mjs: the ffmpeg argument lists, the size guard and the command line.
 // Nothing here runs ffmpeg or touches a file, so the site's Vitest tests them without any binary.
 
+import { isAbsolute, resolve } from "node:path";
+
 /** The most an animation or poster may weigh, in bytes: about 1 MB (1 MiB). */
 export const SIZE_LIMIT = 1_048_576;
 
@@ -9,6 +11,29 @@ export const SIZE_LIMIT = 1_048_576;
  * quality, and whether a GIF fallback ships beside the WebP.
  */
 export const DEFAULTS = { fps: 12, width: 960, quality: 60, gif: false };
+
+/** A poster is a still, so it is held to about 150 KB, far below the animation's limit. */
+export const POSTER_LIMIT = 150_000;
+
+/**
+ * A relative path in a spec (an upload file) is resolved against the tool's folder, never the current
+ * directory, so the tool runs the same from the repo root or from tools/animations.
+ * @param {string} toolDir
+ * @param {string} path
+ */
+export function resolveInTool(toolDir, path) {
+	return isAbsolute(path) ? path : resolve(toolDir, path);
+}
+
+/**
+ * Recordings come from a local dev site: refuses a baseURL that is not loopback, since a spec's `api`
+ * steps write to the site.
+ * @param {string} baseURL
+ */
+export function assertLocal(baseURL) {
+	const host = new URL(baseURL).hostname;
+	if (!["127.0.0.1", "localhost", "[::1]", "::1"].includes(host)) throw new Error(`baseURL ${baseURL}: ${host} is not a local dev site`);
+}
 
 /** @param {number} n */
 const sec = (n) => String(n);

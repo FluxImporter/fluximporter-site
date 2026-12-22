@@ -1,5 +1,9 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { checkSize, DEFAULTS, ffmpegArgs, parseConvertArgs } from "../tools/animations/args.mjs";
+import { assertLocal, checkSize, DEFAULTS, ffmpegArgs, parseConvertArgs, POSTER_LIMIT, resolveInTool } from "../tools/animations/args.mjs";
 
 const base = { input: "in.webm", output: "out", from: 1.5, to: 8, fps: 12, width: 960 };
 
@@ -79,5 +83,60 @@ describe("parseConvertArgs", () => {
 	it("rejects a missing range or an empty one", () => {
 		expect(() => parseConvertArgs(["a", "--from", "1"])).toThrow(/--to/);
 		expect(() => parseConvertArgs(["a", "--from", "5", "--to", "5"])).toThrow(/--from/);
+	});
+});
+
+describe("resolveInTool", () => {
+	it("resolves a relative path against the tool folder, never the current directory", () => {
+		expect(resolveInTool("/repo/tools/animations", ".recordings/input/a.csv")).toBe("/repo/tools/animations/.recordings/input/a.csv");
+		expect(resolveInTool("/repo/tools/animations", "/abs/a.csv")).toBe("/abs/a.csv");
+	});
+});
+
+describe("assertLocal", () => {
+	it("accepts a loopback dev site", () => {
+		for (const url of ["http://127.0.0.1:4713", "http://localhost:8888/x", "http://[::1]:3000"]) expect(() => assertLocal(url)).not.toThrow();
+	});
+	it("refuses any other host, naming it", () => {
+		expect(() => assertLocal("https://www.fluximporter.com")).toThrow(/www\.fluximporter\.com/);
+	});
+});
+
+describe("poster size", () => {
+	it("is held to about 150 KB", () => {
+		expect(POSTER_LIMIT).toBe(150_000);
+		expect(() => checkSize(150_001, POSTER_LIMIT)).toThrow(/150001/);
+	});
+});
+
+describe("record.mjs --check", () => {
+	const tool = resolve(dirname(fileURLToPath(import.meta.url)), "../tools/animations");
+	const root = resolve(tool, "../..");
+	it("finds an upload file from the repo root, as the README runs it", () => {
+		const dir = join(tool, ".recordings", "input");
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(join(dir, "check-fixture.csv"), "a\n1\n");
+		const spec = join(tool, ".recordings", "check-spec.json");
+		writeFileSync(
+			spec,
+			JSON.stringify({ name: "check", baseURL: "http://127.0.0.1:1", steps: [{ action: "upload", file: ".recordings/input/check-fixture.csv" }] }),
+		);
+		try {
+			const out = execFileSync("node", ["tools/animations/record.mjs", "--check", spec], { cwd: root, encoding: "utf8" });
+			expect(out).toContain("ok");
+		} finally {
+			rmSync(spec, { force: true });
+			rmSync(join(dir, "check-fixture.csv"), { force: true });
+		}
+	});
+	it("fails when an upload file is missing", () => {
+		const spec = join(tool, ".recordings", "check-missing.json");
+		mkdirSync(dirname(spec), { recursive: true });
+		writeFileSync(spec, JSON.stringify({ name: "check", baseURL: "http://127.0.0.1:1", steps: [{ action: "upload", file: ".recordings/input/nope.csv" }] }));
+		try {
+			expect(() => execFileSync("node", ["tools/animations/record.mjs", "--check", spec], { cwd: root, stdio: "pipe" })).toThrow();
+		} finally {
+			rmSync(spec, { force: true });
+		}
 	});
 });

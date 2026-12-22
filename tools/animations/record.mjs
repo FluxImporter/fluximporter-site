@@ -1,27 +1,40 @@
 // Records a flow in a local dev site as a 1280 x 800 video, for convert.mjs to cut into an animation.
-// Usage: node record.mjs specs/<name>.json
+// Usage: node record.mjs [--check] specs/<name>.json (--check validates the spec and its upload files, with no browser)
 // Run it locally in WSL against a dev site you started yourself (the EmDash dev site or wp-env), never in CI.
 // The spec's `setup` steps run first in a context that is not recorded and keep its session (sign in, create
 // a collection); the `steps` then run in a second, recorded context that reuses that session.
 // Writes .recordings/<name>.webm, and prints when each step began, in seconds from the video's start, so
 // they can be used as convert.mjs's --from, --to and --poster.
-import { mkdirSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { assertLocal, resolveInTool } from "./args.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SIZE = { width: 1280, height: 800 };
 
-const specPath = process.argv[2];
+const check = process.argv[2] === "--check";
+const specPath = process.argv[check ? 3 : 2];
 if (!specPath) {
-	console.error("Usage: node record.mjs specs/<name>.json");
+	console.error("Usage: node record.mjs [--check] specs/<name>.json");
 	process.exit(1);
 }
 const spec = JSON.parse(readFileSync(resolve(specPath), "utf8"));
 const baseURL = spec.baseURL;
 if (!spec.name || !baseURL || !Array.isArray(spec.steps)) throw new Error("A spec needs name, baseURL and steps");
+assertLocal(baseURL);
+// Upload files are resolved against this folder, so the tool runs the same from anywhere.
+const uploadFile = (step) => resolveInTool(here, step.file);
+if (check) {
+	// --check: validates the spec and finds its upload files, without a browser or a dev site.
+	for (const step of [...(spec.setup ?? []), ...spec.steps]) {
+		if (step.action === "upload" && !existsSync(uploadFile(step))) throw new Error(`upload file not found: ${uploadFile(step)}`);
+	}
+	console.log(`${spec.name}: ok`);
+	process.exit(0);
+}
 
 /** @param {import("playwright").Page} page @param {Record<string, string>} t */
 function locate(page, t) {
@@ -60,7 +73,7 @@ async function run(page, step) {
 			await page.getByRole("option", { name: new RegExp(step.option) }).first().click({ timeout });
 			break;
 		case "upload":
-			await page.locator(step.css ?? 'input[type="file"]').first().setInputFiles(resolve(step.file));
+			await page.locator(step.css ?? 'input[type="file"]').first().setInputFiles(uploadFile(step));
 			break;
 		case "waitFor":
 			await locate(page, step.target).waitFor({ timeout });
