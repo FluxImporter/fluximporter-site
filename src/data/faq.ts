@@ -17,7 +17,7 @@ export const FAQ: Faq[] = [
 		id: "pro-includes",
 		question: "What does Pro include?",
 		answer: [
-			"Everything in the free Core plugin, plus the paid connectors on EmDash and WordPress (FTP, FTPS and SFTP file servers, and SQL Server; MySQL and PostgreSQL are planned), Flux Relay, the Pro operations features as they're built, and updates and email support while your licence is active.",
+			"Everything in the free Core plugin, plus the paid connectors on EmDash and WordPress (FTP, FTPS and SFTP file servers, and SQL Server; MySQL and PostgreSQL are planned, as are integrations for Google Sheets, Airtable, Notion and more), Flux Relay, the Pro operations features as they're built, and updates and email support while your licence is active.",
 		],
 	},
 	{

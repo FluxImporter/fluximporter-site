@@ -81,6 +81,10 @@ export const PRO = {
 		{ text: "One licence for both platforms: a site's domain uses one seat, whichever platforms activate it" },
 		{ text: "MySQL and PostgreSQL connectors", status: "planned" },
 		{
+			text: "Integrations for Google Sheets, S3 and R2, GraphQL, Contentful, Sanity, Strapi, Ghost, Airtable, Notion, RSS and Atom, and Google Merchant",
+			status: "planned",
+		},
+		{
 			text: "Flux Relay: a small service you run next to a database or file server, so a site that can only make HTTPS requests can import from it",
 		},
 		{ text: "Pro operations features", status: "planned" },
