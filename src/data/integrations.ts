@@ -16,6 +16,8 @@ export interface Integration {
 	/** Stable id, used in links and as the enquiry source (integrations-<slug>). */
 	slug: string;
 	name: string;
+	/** A shorter name for running text, such as "FTP, FTPS" for the "FTP and FTPS" row, when the full one reads badly in a list. */
+	shortName?: string;
 	category: string;
 	status: IntegrationStatus;
 	/** Omitted while undecided ("Vote" rows). */
@@ -89,6 +91,7 @@ export const INTEGRATIONS: Integration[] = [
 	{
 		slug: "ftp-sftp-ftps",
 		name: "FTP and FTPS",
+		shortName: "FTP, FTPS",
 		category: "File servers",
 		status: "Available",
 		plan: "Pro",
