@@ -1,0 +1,199 @@
+---
+title: Import files from SFTP or FTP into EmDash on a schedule
+description: Fetch the newest CSV from an SFTP, FTPS or FTP server and import it into an EmDash collection every night with Flux Importer Pro, changing only the fields the file owns.
+lede: A wholesaler puts a new stock file on its SFTP server every night. Point EmDash at the folder once, map the file to a collection, and let a schedule import the newest file each morning, changing only prices and stock.
+platform: emdash
+plan: pro
+published: 2026-12-22
+updated: 2026-12-22
+sidebar:
+  label: SFTP or FTP into EmDash
+  order: 8
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can the free Flux Importer import from SFTP or FTP?
+    a: No. The free importer reads uploaded files and URL feeds. FTP, FTPS and SFTP sources come with Flux Importer Pro. If the same file can be published at an HTTPS address, a URL source in the free importer can fetch it on the same kind of schedule.
+  - q: Does it work when EmDash runs on Cloudflare Workers?
+    a: Not directly. A Worker can only make HTTPS requests, so it can't open an SFTP or FTP connection. Run Flux Relay next to the file server instead. Relay fetches the file and serves it over HTTPS, and the site imports it as a URL source.
+  - q: Which file does it import when the folder holds several?
+    a: With a pattern such as outgoing/tea-stock-*.csv, the newest matching file by modification time. On a tie it takes the greatest name. A path without a pattern names one file.
+  - q: Will it import the same file again every night?
+    a: No. Before downloading, it compares the file's path, size and modification time with the last fetch. After downloading, it compares a SHA-256 hash of the content. An unchanged file imports nothing, and the schedule's last run says the feed had not changed.
+  - q: Does it support FTPS on port 990?
+    a: No. Implicit FTPS, the kind on port 990, isn't supported. Explicit FTPS is supported, the kind that starts as plain FTP and switches to TLS before logging in. It always checks the server's certificate.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import SftpSourceLight from "../../../assets/guides/import-sftp-ftp-files-into-emdash/sftp-source-light.png";
+import SftpSourceDark from "../../../assets/guides/import-sftp-ftp-files-into-emdash/sftp-source-dark.png";
+import FormatLight from "../../../assets/guides/import-sftp-ftp-files-into-emdash/format-light.png";
+import FormatDark from "../../../assets/guides/import-sftp-ftp-files-into-emdash/format-dark.png";
+import OptionsLight from "../../../assets/guides/import-sftp-ftp-files-into-emdash/options-light.png";
+import OptionsDark from "../../../assets/guides/import-sftp-ftp-files-into-emdash/options-dark.png";
+import ScheduleLight from "../../../assets/guides/import-sftp-ftp-files-into-emdash/schedule-light.png";
+import ScheduleDark from "../../../assets/guides/import-sftp-ftp-files-into-emdash/schedule-dark.png";
+import SyncLight from "../../../assets/guides/import-sftp-ftp-files-into-emdash/sync-light.png";
+import SyncDark from "../../../assets/guides/import-sftp-ftp-files-into-emdash/sync-dark.png";
+
+## The short answer
+
+Suppliers, warehouses and ERP systems often deliver data as a file on an SFTP or FTP server, a new one every night. EmDash has no way to read those servers itself. With [Flux Importer Pro](/emdash/pro/), it takes three steps:
+
+1. Add an **SFTP**, **FTPS** or **FTP** source, with a path pattern that picks the newest file.
+2. Import the file once in the wizard: map its columns, tick the fields it may update, and save the mapping as a template.
+3. Create a **schedule** that runs the template on the source every night.
+
+Each run downloads the newest file only when it changed. It shows in the **Jobs** tab with what it created and updated, and you can roll it back.
+
+<Aside type="note" title="What you need">
+	FTP, FTPS and SFTP sources are Flux Importer Pro features, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.{" "}
+	Pro connects to the server directly when EmDash runs on <strong>Node</strong>. On <strong>Cloudflare Workers</strong>, and from EmDash's sandboxed plugins, the site can only make HTTPS requests, so it reaches the server through Flux Relay: see{" "}
+	<a href="/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/">Import from a private database or file server on Cloudflare Workers</a>. The table in{" "}
+	<a href="/pricing/#platforms">Which sources work where</a> covers every setup.
+</Aside>
+
+## Before you start
+
+- EmDash runs on Node 22.16 or later, with Flux Importer Pro [installed](/emdash/pro/install/) and its key activated under **Imports → Pro licence**. Without an active licence, a Pro source refuses to fetch and says why.
+- `EMDASH_ENCRYPTION_KEY` is set, because the password or private key is stored encrypted.
+- The site has the collection to import into. The example uses **Teas**, with **Title** (string), **Origin** (string), **Grade** (string), **Price** (number) and **Stock** (integer) fields.
+
+## The sample file
+
+The example is a made-up tea shop. Its wholesaler puts a stock file in `outgoing/` on its SFTP server every night, named by date: `tea-stock-2026-12-20.csv`, `tea-stock-2026-12-21.csv`, and so on. [tea-stock.csv](/samples/tea-stock.csv) is one of those files, with 12 teas:
+
+```csv title="tea-stock.csv"
+sku,name,origin,grade,price,stock
+TEA-101,Darjeeling First Flush,India,FTGFOP1,14.50,38
+TEA-102,Assam Breakfast,India,TGFOP,8.90,120
+```
+
+The `sku` column is the **import key**. It tells the importer which entry each row belongs to, so the next night's file updates the same entries. The shop writes its own tea names and descriptions, so the nightly import may change only `price` and `stock`.
+
+## Add the SFTP source
+
+<Steps>
+
+1. Open **Imports** in the admin sidebar, then the **Sources** tab, and choose **Add a source**. Under **Kind**, choose **SFTP**.
+2. Fill in the server's details:
+   - **Name**: Tea stock.
+   - **Host**: `sftp.example.com`, without `sftp://`, a port or a path. **Port**: 22, the default.
+   - **User**, and either a **Password** or a **Private key**, not both. A key is an OpenSSH or PEM key (RSA, ECDSA or Ed25519). Fill in **Key passphrase** only if the key is encrypted.
+   - **Path**: `outgoing/tea-stock-*.csv`. A relative path starts in the login directory. The `*` makes it a pattern, so the newest matching file is fetched.
+3. Choose **Save**, then **Fetch now** on the source's row. It says "New content fetched."
+
+</Steps>
+
+The private key is saved as a secret credential, here `tea-stock-privatekey`. It is encrypted and never shown again. When you edit the source, the key field says "Stored. Leave blank to keep it.", with **Remove**.
+
+The first connection also stores the server's **Host key**. From then on, a server that offers a different key is refused before anything is sent, so nobody can pose as the server. If the wholesaler changes its key on purpose, choose **Forget** and save. The next connection stores the new key.
+
+<AdminScreenshot
+	alt="the Edit Tea stock dialog for an SFTP source: host sftp.example.com, port 22, user feeds, the private key stored with Remove, the path outgoing/tea-stock-*.csv, and the stored host key fingerprint with Forget"
+	light={SftpSourceLight}
+	dark={SftpSourceDark}
+	maxWidth={560}
+	caption="After the first fetch: the private key is a stored credential, and the server's host key is pinned."
+/>
+
+### FTP and FTPS instead
+
+The **Kind** list also has **FTP** and **FTPS (explicit TLS)**. They take a host, port (21 by default), user, password and path, and:
+
+- **Plain FTP is not encrypted.** The dialog says so: "Plain FTP sends the password and the file in clear text. Use FTPS or SFTP when the server supports them."
+- **FTPS always checks the server's certificate.** For a server with a self-signed certificate or a private authority, paste its certificate under **Extra CA certificates**. No setting skips the check.
+- **Passive mode only.** EmDash has no active-mode setting.
+
+Every setting and error is in [Connectors](/emdash/pro/connectors/).
+
+## Import the file once
+
+<Steps>
+
+1. **Choose the source.** Choose **New import**, open the **Saved source** tab and choose **Use** next to Tea stock (SFTP). The path ends in `.csv`, so the wizard reads the file as CSV. If your file is something else, change **Format**. The sample shows 12 records and 6 keys, read from the newest file.
+
+   <AdminScreenshot
+   	alt="the Source step for the SFTP source: Format set to CSV, and a sample of 12 records with the keys sku, name, origin, grade, price and stock"
+   	light={FormatLight}
+   	dark={FormatDark}
+   	caption="The format comes from the path's extension. Change it here if the file is another format."
+   />
+
+2. **Pick the collection.** Choose **Next: Target** and pick **Teas**.
+
+3. **Check the mapping.** Choose **Next: Map**. Name matching does all of it here: `sku` goes to the **Key** row, `name` to **Title**, and `origin`, `grade`, `price` and `stock` to the fields with the same names. Price and stock get the **Number** mapping type, because the sample's values look like numbers.
+
+4. **Say what the file owns.** Choose **Next: Options**. Keep **Create and update**, so a new tea in the file becomes a new entry. Under **Update only these fields**, tick **Price** and **Stock**. A tea the site already has then gets only its price and stock from the file. Its title and everything else stay as your editors left them. New teas still get every mapped field.
+
+5. **Save it as a template.** Tick **Save as template** and name it Tea stock. A schedule runs a template.
+
+   <AdminScreenshot
+   	alt="the Options step: Create and update, Update only these fields with Price and Stock ticked, Publish, Missing from the feed set to Leave them, and Save as template named Tea stock"
+   	light={OptionsLight}
+   	dark={OptionsDark}
+   	caption="Updates change only the price and stock of teas the site already has."
+   />
+
+6. **Check and run.** **Next: Preview** shows a dry run of 12 records, **12 to create**, with nothing written yet. **Run import** ends with "Import complete." and **12 created**.
+
+</Steps>
+
+## Run it every night
+
+<Steps>
+
+1. Open the **Schedules** tab and choose **New schedule**.
+2. Enter a **Name**, and pick the **Template** and the **Source** (both Tea stock).
+3. Under **When it runs**, choose **Daily** and set **Time (UTC)**: 02:30, after the wholesaler's file usually lands. Schedule times are always UTC.
+4. Set **Fail the run when the source has fewer than this many records** a little below the usual count, such as 10. A file that arrives empty or cut short then fails the run before anything is written.
+5. Under **Notifications**, list the addresses under **Email these addresses**. **Only when something went wrong** is the default. Sending needs an email provider under **Settings → Email**.
+6. Choose **Create schedule**.
+
+</Steps>
+
+<AdminScreenshot
+	alt="the New schedule dialog: Tea stock, nightly, with the Tea stock template and source, Daily at 02:30 UTC, fewer than 10 records fails the run, and shop@example.com emailed only when something went wrong"
+	light={ScheduleLight}
+	dark={ScheduleDark}
+	maxWidth={560}
+	caption="A nightly schedule with a guard against a short file."
+/>
+
+On Node, a scheduled run starts within seconds of its time. See [Schedules](/emdash/guides/schedules/) for every setting.
+
+### What a nightly run does
+
+The next night, `tea-stock-2026-12-21.csv` arrives. Three teas changed: one new price and two new stock counts. The schedule's run (or **Run now**) picks the new file as the newest and imports **3 updated**.
+
+Before that run, an editor renamed Keemun Mao Feng to "Keemun Mao Feng, spring picking". The file still says Keemun Mao Feng and has a new price for it. After the run, the tea has the new price and keeps the editor's title, because the import only updates price and stock.
+
+<AdminScreenshot
+	alt="the Jobs tab: the scheduled Tea stock run with 3 updated, above the wizard's first import with 12 created"
+	light={SyncLight}
+	dark={SyncDark}
+	caption="The scheduled run changed three teas' price or stock, and nothing else."
+/>
+
+On a night with no new file, nothing is downloaded and nothing is imported. The schedule's last run says "The feed had not changed, so nothing was imported." If a run went wrong, [roll it back](/emdash/guides/rollback/) from the **Jobs** tab.
+
+## Limits and gotchas
+
+- **The newest file by modification time.** Not the newest name: if the wholesaler touches an old file, it becomes the newest. Matching is case-sensitive, and a pattern goes only in the last part of the path.
+- **Time limits.** 15 seconds to connect and log in, and 120 seconds for the whole download. Running out is `TIMEOUT`.
+- **Size.** The file can be up to the site's `maxSourceBytes`, 50 MiB by default. A larger file is refused before it is downloaded, with `TOO_LARGE`. See [Configuration and settings](/emdash/configuration/).
+- **Nothing partial.** A fetch that fails keeps no file and leaves the last good one in place, so a broken connection never imports half a file.
+- **The licence is checked before each connection.** Without an active licence for the site, the fetch stops with a code such as `LICENCE_REQUIRED` or `NOT_ACTIVATED`. See [Licence](/emdash/pro/licence/).
+- **Your own network is allowed.** Unlike URL sources, these sources may connect to private and local addresses, because you enter the host yourself.
+- **Not on Workers.** On Cloudflare Workers and in sandboxed plugins, Pro adds no direct connectors. Use [Flux Relay](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/).
+
+## Questions
+
+<GuideFAQ />
+
+For a database instead of a file server, see [Import a SQL Server database into EmDash](/guides/import-sql-server-into-emdash/). For a feed at a web address, which the free importer handles, see [Import a supplier product catalog into EmDash on a schedule](/guides/import-supplier-product-catalog-into-emdash/). The same setup on WordPress is in [Import files from SFTP or FTP into WordPress on a schedule](/guides/import-sftp-ftp-files-into-wordpress/).
+
+<GuideCTA platform="emdash" plan="pro" />

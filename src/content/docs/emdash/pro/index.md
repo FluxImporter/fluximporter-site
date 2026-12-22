@@ -40,3 +40,9 @@ One Flux Importer Pro licence covers both platforms, with shared seats. A produc
 - [Licence](/emdash/pro/licence/): activating a key, seats, how the site checks it, offline use and what a lapsed licence keeps.
 - [Connectors](/emdash/pro/connectors/): each connector's settings, host key pinning, limits and errors.
 - [Flux Relay](/emdash/pro/relay/): running Relay, its configuration and API, and reading it from a site on Workers.
+
+Step by step, with a working example:
+
+- [Import files from SFTP or FTP into EmDash on a schedule](/guides/import-sftp-ftp-files-into-emdash/)
+- [Import a SQL Server database into EmDash](/guides/import-sql-server-into-emdash/)
+- [Import from a private database or file server into EmDash on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/)
