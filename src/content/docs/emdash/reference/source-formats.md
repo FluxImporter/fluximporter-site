@@ -4,7 +4,15 @@ description: How Flux Importer reads CSV, JSON, JSON Lines, XML and Excel files,
 lede: Flux Importer reads five formats, from an upload, a URL or pasted text. This page says how each one is read, how it's split into records, and how you name a value inside a record.
 ---
 
-The format is set by the template's `source.format`. The wizard picks it from the file name's extension (`.csv`, `.json`, `.jsonl` or `.ndjson`, `.xml`, `.xlsx`), and you can change it under **How to read it** in the **Source** step. From version 0.11.2, a URL whose path names no format, such as a [Relay](/emdash/pro/relay/) address, is proposed in the format its server's `Content-Type` names: `application/jsonl`, `application/x-ndjson` or `application/json-seq` for JSON Lines, `application/json` for JSON, `text/csv` for CSV, `application/xml` or `text/xml` for XML, and the spreadsheet type for XLSX. The extension wins when the path has one. When neither names a format, the URL is read as CSV until you change it.
+The format is set by the template's `source.format`. The wizard picks it from the file name's extension (`.csv`, `.json`, `.jsonl` or `.ndjson`, `.xml`, `.xlsx`), and you can change it under **How to read it** in the **Source** step. From version 0.11.2, a URL whose path names no format, such as a [Relay](/emdash/pro/relay/) address, is proposed in the format its server's `Content-Type` names:
+
+- JSON Lines: `application/jsonl`, `application/x-ndjson`, `application/jsonlines`, `application/x-jsonlines`;
+- JSON: `application/json` and any `+json` type, such as `application/feed+json`;
+- CSV: `text/csv`, `application/csv`;
+- XML: `application/xml`, `text/xml` and any `+xml` type, such as `application/rss+xml`;
+- XLSX: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
+
+The extension wins when the path has one. For a saved source, the format its last import used wins over the `Content-Type`. When nothing names a format, the URL is read as CSV until you change it.
 
 Every format is read as a stream, one record at a time, so a large file never has to fit in memory. Excel workbooks are the exception: see [XLSX](#xlsx).
 
