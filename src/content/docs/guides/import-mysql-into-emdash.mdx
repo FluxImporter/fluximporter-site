@@ -1,0 +1,273 @@
+---
+title: Import a MySQL or MariaDB database into EmDash
+description: How to import rows from a MySQL or MariaDB table into an EmDash collection with Flux Importer Pro, over TLS with a read-only login, and keep the entries in step on a schedule.
+lede: Connect EmDash to MySQL or MariaDB, write one SELECT, and map its columns to a collection. A schedule then runs it every hour, and a watermark column lets it skip the query when nothing changed.
+platform: emdash
+plan: pro
+integration: mysql-mariadb
+published: 2026-12-23
+updated: 2026-12-23
+sidebar:
+  label: MySQL or MariaDB into EmDash
+  order: 14
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Does EmDash connect to MySQL directly?
+    a: On Node, yes. Flux Importer Pro's MySQL or MariaDB source runs your query from the site's server, over TLS by default. On Cloudflare Workers and in sandboxed sites it can't, because they only make HTTPS requests. There, Flux Relay 1.1.0 or later runs the query next to the database and the site reads the rows over HTTPS.
+  - q: Is MariaDB supported as well as MySQL?
+    a: Yes. One source kind, MySQL or MariaDB, reads both, and it is tested against MySQL 8.4 and MariaDB 11.4. The one difference you may notice is JSON. A MySQL json column arrives as JSON, while a MariaDB JSON column arrives as a string holding the JSON text.
+  - q: Can I import from MySQL without Pro?
+    a: Yes, as a file. Export the query's result as CSV and upload it in the free plugin's wizard. If a script publishes that CSV at a URL, a free URL source and a schedule keep the entries in step. Pro adds the live connection, so there is no export step.
+  - q: Does the watermark catch every change?
+    a: No. It compares the row count and the column's highest value with the last fetch. It misses an update that doesn't set the column, a delete plus an insert that leave both the same, and a write that commits late. A forced fetch through the API always runs the query and reads everything.
+  - q: Why does a price arrive as text, such as "24.00"?
+    a: DECIMAL values come as strings with their exact digits, so no precision is lost. Set the field's mapping type to Number and the entry stores a number. Name matching does this for you when the target field is a number field.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideAnimation from "../../../components/guides/GuideAnimation.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import ConnectPoster from "../../../assets/guides/import-mysql-into-emdash/connect-poster.png";
+import ConnectAnimation from "../../../assets/guides/import-mysql-into-emdash/connect.webp";
+import MapPoster from "../../../assets/guides/import-mysql-into-emdash/map-poster.png";
+import MapAnimation from "../../../assets/guides/import-mysql-into-emdash/map.webp";
+import RunPoster from "../../../assets/guides/import-mysql-into-emdash/run-poster.png";
+import RunAnimation from "../../../assets/guides/import-mysql-into-emdash/run.webp";
+import SourceLight from "../../../assets/guides/import-mysql-into-emdash/source-light.png";
+import SourceDark from "../../../assets/guides/import-mysql-into-emdash/source-dark.png";
+import SourceStepLight from "../../../assets/guides/import-mysql-into-emdash/source-step-light.png";
+import SourceStepDark from "../../../assets/guides/import-mysql-into-emdash/source-step-dark.png";
+import MapLight from "../../../assets/guides/import-mysql-into-emdash/map-light.png";
+import MapDark from "../../../assets/guides/import-mysql-into-emdash/map-dark.png";
+import SyncLight from "../../../assets/guides/import-mysql-into-emdash/sync-light.png";
+import SyncDark from "../../../assets/guides/import-mysql-into-emdash/sync-dark.png";
+import SkipLight from "../../../assets/guides/import-mysql-into-emdash/skip-light.png";
+import SkipDark from "../../../assets/guides/import-mysql-into-emdash/skip-dark.png";
+
+## The short answer
+
+EmDash keeps its content in its own database, and its importers read files. To bring rows from a MySQL or MariaDB table into EmDash, and keep them up to date, use [Flux Importer Pro](/emdash/pro/):
+
+1. Add a **MySQL or MariaDB** source with the connection details, a `SELECT` and, if the table has one, a watermark column.
+2. Import it once in the wizard. Each row becomes an entry, with its columns mapped to fields. Save the mapping as a template.
+3. Create a **schedule** that runs the template on the source every hour.
+
+The query's rows arrive as JSON Lines, one object per row, with the column names as keys. Every run shows in the **Jobs** tab with what it created, updated and unpublished.
+
+<GuideCTA platform="emdash" plan="pro" placement="top" integration="mysql-mariadb" />
+
+<Aside type="note" title="What you need">
+	MySQL and MariaDB are a Flux Importer Pro source, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.{" "}
+	When EmDash runs on <strong>Node</strong>, Pro connects to the database directly, as this guide shows. On <strong>Cloudflare Workers</strong>, and in EmDash's sandboxed sites, it goes through Flux Relay: see <a href="#on-cloudflare-workers">On Cloudflare Workers</a> below.
+</Aside>
+
+## Without Pro: export a CSV
+
+The free plugin already imports a database, as long as the database writes a file first. Run the query in MySQL Workbench, phpMyAdmin or DBeaver, export the result as a CSV file with a header row, and upload it in **Imports → New import**. The column names in the header become the keys you map, exactly as they do below.
+
+That is enough for a one-off move. To repeat it, a script has to export the file each time and put it somewhere the site can fetch, such as a URL that a free [URL source](/emdash/guides/url-sources/) reads on a schedule. Pro removes that step: the site runs the query itself.
+
+## Before you start
+
+- EmDash runs on Node 22.16 or later, with Flux Importer Pro [installed](/emdash/pro/install/) and its key activated under **Imports → Pro licence**.
+- `EMDASH_ENCRYPTION_KEY` is set, because the database password is stored encrypted.
+- The site's server can reach the database on its port, 3306 by default. Private addresses are fine.
+- The site has a **Products** collection with **Title** (string), **Description** (text), **Category** (string), **Price** (number) and **Stock** (integer) fields.
+
+## The sample database
+
+The example is a made-up homeware shop: 12 products in a `shop.products` table, one of them discontinued. [shop.sql](/samples/shop.sql) creates the database, fills the table and adds a user, `flux_reader`, that can only read it. It runs on MySQL 8.0 or later and MariaDB 10.5 or later. Choose your own password first.
+
+Two details in the table matter later. `price` is a `DECIMAL(10,2)`, and `updated_at` is set by the database on every insert and update:
+
+```sql
+updated_at DATETIME(6) NOT NULL
+  DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)
+```
+
+## A login that can only read, over TLS
+
+The connector runs the query as written. It doesn't parse or rewrite it, so the login decides what the query can do. Give the source a user that can only `SELECT` the table, and, where you can, only from the site server's address:
+
+```sql
+CREATE USER 'flux_reader'@'203.0.113.7' IDENTIFIED BY 'choose-a-password';
+GRANT SELECT ON shop.products TO 'flux_reader'@'203.0.113.7';
+```
+
+The query also runs in a read-only transaction, so a write fails, but that is a second line of defence.
+
+**Encrypt (TLS)** is on by default. The connection then requires TLS, and the server's certificate must lead to a trusted CA and name the host. For a database with a certificate from a private CA, paste the CA's certificate into **Extra CA certificates**. **Trust the server certificate** accepts a self-signed certificate, which protects against eavesdropping but not against a server pretending to be yours. Use a host name rather than an IP address: with an IP address, MySQL and MariaDB check only the certificate's chain, not its name.
+
+## Add the source
+
+<Steps>
+
+1. Open **Imports** in the admin sidebar, then the **Sources** tab, and choose **Add a source**. Under **Kind**, choose **MySQL or MariaDB**.
+2. Fill in the connection:
+   - **Name**: Product catalogue.
+   - **Host**: `db.example.com`, without a scheme, port or path. **Port**: 3306, the default.
+   - **Database**: `shop`.
+   - **User** and **Password**: the read-only user.
+   - **Encrypt (TLS)** stays on.
+3. Enter the **Query**. It must return exactly one result set. Name columns with `AS` where the field has another name: `name AS title` lets name matching find the Title field.
+
+   ```sql
+   SELECT sku, name AS title, description, category,
+          price, stock, updated_at
+   FROM products
+   WHERE active = 1
+   ```
+
+   `WHERE active = 1` keeps the discontinued product out.
+
+4. Set **Watermark column** to `updated_at` ([more below](#skip-the-query-when-nothing-changed)).
+5. Choose **Save**, then **Fetch now** on the source's row. It says "New content fetched.", and the row shows "MySQL or MariaDB · db.example.com".
+
+</Steps>
+
+<GuideAnimation
+	alt="Adding a MySQL or MariaDB source in EmDash: the Kind, name, host db.example.com, database shop, user flux_reader, a hidden password, the query and the watermark column updated_at, then Save and Fetch now, which fetches 2.3 kB"
+	poster={ConnectPoster}
+	animation={ConnectAnimation}
+	caption="Adding the source and fetching it once."
+/>
+
+<AdminScreenshot
+	alt="the Add a source dialog with MySQL or MariaDB chosen: host db.example.com, port 3306, database shop, user flux_reader, a hidden password, Encrypt (TLS) ticked, no extra CA, the query, 1000 rows per read and the watermark column updated_at"
+	light={SourceLight}
+	dark={SourceDark}
+	maxWidth={560}
+	caption="The MySQL or MariaDB source: the connection, TLS, the query and the watermark column."
+/>
+
+The password is saved as a secret credential, here `product-catalogue-password`. It is encrypted and never shown again. **Rows per read** (1,000 by default) only limits memory. It doesn't change the result.
+
+## Import the rows
+
+<Steps>
+
+1. **Choose the source.** Choose **New import**, open the **Saved source** tab and choose **Use** next to Product catalogue (MySQL or MariaDB). The rows are JSON Lines, so **Format** should read **JSON Lines**. If it shows CSV, choose JSON Lines. The sample says "11 records · 7 keys": the discontinued product isn't in the result.
+
+   <AdminScreenshot
+   	alt="the Source step reading the Product catalogue source as JSON Lines: 11 records and 7 keys, with sku, title, description, category, price, stock and updated_at"
+   	light={SourceStepLight}
+   	dark={SourceStepDark}
+   	caption="Each column of the query is a key. price looks like a number, updated_at like a date."
+   />
+
+2. **Pick the collection.** Choose **Next: Target** and pick **Products**.
+
+3. **Check the mapping.** Choose **Next: Map**. Because the query names its columns after the fields, name matching maps them all: `sku` to the **Key** row, and the rest to the fields of the same name. `updated_at` stays unused. Select **Price**: its **Mapping type** is **Number**, so `"24.00"` is stored as 24.
+
+   <GuideAnimation
+   	alt="The EmDash wizard reading the saved MySQL source as JSON Lines, choosing the Products collection, and mapping sku to the key and title, description, category, price and stock by name; Price uses the Number mapping type"
+   	poster={MapPoster}
+   	animation={MapAnimation}
+   	caption="From the saved source to the mapping."
+   />
+
+   <AdminScreenshot
+   	alt="the Map step for Products: sku as the key, and title, description, category, price and stock matched by name; Price is selected, with the Number mapping type"
+   	light={MapLight}
+   	dark={MapDark}
+   	caption="One row becomes one entry. Price is read as a number."
+   />
+
+4. **Choose the options.** Choose **Next: Options**. Tick **Save as template** and name it Products from MySQL. Then, under **Missing from the feed**, choose **Unpublish them**: a product that leaves the query's result, because it was discontinued, is taken off the site.
+
+5. **Check the dry run, then run it.** **Next: Preview** says "Dry run of 11 records. Nothing is written yet." and **11 to create**. **Run import** ends with "Import complete." and **11 created**.
+
+   <GuideAnimation
+   	alt="The Preview step with a dry run of 11 records and 11 to create, then Run import, ending with Import complete and 11 created"
+   	poster={RunPoster}
+   	animation={RunAnimation}
+   	caption="The dry run, then the import."
+   />
+
+</Steps>
+
+## Keep it in sync
+
+Open the **Schedules** tab and choose **New schedule**. Pick the template and the source, choose **Hourly**, and set the **Minute past the hour**. See [Schedules](/emdash/guides/schedules/) for every setting.
+
+To try it, change two rows: a new price for the milk pan, and the table light discontinued.
+
+```sql
+UPDATE products SET price = 26.00 WHERE sku = 'KIT-1001';
+UPDATE products SET active = 0 WHERE sku = 'LGT-2003';
+```
+
+You don't touch `updated_at`: MySQL sets it. The schedule's next run (or **Run now**) runs the query and imports **1 updated**, **1 unpublished** and **9 unchanged**.
+
+<AdminScreenshot
+	alt="the Run step of the scheduled import: Import complete, 1 updated, 1 unpublished, 9 unchanged"
+	light={SyncLight}
+	dark={SyncDark}
+	caption="The scheduled run updated one product and unpublished the discontinued one."
+/>
+
+Every run can be [rolled back](/emdash/guides/rollback/) from the **Jobs** tab.
+
+## Skip the query when nothing changed
+
+Without a watermark, every scheduled run executes the whole query and compares the result with the last one. On a big table that rarely changes, that is wasted work for the database. With **Watermark column** set, the connector first asks for two numbers over the query, the row count and the column's highest value:
+
+```sql
+SELECT COUNT(*), MAX(`updated_at`) FROM (<your query>) AS flux_watermark
+```
+
+When both match the last fetch, the query doesn't run, and the schedule says "The feed had not changed, so nothing was imported."
+
+<AdminScreenshot
+	alt="the Schedules tab: Products, hourly, last run today, The feed had not changed, so nothing was imported, Completed"
+	light={SkipLight}
+	dark={SkipDark}
+	caption="A run with nothing new to import."
+/>
+
+A few rules decide whether you can trust it:
+
+- **Use a column the database sets.** `DATETIME(6) … ON UPDATE CURRENT_TIMESTAMP(6)`, as in the sample, records every change to the microsecond. Plain `ON UPDATE CURRENT_TIMESTAMP` keeps whole seconds. A `DATE` column works but skips only 25 hours after the last change. `TIME` and `YEAR` can't be a watermark.
+- **After a change, the query runs on the next two fetches** before one is skipped. That covers writes in the same second as the last one.
+- **It can miss** an update that doesn't set the column, a delete plus an insert that leave the count and the highest value the same, a write that commits late, and rows written by servers whose clocks disagree. A forced fetch, through [`sources/fetch`](/emdash/reference/api/sources/#sourcesfetch) with `force`, always runs the query.
+- **The check costs about one run of the query** on the server, without sending rows. Set a watermark only where most runs find nothing new.
+- **The query can't end in `;`** once a watermark is set, because the connector wraps it.
+
+## On Cloudflare Workers
+
+Workers can only make HTTPS requests, so the site can't open a MySQL connection. [Flux Relay](/emdash/pro/relay/), a small Docker service you run next to the database, runs the same query on a timetable and serves the rows over HTTPS. MySQL and MariaDB need Relay 1.1.0 or later. The connection in `relay.json` takes the same settings, the watermark included:
+
+```json
+"products": {
+  "kind": "mysql",
+  "host": "db.internal.example.com",
+  "database": "shop",
+  "user": "flux_reader",
+  "password": { "env": "SHOP_DB_PASSWORD" },
+  "query": "SELECT sku, name AS title, description, category, price, stock, updated_at FROM products WHERE active = 1",
+  "watermark": "updated_at"
+}
+```
+
+The site then reads `https://relay.example.com/v1/sources/products` as a URL source with the token as a credential, and the rest of this guide is the same. [Import from a private database or file server on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/) walks through it.
+
+## Limits and gotchas
+
+- **One `SELECT`, one result set.** A `CALL`, which adds a status result, fails with `QUERY_FAILED`, and so does an `UPDATE`. Read from a view if the logic is complex.
+- **Exact numbers arrive as text.** `DECIMAL` comes as a string, such as `"26.00"`, and so does a `BIGINT` outside JavaScript's safe range. `TINYINT(1)` is the number 0 or 1. The full list is in [What the query produces](/emdash/pro/connectors/#what-the-query-produces).
+- **Dates.** `DATETIME` has no timezone: set **Timezone** in the date mapping's details. `TIMESTAMP` arrives in UTC. A zero date (`0000-00-00`) arrives as `null`.
+- **Unsupported types.** Geometry and vector columns fail with `QUERY_FAILED`. Convert them in the query, for example with `ST_AsText(col)`.
+- **Time and size.** 15 seconds to connect and log in, 120 seconds for the whole fetch. The database gets the time left as its own limit, so a query the site gave up on stops. The result can be up to the site's `maxSourceBytes`, 50 MiB by default.
+- **MySQL 8 without TLS** sends the password using the server's RSA key, which the connector fetches only when **Encrypt** is off. Keep it on.
+- **Missing entries only touch the template's own entries.** When more than 25% of them would go, the run leaves them all alone. See [Missing entries](/emdash/guides/missing-entries/).
+
+## Questions
+
+<GuideFAQ />
+
+Every MySQL and MariaDB setting is in the [connector reference](/emdash/pro/connectors/). For other sources, see the [integrations](/integrations/#mysql-mariadb) and the other [guides](/guides/).
+
+<GuideCTA platform="emdash" plan="pro" />
