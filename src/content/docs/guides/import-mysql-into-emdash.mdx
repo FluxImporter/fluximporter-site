@@ -1,6 +1,6 @@
 ---
 title: Import a MySQL or MariaDB database into EmDash
-description: How to import rows from a MySQL or MariaDB table into an EmDash collection with Flux Importer Pro, over TLS with a read-only login, and keep the entries in step on a schedule.
+description: Import rows from a MySQL or MariaDB table into an EmDash collection with Flux Importer Pro, over TLS with a read-only login, and keep them in sync.
 lede: Connect EmDash to MySQL or MariaDB, write one SELECT, and map its columns to a collection. A schedule then runs it every hour, and a watermark column lets it skip the query when nothing changed.
 platform: emdash
 plan: pro
@@ -20,7 +20,7 @@ faq:
   - q: Can I import from MySQL without Pro?
     a: Yes, as a file. Export the query's result as CSV and upload it in the free plugin's wizard. If a script publishes that CSV at a URL, a free URL source and a schedule keep the entries in step. Pro adds the live connection, so there is no export step.
   - q: Does the watermark catch every change?
-    a: No. It compares the row count and the column's highest value with the last fetch. It misses an update that doesn't set the column, a delete plus an insert that leave both the same, and a write that commits late. A forced fetch through the API always runs the query and reads everything.
+    a: No. It compares the row count and the column's highest value with the last fetch. It misses an update that doesn't set the column, a delete plus an insert that leave both the same, a write that commits late, writers whose clocks disagree, and clock steps or daylight saving changes. A column the database sets covers the first and the fourth. For the rest, run a forced fetch regularly, which always runs the query. Through Flux Relay a forced fetch doesn't reach the database; change an output-neutral setting such as pageSize and restart Relay instead.
   - q: Why does a price arrive as text, such as "24.00"?
     a: DECIMAL values come as strings with their exact digits, so no precision is lost. Set the field's mapping type to Number and the entry stores a number. Name matching does this for you when the target field is a number field.
 ---
@@ -66,7 +66,7 @@ The query's rows arrive as JSON Lines, one object per row, with the column names
 
 ## Without Pro: export a CSV
 
-The free plugin already imports a database, as long as the database writes a file first. Run the query in MySQL Workbench, phpMyAdmin or DBeaver, export the result as a CSV file with a header row, and upload it in **Imports → New import**. The column names in the header become the keys you map, exactly as they do below.
+The free plugin already imports a database, as long as the database writes a file first. Run the query in MySQL Workbench, phpMyAdmin or DBeaver, export the result as a CSV file with a header row, and upload it in **Imports → New import**. The column names in the header become the keys you map, exactly as they do below. [Import CSV, JSON, XML and Excel into EmDash](/guides/import-csv-json-xml-excel-into-emdash/) covers the file route in detail.
 
 That is enough for a one-off move. To repeat it, a script has to export the file each time and put it somewhere the site can fetch, such as a URL that a free [URL source](/emdash/guides/url-sources/) reads on a schedule. Pro removes that step: the site runs the query itself.
 
@@ -97,7 +97,7 @@ CREATE USER 'flux_reader'@'203.0.113.7' IDENTIFIED BY 'choose-a-password';
 GRANT SELECT ON shop.products TO 'flux_reader'@'203.0.113.7';
 ```
 
-The query also runs in a read-only transaction, so a write fails, but that is a second line of defence.
+If you ran `shop.sql`, it created `flux_reader@'%'`, which can log in from anywhere. Replace that account rather than adding a second one: `DROP USER 'flux_reader'@'%';` before the lines above, or `RENAME USER 'flux_reader'@'%' TO 'flux_reader'@'203.0.113.7';`. The query also runs in a read-only transaction, so a write fails, but that is a second line of defence.
 
 **Encrypt (TLS)** is on by default. The connection then requires TLS, and the server's certificate must lead to a trusted CA and name the host. For a database with a certificate from a private CA, paste the CA's certificate into **Extra CA certificates**. **Trust the server certificate** accepts a self-signed certificate, which protects against eavesdropping but not against a server pretending to be yours. Use a host name rather than an IP address: with an IP address, MySQL and MariaDB check only the certificate's chain, not its name.
 
@@ -230,11 +230,20 @@ When both match the last fetch, the query doesn't run, and the schedule says "Th
 
 A few rules decide whether you can trust it:
 
-- **Use a column the database sets.** `DATETIME(6) … ON UPDATE CURRENT_TIMESTAMP(6)`, as in the sample, records every change to the microsecond. Plain `ON UPDATE CURRENT_TIMESTAMP` keeps whole seconds. A `DATE` column works but skips only 25 hours after the last change. `TIME` and `YEAR` can't be a watermark.
+- **Use a column the database sets.** `DATETIME(6) … ON UPDATE CURRENT_TIMESTAMP(6)`, as in the sample, records every change to the microsecond from one clock. Plain `ON UPDATE CURRENT_TIMESTAMP` keeps whole seconds. A version number taken from a sequence works too. A `DATE` column works but skips only 25 hours after the last change. `TIME` and `YEAR` can't be a watermark.
 - **After a change, the query runs on the next two fetches** before one is skipped. That covers writes in the same second as the last one.
-- **It can miss** an update that doesn't set the column, a delete plus an insert that leave the count and the highest value the same, a write that commits late, and rows written by servers whose clocks disagree. A forced fetch, through [`sources/fetch`](/emdash/reference/api/sources/#sourcesfetch) with `force`, always runs the query.
 - **The check costs about one run of the query** on the server, without sending rows. Set a watermark only where most runs find nothing new.
 - **The query can't end in `;`** once a watermark is set, because the connector wraps it.
+
+The check catches an insert, an update that raises the highest value, and a delete, which changes the count. Until a later change that it does catch, it **misses**:
+
+- an update that doesn't set the column;
+- a delete plus an insert that leave the count and the highest value the same;
+- a write that commits late: the column holds the time the write set it, not the time it committed, so a long transaction that commits after a fetch has already moved on raises nothing;
+- writes that don't set the column in the order they reach the server, such as an application on two hosts whose clocks differ, or a value computed well before it is written;
+- a clock that steps by more than a second between two fetches, and daylight saving time. `CURRENT_TIMESTAMP` fills a `DATETIME` in the server's time zone, so on a server in a zone with daylight saving, updates in the hour after the clocks go back fall below the stored maximum. Run the database in UTC to avoid it.
+
+A column the database sets, as in the sample, rules out the first and the fourth. Nothing in the column can rule out the others, so run a **forced fetch** now and then, for example once a night: [`sources/fetch`](/emdash/reference/api/sources/#sourcesfetch) or [`schedules/run`](/emdash/reference/api/schedules/#schedulesrun) with `force` always runs the query and reads everything.
 
 ## On Cloudflare Workers
 
@@ -252,7 +261,10 @@ Workers can only make HTTPS requests, so the site can't open a MySQL connection.
 }
 ```
 
-The site then reads `https://relay.example.com/v1/sources/products` as a URL source with the token as a credential, and the rest of this guide is the same. [Import from a private database or file server on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/) walks through it.
+The site then reads `https://relay.example.com/v1/sources/products` as a URL source with the token as a credential, and the mapping, template and schedule are the same. Two things differ:
+
+- **Changes wait for Relay's refresh.** Relay runs the query every `refreshMinutes` minutes, 60 by default, and serves its last result in between. After the `UPDATE`s above, **Run now** imports nothing new until Relay's next refresh.
+- **A forced fetch doesn't reach the database.** Forcing the URL source only downloads Relay's staged file again, and Relay itself has no forced fetch: its watermark check runs on every refresh. When a connection serves stale rows, change one of its settings that doesn't change the result, such as `pageSize`, and restart Relay. Its next fetch then runs the query. [Import from a private database or file server on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/) walks through it.
 
 ## Limits and gotchas
 
