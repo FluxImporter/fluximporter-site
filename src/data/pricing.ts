@@ -94,7 +94,11 @@ export const PRO = {
 };
 
 /** How a site reaches a source on each platform. */
-export type Reach = "Direct" | "Via Flux Relay";
+export type Reach = "Direct" | "Via Flux Relay" | typeof PG_ON_WORDPRESS;
+
+// PostgreSQL on WordPress needs a PHP extension many hosts don't load; the same words as its row
+// in src/data/integrations.ts.
+const PG_ON_WORDPRESS = "Direct with pgsql or pdo_pgsql; else via Flux Relay";
 
 export interface PlatformRow {
 	source: string;
@@ -119,7 +123,7 @@ export const PLATFORMS: PlatformRow[] = [
 	{ source: "FTPS", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
 	{ source: "SQL Server", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: RELAY },
 	{ source: "MySQL and MariaDB", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
-	{ source: "PostgreSQL", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
+	{ source: "PostgreSQL", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: PG_ON_WORDPRESS },
 	{
 		source: "HTTPS sources (URL feeds, APIs)",
 		node: "Direct",

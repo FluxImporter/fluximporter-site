@@ -51,7 +51,7 @@ If the site's host changes, for example after a move to a new domain, the next P
 The site doesn't ask the licence service on every import.
 
 - **When.** The first time a Pro source fetches, and again once 7 days have passed since the last check (`checkAgainAfter`). Between checks it uses the stored answer. **Check now** on the licence page asks at once. A new key, or a changed host, is checked at once too.
-- **Where.** Flux Importer Pro's own sources (FTP, FTPS, SFTP, SQL Server) only. URL sources, uploads and everything in the free importer never look at the licence.
+- **Where.** Flux Importer Pro's own sources (FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB, PostgreSQL) only. URL sources, uploads and everything in the free importer never look at the licence.
 - **Offline: 30 days.** When the licence service can't be reached (a network error, a timeout, a redirect, `429`, a `5xx`, or an answer that isn't the service's own, such as a proxy's error page), a stored "ok" keeps working for 30 days after the last successful check. The site retries on each later use. On day 31 without a successful check, Pro sources stop with a clear message until one succeeds.
 - **Answers are final.** When the service itself says no, the site stops at once and forgets its stored "ok": an unknown key (`LICENCE_NOT_FOUND`), a site that isn't activated, or a revoked licence.
 

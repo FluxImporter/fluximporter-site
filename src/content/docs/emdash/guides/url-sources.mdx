@@ -11,7 +11,7 @@ import SourcesDark from "../../../../assets/admin/sources-dark.png";
 
 A URL source is a saved address the site fetches data from: a CSV export, a JSON API, an XML feed. You can import from it in the wizard, and a [schedule](/emdash/guides/schedules/) needs one. How the data is read (CSV, JSON, XML and so on) comes from the template, not from the source.
 
-From version 0.9.0, the same list can also hold [other kinds of source](#other-kinds-of-source), such as the FTP, SFTP and SQL Server connectors of [Flux Importer Pro](/emdash/pro/).
+From version 0.9.0, the same list can also hold [other kinds of source](#other-kinds-of-source), such as the FTP, SFTP and database connectors of [Flux Importer Pro](/emdash/pro/).
 
 <AdminScreenshot
 	alt="the Sources tab of Flux Importer in the EmDash admin, with URL sources and credentials"
@@ -161,7 +161,7 @@ Keep a copy somewhere safe: a database backup doesn't include the key, and witho
 
 ## Other kinds of source
 
-From version 0.9.0, a package that wraps the importer can add kinds of source besides URLs. [Flux Importer Pro](/emdash/pro/) adds FTP, FTPS, SFTP and SQL Server. Without such a package, the Sources tab holds URL sources only, and nothing here changes.
+From version 0.9.0, a package that wraps the importer can add kinds of source besides URLs. [Flux Importer Pro](/emdash/pro/) adds FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB and PostgreSQL. Without such a package, the Sources tab holds URL sources only, and nothing here changes.
 
 With one installed:
 

@@ -21,7 +21,7 @@ export const GET: APIRoute = async ({ site }) => {
 	const body = [
 		"# Flux Importer",
 		"",
-		"> Flux Importer imports CSV, JSON, XML, XLSX and URL feeds into EmDash collections and WordPress posts, pages, users and terms, with saved templates, dry runs, schedules and rollback. The EmDash plugin is MIT licensed (npm: @fluximporter/emdash); the WordPress plugin is GPL-2.0-or-later (slug: flux-importer). EmDash docs are under /emdash/, WordPress docs under /wordpress/, and worked examples with sample files under /guides/. Flux Importer Pro, a paid add-on, adds FTP, FTPS, SFTP and SQL Server sources on both platforms, with Flux Relay for SQL Server on WordPress and for every Pro source on EmDash on Cloudflare Workers or in a sandbox; one licence covers both platforms.",
+		"> Flux Importer imports CSV, JSON, XML, XLSX and URL feeds into EmDash collections and WordPress posts, pages, users and terms, with saved templates, dry runs, schedules and rollback. The EmDash plugin is MIT licensed (npm: @fluximporter/emdash); the WordPress plugin is GPL-2.0-or-later (slug: flux-importer). EmDash docs are under /emdash/, WordPress docs under /wordpress/, and worked examples with sample files under /guides/. Flux Importer Pro, a paid add-on, adds FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB and PostgreSQL sources on both platforms, with Flux Relay for SQL Server on WordPress (and for MySQL or PostgreSQL where the site's PHP can't run the query) and for every Pro source on EmDash on Cloudflare Workers or in a sandbox; one licence covers both platforms.",
 		"",
 		"## Product",
 		"",

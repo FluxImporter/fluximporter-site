@@ -246,7 +246,7 @@ Lists sources as an agent may see them, newest first, 50 a page: no URL, path or
 
 ## Other kinds of source
 
-From version 0.9.0, a package that wraps the importer, such as [Flux Importer Pro](/emdash/pro/), can add kinds of source besides URLs: FTP, SFTP or SQL Server, for example. Such a source's row has `kind` and `config` instead of `url` and `credential`. The package checks the config. A password or key is never in it: `config.credentials` maps each secret the source needs to the name of a stored [secret credential](/emdash/reference/api/credentials/).
+From version 0.9.0, a package that wraps the importer, such as [Flux Importer Pro](/emdash/pro/), can add kinds of source besides URLs: FTP, SFTP, SQL Server or PostgreSQL, for example. Such a source's row has `kind` and `config` instead of `url` and `credential`. The package checks the config. A password or key is never in it: `config.credentials` maps each secret the source needs to the name of a stored [secret credential](/emdash/reference/api/credentials/).
 
 Fetching, sampling, importing and scheduling work the same for every kind. A source whose package is no longer installed fails with `PROVIDER_MISSING` (409).
 
