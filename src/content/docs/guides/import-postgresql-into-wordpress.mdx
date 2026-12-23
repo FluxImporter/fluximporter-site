@@ -1,0 +1,234 @@
+---
+title: Import a PostgreSQL database into WordPress
+description: How to import rows from a PostgreSQL table into WordPress posts, categories and custom fields with Flux Importer Pro, with the PHP extension check, Flux Relay as the fallback, and a schedule that keeps them in sync.
+lede: WordPress stays on MySQL; the content in PostgreSQL comes to it. Connect from the site's PHP, or through Flux Relay when the host has no PostgreSQL extension, map each row to a post, and let a schedule keep the posts in step.
+platform: wordpress
+plan: pro
+integration: postgresql
+published: 2026-12-23
+updated: 2026-12-23
+sidebar:
+  label: Import a PostgreSQL database
+  order: 17
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Does WordPress need to run on PostgreSQL for this?
+    a: No. WordPress keeps its own tables in MySQL or MariaDB as usual. Flux Importer Pro opens a separate, read-only connection to PostgreSQL, runs your SELECT and writes the rows as posts through WordPress.
+  - q: How do I know whether my host has a PostgreSQL extension?
+    a: Choose PostgreSQL under Kind when adding a source. If PHP has neither pgsql nor pdo_pgsql, the dialog says so straight away, and a fetch fails with DRIVER_MISSING. You can still save the source, so nothing needs doing again once the host enables an extension.
+  - q: What if my host can't add the extension?
+    a: Run Flux Relay 1.1.0 or later next to the database. It runs the query on its own timetable and serves the rows over HTTPS, and the site reads them as an ordinary feed, so no extension is needed. A template made for the direct source works on the Relay source unchanged.
+  - q: What if the query takes longer than 20 seconds?
+    a: A direct database fetch runs in one step of the site's time budget, 20 seconds by default, and fails with TIMEOUT if it doesn't finish. Narrow the query, add a watermark column so most runs skip it, or read it through Flux Relay, which has no step limit.
+  - q: Can I import from PostgreSQL without Pro?
+    a: Yes, as a file. psql's \copy writes a query's result as CSV, which the free plugin's wizard imports. If a script publishes that CSV at a URL, a free URL source and a schedule keep the posts in step.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideAnimation from "../../../components/guides/GuideAnimation.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import { WORDPRESS_ORG_URL, WORDPRESS_RELEASE_URL } from "../../../site";
+import ConnectPoster from "../../../assets/guides/import-postgresql-into-wordpress/connect-poster.png";
+import ConnectAnimation from "../../../assets/guides/import-postgresql-into-wordpress/connect.webp";
+import MapPoster from "../../../assets/guides/import-postgresql-into-wordpress/map-poster.png";
+import MapAnimation from "../../../assets/guides/import-postgresql-into-wordpress/map.webp";
+import RunPoster from "../../../assets/guides/import-postgresql-into-wordpress/run-poster.png";
+import RunAnimation from "../../../assets/guides/import-postgresql-into-wordpress/run.webp";
+import DriverMissing from "../../../assets/guides/import-postgresql-into-wordpress/driver-missing.png";
+import Source from "../../../assets/guides/import-postgresql-into-wordpress/source.png";
+import Map from "../../../assets/guides/import-postgresql-into-wordpress/map.png";
+import Preview from "../../../assets/guides/import-postgresql-into-wordpress/preview.png";
+
+## The short answer
+
+WordPress doesn't run on PostgreSQL, and moving it there is not what you want. What you usually want is the other way round: articles, products or records that live in PostgreSQL, shown as WordPress posts and kept up to date. With [Flux Importer Pro](/wordpress/pro/):
+
+1. Check that the site's PHP has a PostgreSQL extension, `pgsql` or `pdo_pgsql`. If it doesn't, use Flux Relay instead.
+2. Add a **PostgreSQL** source with the connection details and a `SELECT`, and import it once in the wizard. Each row becomes a post, with its fields, terms and publication date. Save the mapping as a template.
+3. Create a **schedule** that runs the template every hour.
+
+<GuideCTA platform="wordpress" plan="pro" placement="top" integration="postgresql" />
+
+<Aside type="note" title="What you need">
+	PostgreSQL needs Flux Importer Pro, a paid add-on whose sources need a licence key.{" "}
+	See <a href="/pricing/">Pricing</a> for the plans.{" "}
+	{WORDPRESS_ORG_URL
+		? <>Pro needs the free Flux Importer plugin, from <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
+		: <>Pro needs the free Flux Importer plugin, from its <a href={WORDPRESS_RELEASE_URL}>GitHub release</a> (the WordPress.org listing is in review).</>}
+</Aside>
+
+## Without Pro: export a CSV
+
+The free plugin already imports a database, as long as the database writes a file first. psql's `\copy` writes any query's result as CSV with a header row, on your own machine:
+
+```sh
+psql -U flux_reader -d magazine -c "\copy (SELECT slug, title, standfirst, body, section, published_at FROM articles WHERE status = 'published') TO 'articles.csv' WITH (FORMAT csv, HEADER)"
+```
+
+Upload `articles.csv` in **Flux Importer → Imports → New import**. That is enough for a one-off move. To repeat it, a script has to export the file each time and put it at a URL that a free [URL source](/wordpress/guides/url-sources/) reads on a schedule. Pro removes that step.
+
+## The sample database
+
+The example is a made-up gardening magazine's back catalogue: 12 articles in an `articles` table, one of them archived. Each body is HTML. [magazine.sql](/samples/magazine.sql) creates the `magazine` database, fills the table and adds a role, `flux_reader`, that can only read it. Run it with `psql -U postgres -f magazine.sql` on PostgreSQL 13 or later, after choosing your own password. A trigger sets `updated_at` to `clock_timestamp()` on every update, which makes it a safe watermark column.
+
+Each article becomes a WordPress post. Its slug is the import key and the post's slug, its standfirst is the excerpt, its section is a category, and `published_at` is the post's date.
+
+## First, the PHP extension
+
+WordPress doesn't need PostgreSQL, so many hosts don't load a PostgreSQL extension. The source uses `pgsql` when PHP has it, otherwise `pdo_pgsql`. To check, open **Flux Importer → Imports → Sources**, choose **Add a source** and pick **PostgreSQL** under **Kind**. If PHP has neither, the dialog says so at once:
+
+<AdminScreenshot
+	alt="the Add a source dialog with PostgreSQL chosen and the notice: This site's PHP has no PostgreSQL extension (pgsql or pdo_pgsql). Ask your host to enable one, or read PostgreSQL through Flux Relay (Sources → Add → Database through Flux Relay)."
+	light={DriverMissing}
+	maxWidth={560}
+	caption="On a host without pgsql or pdo_pgsql, the dialog says so before you save."
+/>
+
+You can save the source anyway. Until the host enables an extension, a fetch fails with `DRIVER_MISSING` and the same text. Once it does, the saved source works without being set up again. If the host won't add one, skip to [Through Flux Relay](#through-flux-relay).
+
+On `pdo_pgsql`, PHP reads `?` and `:name` in the query as placeholders, so the `jsonb` operators `?`, `?|` and `?&` fail there. Use `jsonb_exists()`, `jsonb_exists_any()` and `jsonb_exists_all()` instead, which work on both.
+
+## A role that can only read, over TLS
+
+The source runs the query as written. It doesn't parse or rewrite it, so the role decides what the query can do:
+
+```sql
+CREATE ROLE flux_reader LOGIN PASSWORD 'choose-a-password';
+GRANT CONNECT ON DATABASE magazine TO flux_reader;
+GRANT USAGE ON SCHEMA public TO flux_reader;
+GRANT SELECT ON articles TO flux_reader;
+```
+
+To limit where it can log in from, add a `hostssl` line for the role and the web server's address to `pg_hba.conf`. The query also runs in a read-only transaction, so a write fails, but that is a second line of defence.
+
+**Encrypt (TLS)** is on by default. The server's certificate must lead to a CA in WordPress's bundle or in **Extra CA certificates**, and must name the host, an IP address included. **Trust the server certificate** accepts a self-signed certificate, which protects against eavesdropping but not against a server pretending to be yours. The source sets the connection itself, so `PG*` environment variables and `~/.pgpass` on the web server don't change it.
+
+## Add the source
+
+<Steps>
+
+1. In **Add a source**, choose **PostgreSQL** under **Kind**.
+2. Fill in the connection: **Name** Magazine articles, **Host** `pg.example.com` (no scheme, port or path), **Port** 5432, **Database** `magazine`, and the read-only role as **User** and **Password**. **Encrypt (TLS)** stays on.
+3. Enter the **Query**: a `SELECT`, `VALUES`, `TABLE …` or `WITH … SELECT` that returns one result set.
+
+   ```sql
+   SELECT slug, title, standfirst, body, section, published_at, updated_at
+   FROM articles
+   WHERE status = 'published'
+   ```
+
+4. Set **Watermark column** to `updated_at`. When the row count and the column's highest value are the same as last time, a scheduled fetch skips the query. It can miss an update that doesn't set the column, which is why the sample uses a trigger. Details are in [The watermark](/wordpress/pro/connectors/).
+5. Choose **Save**, then **Fetch now**. The tab says "Fetched Magazine articles: new content."
+
+</Steps>
+
+<GuideAnimation
+	alt="Adding a PostgreSQL source in WordPress: the Kind, name, host pg.example.com, database magazine, user flux_reader, a hidden password, the query and the watermark column, then Save and Fetch now, which reports new content"
+	poster={ConnectPoster}
+	animation={ConnectAnimation}
+	caption="Adding the source and fetching it once."
+/>
+
+<AdminScreenshot
+	alt="the Add a source dialog with PostgreSQL chosen: host pg.example.com, port 5432, database magazine, user flux_reader, a hidden password, Encrypt (TLS) ticked, the query, 1000 rows per read and the watermark column updated_at"
+	light={Source}
+	maxWidth={560}
+	caption="The PostgreSQL source on a site with the pgsql extension."
+/>
+
+## Import the rows
+
+<Steps>
+
+1. **Choose the source.** Choose **New import**, open the **Saved source** tab and choose **Use** next to Magazine articles. The wizard sets **Format** to **JSON Lines**, and the sample says "11 records · 7 keys".
+
+2. **Map the columns.** Choose **Next: Map**, keep **Import as** on **Posts**, and set:
+   - **Key**: `slug`, and **Slug**: `slug`, so each post keeps its old address.
+   - **Title**: `title` (matched by name), **Content**: `body`, **Excerpt**: `standfirst`.
+   - **Published date**: `published_at`. It is a `timestamptz`, so it arrives in UTC and needs no timezone.
+   - **Categories**: `section`. In its details, set **Match terms by** to **Name** and tick **Create missing terms**, so Vegetables, Flowers, Wildlife and Tools are created on the first run.
+
+   <GuideAnimation
+   	alt="The WordPress Map step for Posts: slug as the key and the slug, body as the content, standfirst as the excerpt, published_at as the published date, and section as Categories matched by name with Create missing terms"
+   	poster={MapPoster}
+   	animation={MapAnimation}
+   	caption="Mapping an article row to a post."
+   />
+
+   <AdminScreenshot
+   	alt="the Map step for Posts: slug as the key and slug, title, body as the content, standfirst as the excerpt, published_at as the published date, and section as Categories, with Create missing terms ticked"
+   	light={Map}
+   	caption="One row becomes one post, dated from the database."
+   />
+
+3. **Choose the options.** Under **Options**, tick **Save as template** and name it Articles from PostgreSQL. Set **Missing from the feed** to **Move them to the trash**, so an archived article leaves the site.
+
+4. **Check the dry run, then run it.** **Next: Preview** says "Dry run of 11 records. Nothing is written yet." and **11 to create**, with each post's title, content, excerpt, slug, date and its category, marked "(new term)". **Run import** ends with "Import complete." and **11 created**.
+
+   <AdminScreenshot
+   	alt="the Preview step: Dry run of 11 records, 11 to create, and each article's title, content, excerpt, slug, published date and new category term"
+   	light={Preview}
+   	caption="The dry run shows each post, its date and its new category."
+   />
+
+   <GuideAnimation
+   	alt="Run import after the dry run, ending with Import complete and 11 created"
+   	poster={RunPoster}
+   	animation={RunAnimation}
+   	caption="The dry run, then the import."
+   />
+
+</Steps>
+
+## Keep it in sync
+
+Open the **Schedules** tab, choose **New schedule**, pick the template and the source, choose **Hourly**, and set the minute. Schedule times are in UTC. See [Schedules](/wordpress/guides/schedules/). When an article is retitled or archived in PostgreSQL, the trigger moves `updated_at`, and the next run updates the post or moves it to the Trash. A run with nothing new says "The feed had not changed, so nothing was imported." Every run can be [rolled back](/wordpress/guides/rollback/) from the **Jobs** tab.
+
+## The 20-second step
+
+A direct database fetch can't be split across web requests, so it runs whole in **one step** of the site's time budget, 20 seconds by default. When the step runs out, the fetch fails with `TIMEOUT`. Narrow the query to the columns and rows the import maps, add a watermark column so most fetches skip it, or read the query through Flux Relay, which has no step limit.
+
+## Through Flux Relay
+
+[Flux Relay](/wordpress/pro/relay/) is a small Docker service you run next to the database. It runs the query on its own timetable and serves the last result as JSON Lines over HTTPS, so the site needs no PostgreSQL extension, no route to the database and no time for the query. PostgreSQL needs Relay 1.1.0 or later. Its connection takes the same settings as the source:
+
+```json
+"articles": {
+  "kind": "postgres",
+  "host": "pg.internal.example.com",
+  "database": "magazine",
+  "user": "flux_reader",
+  "password": { "env": "MAGAZINE_DB_PASSWORD" },
+  "query": "SELECT slug, title, standfirst, body, section, published_at, updated_at FROM articles WHERE status = 'published'",
+  "watermark": "updated_at"
+}
+```
+
+<Steps>
+
+1. Start Relay with that connection, as the [SQL Server guide](/guides/import-sql-server-into-wordpress/#set-up-flux-relay) shows: one `relay.json`, a public HTTPS address and a token.
+2. In WordPress, choose **Add a source** and, under **Kind**, **Database through Flux Relay**. Give it a name, the **Relay address** (`https://relay.example.com`), the **Connection name** (`articles`) and the **Token**.
+3. Choose **Save**. Saving checks that Relay answers, takes the token and has the connection, then says "Saved Magazine articles (Relay)." and that `articles` is ready to fetch.
+
+</Steps>
+
+The rows Relay serves are byte for byte what the direct source reads, so the template from the wizard works on the Relay source unchanged: pick it in a new schedule with the Relay source. On a production site the Relay address must be public HTTPS. See [Allowed hosts](/wordpress/guides/url-sources/#allowed-hosts).
+
+## Limits and gotchas
+
+- **Name every computed column.** PostgreSQL names `SELECT 1` as `?column?`, and two columns with one name fail with `QUERY_FAILED`. Use `AS`.
+- **Types.** `numeric` arrives as a string with its exact digits, and a number mapping reads it. `json` and `jsonb` arrive as JSON. Arrays and composite types fail: wrap them in `to_jsonb(col)`. `money` fails too: cast it to `numeric`. `timestamp` has no timezone, so set the **Timezone** in a date mapping's details. The full list is in [What the query produces](/emdash/pro/connectors/#what-the-query-produces).
+- **Time and size.** 15 seconds to connect, the 20-second step for the query, and 120 seconds for the whole fetch. PostgreSQL gets the time left as its statement timeout. The result can be up to the site's upload limit.
+- **UTF-8 only.** The session reads UTF-8, and a query that changes `client_encoding` fails.
+- **Missing entries only touch the template's own posts.** When more than 25% of them would go, the run leaves them all alone, and a schedule pauses. See [Missing entries](/wordpress/guides/missing-entries/).
+
+## Questions
+
+<GuideFAQ />
+
+Every setting and error is in the [connector reference](/wordpress/pro/connectors/). On EmDash, see [Import a PostgreSQL database into EmDash](/guides/import-postgresql-into-emdash/). For other sources, see the [integrations](/integrations/#postgresql) and the other [guides](/guides/).
+
+<GuideCTA platform="wordpress" plan="pro" />
