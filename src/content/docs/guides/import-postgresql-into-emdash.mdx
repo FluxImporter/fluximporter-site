@@ -1,6 +1,6 @@
 ---
 title: Import a PostgreSQL database into EmDash
-description: How to import rows from a PostgreSQL table into an EmDash collection with Flux Importer Pro, HTML bodies included, over TLS with a read-only role, and keep the entries in step on a schedule.
+description: Import rows from a PostgreSQL table into an EmDash collection with Flux Importer Pro, HTML bodies included, over TLS, and keep them in sync.
 lede: Connect EmDash to PostgreSQL, write one SELECT, and map its columns to a collection, HTML bodies turned into Portable Text on the way. A schedule then runs it every hour, and a watermark column lets it skip the query when nothing changed.
 platform: emdash
 plan: pro
@@ -22,7 +22,7 @@ faq:
   - q: Why does a column of the query fail with QUERY_FAILED?
     a: Some types have no single JSON form. Arrays, composite and range types, geometric types and money are refused, naming the column. Wrap an array or a composite in to_jsonb() to get JSON, and cast money to numeric.
   - q: Does the watermark catch every change?
-    a: No. It compares the row count and the column's highest value with the last fetch. It misses an update that doesn't set the column, a delete plus an insert that leave both the same, and a write that commits late. A trigger that sets the column to clock_timestamp() on every update catches the rest. A forced fetch through the API always runs the query.
+    a: No. It compares the row count and the column's highest value with the last fetch. It misses an update that doesn't set the column, a delete plus an insert that leave both the same, a write that commits late, writers whose clocks disagree, and clock steps. A trigger that sets the column to clock_timestamp() covers updates that would leave it unset and writers with different clocks, but not the others. A forced fetch always runs the query and reads everything, so run one regularly. Through Flux Relay a forced fetch doesn't reach the database; change an output-neutral setting such as pageSize and restart Relay instead.
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
@@ -69,10 +69,10 @@ This is about content held in another PostgreSQL database. EmDash itself can als
 The free plugin already imports a database, as long as the database writes a file first. psql's `\copy` writes any query's result as CSV with a header row, on your own machine:
 
 ```sh
-psql -U flux_reader -d magazine -c "\copy (SELECT slug, title, standfirst, body, section, published_at FROM articles WHERE status = 'published') TO 'articles.csv' WITH (FORMAT csv, HEADER)"
+psql -h pg.example.com -U flux_reader -d magazine -c "\copy (SELECT slug, title, standfirst, body, section, published_at FROM articles WHERE status = 'published') TO 'articles.csv' WITH (FORMAT csv, HEADER)"
 ```
 
-Upload `articles.csv` in **Imports → New import**. That is enough for a one-off move. To repeat it, a script has to export the file each time and put it somewhere the site can fetch, such as a URL that a free [URL source](/emdash/guides/url-sources/) reads on a schedule. Pro removes that step: the site runs the query itself.
+Upload `articles.csv` in **Imports → New import**, as [Import CSV, JSON, XML and Excel into EmDash](/guides/import-csv-json-xml-excel-into-emdash/) shows. That is enough for a one-off move. To repeat it, a script has to export the file each time and put it somewhere the site can fetch, such as a URL that a free [URL source](/emdash/guides/url-sources/) reads on a schedule. Pro removes that step: the site runs the query itself.
 
 ## Before you start
 
@@ -99,7 +99,7 @@ CREATE TRIGGER articles_touch BEFORE UPDATE ON articles
   FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 ```
 
-That makes it a safe watermark column, as the last section explains.
+That makes it a good watermark column, as [the watermark section](#skip-the-query-when-nothing-changed) explains, though no column catches every change.
 
 ## A role that can only read, over TLS
 
@@ -232,11 +232,20 @@ Every run can be [rolled back](/emdash/guides/rollback/) from the **Jobs** tab.
 
 Without a watermark, every scheduled run executes the whole query and compares the result with the last one. With **Watermark column** set, the connector first asks for the row count and the column's highest value over the query. When both match the last fetch, the query doesn't run, and the schedule says "The feed had not changed, so nothing was imported."
 
-- **Use a column the database sets.** A `timestamptz` that a trigger sets to `clock_timestamp()`, as in the sample, records every change from one clock. A time the application computes and writes later is riskier, because rows can arrive out of order. A `date` column works but skips only 25 hours after the last change. `time` and `timetz` can't be a watermark.
+- **Use a column the database sets.** A `timestamptz` that a trigger sets to `clock_timestamp()`, as in the sample, records every change from one clock, at microsecond precision. A version number taken from a sequence works too. A `date` column works but skips only 25 hours after the last change. `time` and `timetz` can't be a watermark.
 - **After a change, the query runs on the next two fetches** before one is skipped. That covers writes in the same second as the last one.
-- **It can miss** an update that doesn't set the column, a delete plus an insert that leave the count and the highest value the same, and a write that commits late. A forced fetch, through [`sources/fetch`](/emdash/reference/api/sources/#sourcesfetch) with `force`, always runs the query.
 - **The check costs about one run of the query** on the server, without sending rows. Set a watermark only where most runs find nothing new.
 - **The query can't end in `;`** once a watermark is set, because the connector wraps it.
+
+The check catches an insert, an update that raises the highest value, and a delete, which changes the count. Until a later change that it does catch, it **misses**:
+
+- an update that doesn't set the column;
+- a delete plus an insert that leave the count and the highest value the same;
+- a write that commits late: the column holds the time the write set it, not the time it committed, so a long transaction that commits after a fetch has already moved on raises nothing. The trigger doesn't help here;
+- writes that don't set the column in the order they reach the server, such as an application on two hosts whose clocks differ, or a value computed well before it is written;
+- a clock that steps by more than a second between two fetches. A `timestamptz` is an absolute time, so daylight saving doesn't move it; a `timestamp` in local time misses updates in the hour after the clocks go back.
+
+The trigger rules out the first and the fourth. Nothing in the column can rule out a delete plus an insert or a late commit, so run a **forced fetch** now and then, for example once a night: [`sources/fetch`](/emdash/reference/api/sources/#sourcesfetch) or [`schedules/run`](/emdash/reference/api/schedules/#schedulesrun) with `force` always runs the query and reads everything.
 
 ## On Cloudflare Workers
 
@@ -254,7 +263,10 @@ Workers can only make HTTPS requests, so the site can't open a PostgreSQL connec
 }
 ```
 
-The site then reads `https://relay.example.com/v1/sources/articles` as a URL source with the token as a credential, and the rest of this guide is the same. [Import from a private database or file server on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/) walks through it.
+The site then reads `https://relay.example.com/v1/sources/articles` as a URL source with the token as a credential, and the mapping, template and schedule are the same. Two things differ:
+
+- **Changes wait for Relay's refresh.** Relay runs the query every `refreshMinutes` minutes, 60 by default, and serves its last result in between. After the `UPDATE`s above, **Run now** imports nothing new until Relay's next refresh.
+- **A forced fetch doesn't reach the database.** Forcing the URL source only downloads Relay's staged file again, and Relay itself has no forced fetch: its watermark check runs on every refresh. When a connection serves stale rows, change one of its settings that doesn't change the result, such as `pageSize`, and restart Relay. Its next fetch then runs the query. [Import from a private database or file server on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/) walks through it.
 
 ## Limits and gotchas
 
