@@ -106,20 +106,21 @@ const UNDECIDED = "To be decided";
 	<section aria-labelledby="relay">
 		<div class="mk-inner">
 			<div class="mk-heading">
-				<h2 id="relay">SQL Server and Flux Relay</h2>
+				<h2 id="relay">Databases and Flux Relay</h2>
 				<p>
-					Flux Relay is a small service you run next to your database or file server. It runs your SQL Server
-					query on a timetable and serves the rows as JSON Lines over HTTPS, and the site reads them as a URL
-					source with a credential. A Relay instance doesn't use one of your licence's seats.
+					Flux Relay is a small service you run next to your database or file server. It runs your query on a
+					timetable and serves the rows as JSON Lines over HTTPS, and the site reads them as a URL source with a
+					credential. A Relay instance doesn't use one of your licence's seats.
 				</p>
 			</div>
 			<ul class="mk-list">
 				<li>
-					<strong>WordPress</strong> connects to FTP, FTPS and SFTP servers itself, from the site's PHP, and reads
-					SQL Server through Relay. See <a class="mk-link" href="/wordpress/pro/relay/">SQL Server through Flux Relay</a>.
+					<strong>WordPress</strong> connects to FTP, FTPS and SFTP servers, MySQL, MariaDB and PostgreSQL itself,
+					from the site's PHP, and reads SQL Server through Relay. Relay also serves MySQL and PostgreSQL when the
+					site's PHP can't run the query. See <a class="mk-link" href="/wordpress/pro/relay/">Databases through Flux Relay</a>.
 				</li>
 				<li>
-					<strong>EmDash on Node</strong> connects to every Pro source itself, SQL Server included. On{" "}
+					<strong>EmDash on Node</strong> connects to every Pro source itself, the databases included. On{" "}
 					<strong>Cloudflare Workers</strong>, and in sandboxed sites, which can only make HTTPS requests, every Pro
 					source goes through Relay. See <a class="mk-link" href="/emdash/pro/relay/">Flux Relay</a>.
 				</li>

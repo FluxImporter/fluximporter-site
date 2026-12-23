@@ -1,7 +1,7 @@
 ---
 title: Flux Relay
 description: Run Flux Relay next to your file server or database so an EmDash site on Workers, or a sandboxed site, imports from it over HTTPS - docker run, the configuration reference, TLS, the API, the licence and SFTP host keys.
-lede: Flux Relay is a small service you run next to a file server or database. It makes the FTP, FTPS, SFTP or SQL Server connection on a schedule and serves the result over HTTPS, so a site that can only make HTTPS requests imports it as a URL source.
+lede: Flux Relay is a small service you run next to a file server or database. It makes the FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB or PostgreSQL connection on a schedule and serves the result over HTTPS, so a site that can only make HTTPS requests imports it as a URL source.
 sidebar:
   label: Flux Relay
 tableOfContents:
@@ -10,7 +10,7 @@ tableOfContents:
 
 A site on Cloudflare Workers, or an EmDash sandboxed plugin, can only make HTTPS requests. Relay does the rest: it runs the [connectors](/emdash/pro/connectors/) with their own settings, keeps each connection's latest file, and serves it with a Bearer token. The site imports it as an ordinary [URL source](/emdash/guides/url-sources/), and WordPress sites can read it the same way. For a worked example on Workers, see [Import from a private database or file server into EmDash on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/).
 
-Relay is under the Flux Importer Pro licence and needs a key, but **a Relay instance doesn't use one of your licence's production sites**.
+Relay is under the Flux Importer Pro licence and needs a key, but **a Relay instance doesn't use one of your licence's production sites**. MySQL, MariaDB and PostgreSQL connections need Relay 1.1.0 or later.
 
 ## Run it
 
@@ -22,7 +22,7 @@ docker run -d --name relay --restart unless-stopped \
   -v /srv/relay/relay.json:/config/relay.json:ro \
   -v /srv/relay/tls:/config/tls:ro \
   -v relay-data:/data \
-  -e FLUX_LICENCE_KEY -e RELAY_TOKEN -e FTP_PASSWORD -e SHOP_DB_PASSWORD \
+  -e FLUX_LICENCE_KEY -e RELAY_TOKEN -e FTP_PASSWORD -e SHOP_DB_PASSWORD -e CMS_PG_PASSWORD \
   ghcr.io/fluximporter/relay:1
 ```
 
@@ -49,7 +49,7 @@ The image's tags are the exact version, the major version (`1`) and `latest`. `1
 
 ## A configuration file
 
-A complete example, with an FTP file, an SFTP file and a SQL Server query:
+A complete example, with an FTP file, an SFTP file, a SQL Server query and a PostgreSQL query with a watermark:
 
 ```json title="relay.json"
 {
@@ -82,6 +82,16 @@ A complete example, with an FTP file, an SFTP file and a SQL Server query:
       "user": "flux_reader",
       "password": { "env": "SHOP_DB_PASSWORD" },
       "query": "SELECT sku, name, price, updated_at FROM dbo.products WHERE active = 1"
+    },
+    "articles": {
+      "kind": "postgres",
+      "host": "pg.internal",
+      "database": "cms",
+      "user": "flux_reader",
+      "password": { "env": "CMS_PG_PASSWORD" },
+      "query": "SELECT id, title, body, updated_at FROM articles WHERE published",
+      "watermark": "updated_at",
+      "refreshMinutes": 15
     }
   }
 }
@@ -114,12 +124,32 @@ openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
 
 Each key of `connections` is the connection's name, used in its URL: 1 to 64 characters of `a-z`, `0-9`, `_` and `-`, starting with a letter or a digit. Each value is a connector's configuration from [Connectors](/emdash/pro/connectors/), with these differences:
 
-- `kind` is `ftp`, `ftps`, `sftp` or `sqlserver`.
-- The other settings are JSON keys with the connector's setting names in camel case: `host`, `port`, `user`, `path`, `database`, `query`, `encrypt`, `trustServerCertificate`, `pageSize`, `ca` and `hostKey`.
+- `kind` is `ftp`, `ftps`, `sftp`, `sqlserver`, `mysql` (MySQL and MariaDB) or `postgres`.
+- The other settings are JSON keys with the connector's setting names in camel case: `host`, `port`, `user`, `path`, `database`, `query`, `encrypt`, `trustServerCertificate`, `pageSize`, `ca`, `watermark` and `hostKey`.
 - The secrets (`password`, `privateKey`, `passphrase`) sit next to them, written as in [Secrets](#secrets).
 - A connection may set its own `refreshMinutes`, which overrides the top-level one.
 
 FTP and FTPS run in passive mode only. Connector hosts may be private or loopback addresses.
+
+### Databases
+
+The `sqlserver`, `mysql` and `postgres` connections take the settings, defaults and TLS rules of their [connectors](/emdash/pro/connectors/#sql-server), and stage the query's rows as JSON Lines, written exactly as on a site that connects directly. Give each one a [login that can only read](/emdash/pro/connectors/#a-login-that-can-only-read), allowed from Relay's address. A query has 15 seconds to connect and log in and 120 seconds in all, and MySQL, MariaDB and PostgreSQL are given the time left as the server's own limit.
+
+```json
+"catalogue": {
+  "kind": "mysql",
+  "host": "mysql.internal",
+  "database": "shop",
+  "user": "flux_reader",
+  "password": { "env": "SHOP_MYSQL_PASSWORD" },
+  "query": "SELECT sku, name, price, updated_at FROM products WHERE active = 1",
+  "watermark": "updated_at"
+}
+```
+
+A `watermark` works as on a site ([The watermark](/emdash/pro/connectors/#the-watermark)): before each fetch Relay checks the row count and the column's highest value, and when both are unchanged, and the query has already run a tick after they were first seen, it keeps the staged file and moves `Flux-Fetched-At`. Relay has no forced fetch: `POST …/refresh` runs the check as a scheduled fetch does. When a connection serves stale rows, change one of its settings that doesn't change the result, such as `pageSize`, and restart Relay: the next fetch then runs the query.
+
+Relay passes a PostgreSQL connection's settings itself, so `PG*` environment variables in its container don't change it. Relay is tested against MySQL 8.4, MariaDB 11.4, PostgreSQL 16 and SQL Server 2022.
 
 ### Secrets
 
@@ -145,11 +175,11 @@ On the site's **Sources** tab:
 
 1. Add a credential of the kind **Sent as a header**: header `Authorization`, value `Bearer <token>`, where the token is one of Relay's `tokens`. See [Credentials](/emdash/guides/url-sources/#header-or-secret).
 2. Add a URL source with the address `https://<publicHost>/v1/sources/<name>` (the connection's name) and that credential.
-3. In the wizard, choose the saved source. The template's `source.format` decides how the file is read, as for any source: `jsonl` for a SQL Server connection. The `Content-Type` Relay sends is informational.
+3. In the wizard, choose the saved source. The template's `source.format` decides how the file is read, as for any source: `jsonl` for a database connection. The `Content-Type` Relay sends is informational.
 
 The URL source's conditional requests, size limit and timeouts apply unchanged. When Relay refuses, EmDash shows Relay's `code` and `message`, such as `HTTP 401 · UNAUTHORIZED`, and imports nothing. See [The server's own error](/emdash/guides/url-sources/#the-servers-own-error).
 
-A WordPress site reads the same address with the same header, as a URL source that Flux Importer Pro sets up for you: see [SQL Server through Flux Relay](/wordpress/pro/relay/).
+A WordPress site reads the same address with the same header, as a URL source that Flux Importer Pro sets up for you: see [Databases through Flux Relay](/wordpress/pro/relay/).
 
 ## How Relay works
 
@@ -170,9 +200,9 @@ A staged file comes with these headers:
 
 | Header | Value |
 | --- | --- |
-| `Content-Type` | `application/jsonl` for SQL Server. For a file, by its extension (`text/csv`, `application/json`, `application/jsonl`, `application/xml` or the spreadsheet type), else `application/octet-stream`. |
+| `Content-Type` | `application/jsonl` for a database connection. For a file, by its extension (`text/csv`, `application/json`, `application/jsonl`, `application/xml` or the spreadsheet type), else `application/octet-stream`. |
 | `Content-Length` | The byte count. |
-| `Content-Disposition` | `attachment; filename="<file name>"`, `query.jsonl` for SQL Server. |
+| `Content-Disposition` | `attachment; filename="<file name>"`, `query.jsonl` for a database connection. |
 | `ETag` | The SHA-256 of the body in quotes, a strong ETag. |
 | `Last-Modified` | The file's modification time, for file connectors that know it. |
 | `Flux-Fetched-At` | When the file was last fetched or confirmed unchanged, ISO 8601 in UTC. |

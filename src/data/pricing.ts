@@ -77,9 +77,10 @@ export const PRO = {
 	] satisfies ProTier[],
 	/** What every Pro tier includes. Everything in Pro is built unless marked planned. */
 	includes: [
-		{ text: "Connectors on EmDash and WordPress: FTP, FTPS and SFTP file servers, and SQL Server" },
+		{
+			text: "Connectors on EmDash and WordPress: FTP, FTPS and SFTP file servers, and SQL Server, MySQL, MariaDB and PostgreSQL databases",
+		},
 		{ text: "One licence for both platforms: a site's domain uses one seat, whichever platforms activate it" },
-		{ text: "MySQL and PostgreSQL connectors", status: "planned" },
 		{
 			text: "Integrations for Google Sheets, S3 and R2, GraphQL, Contentful, Sanity, Strapi, Ghost, Airtable, Notion, RSS and Atom, and Google Merchant",
 			status: "planned",
@@ -108,14 +109,17 @@ export interface PlatformRow {
 // native Node ran all three drivers; on local workerd plain FTP worked, SQL Server only without
 // encryption, SFTP only with workarounds and FTPS failed; EmDash's sandbox allows HTTPS only.
 // Pro's Workers build therefore registers no direct connectors: Workers go through Flux Relay.
-// Flux Importer Pro for WordPress adds FTP, FTPS (cURL) and SFTP (phpseclib) as direct
-// sources, and SQL Server only as a Flux Relay setup (connectors.md section 1).
+// Flux Importer Pro for WordPress adds FTP, FTPS (cURL), SFTP (phpseclib), MySQL (mysqli) and
+// PostgreSQL (pgsql or pdo_pgsql) as direct sources, and SQL Server only as a Flux Relay setup
+// (connectors.md section 1).
 const RELAY = "Via Flux Relay";
 export const PLATFORMS: PlatformRow[] = [
 	{ source: "FTP", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
 	{ source: "SFTP", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
 	{ source: "FTPS", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
 	{ source: "SQL Server", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: RELAY },
+	{ source: "MySQL and MariaDB", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
+	{ source: "PostgreSQL", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
 	{
 		source: "HTTPS sources (URL feeds, APIs)",
 		node: "Direct",

@@ -5,7 +5,7 @@ lede: A Worker can't open a SQL Server or SFTP connection, and it won't fetch fr
 platform: emdash
 plan: pro
 published: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sidebar:
   label: Private servers on Workers
   order: 10
@@ -15,7 +15,7 @@ faq:
   - q: Do I need Flux Importer Pro on the Workers site?
     a: No. The site reads Relay with the free importer's URL source and a credential. Relay is the Pro part. It needs a Flux Importer Pro licence key, but a Relay instance doesn't use one of your licence's sites.
   - q: Which servers can Relay connect to?
-    a: SQL Server, and FTP, FTPS and SFTP servers, with the same settings as the Pro connectors on Node. One Relay can serve several connections, each at its own address. MySQL and PostgreSQL are planned.
+    a: SQL Server, MySQL, MariaDB and PostgreSQL databases, and FTP, FTPS and SFTP servers, with the same settings as the Pro connectors on Node. One Relay can serve several connections, each at its own address. MySQL, MariaDB and PostgreSQL need Relay 1.1.0 or later.
   - q: Why can't the Worker reach my server through a private address?
     a: Workers can only make HTTPS requests, and the importer refuses private and loopback addresses for URL sources in production, to protect your own network. Relay needs a public host name with a valid certificate, served by Relay itself or by a reverse proxy or tunnel in front of it.
   - q: How fresh is the data?
