@@ -1,7 +1,7 @@
 ---
 title: Import a PostgreSQL database into WordPress
-description: How to import rows from a PostgreSQL table into WordPress posts, categories and custom fields with Flux Importer Pro, with the PHP extension check, Flux Relay as the fallback, and a schedule that keeps them in sync.
-lede: WordPress stays on MySQL; the content in PostgreSQL comes to it. Connect from the site's PHP, or through Flux Relay when the host has no PostgreSQL extension, map each row to a post, and let a schedule keep the posts in step.
+description: Import rows from a PostgreSQL table into WordPress posts with Flux Importer Pro, check the PHP extension, fall back to Flux Relay, and keep them in sync.
+lede: WordPress keeps its own tables in MySQL, and this guide imports rows from a separate PostgreSQL database into it. Connect from the site's PHP, or through Flux Relay when the host has no PostgreSQL extension, map each row to a post, and let a schedule keep the posts in step.
 platform: wordpress
 plan: pro
 integration: postgresql
@@ -21,8 +21,8 @@ faq:
     a: Run Flux Relay 1.1.0 or later next to the database. It runs the query on its own timetable and serves the rows over HTTPS, and the site reads them as an ordinary feed, so no extension is needed. A template made for the direct source works on the Relay source unchanged.
   - q: What if the query takes longer than 20 seconds?
     a: A direct database fetch runs in one step of the site's time budget, 20 seconds by default, and fails with TIMEOUT if it doesn't finish. Narrow the query, add a watermark column so most runs skip it, or read it through Flux Relay, which has no step limit.
-  - q: Can I import from PostgreSQL without Pro?
-    a: Yes, as a file. psql's \copy writes a query's result as CSV, which the free plugin's wizard imports. If a script publishes that CSV at a URL, a free URL source and a schedule keep the posts in step.
+  - q: Does the watermark catch every change?
+    a: No. It compares the row count and the column's highest value with the last fetch. It misses an update that doesn't set the column, a delete plus an insert that leave both the same, a write that commits late, writers whose clocks disagree, and clock steps. A trigger that sets the column to clock_timestamp() covers updates that would leave it unset and writers with different clocks, but not the others. On a direct source, run wp flux-importer fetch with --force regularly, which always runs the query. Through Flux Relay --force doesn't reach the database; change an output-neutral setting such as pageSize and restart Relay instead.
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
@@ -44,7 +44,7 @@ import Preview from "../../../assets/guides/import-postgresql-into-wordpress/pre
 
 ## The short answer
 
-WordPress doesn't run on PostgreSQL, and moving it there is not what you want. What you usually want is the other way round: articles, products or records that live in PostgreSQL, shown as WordPress posts and kept up to date. With [Flux Importer Pro](/wordpress/pro/):
+WordPress keeps its own tables in MySQL or MariaDB. This guide is about articles, products or records that live in a separate PostgreSQL database, imported as WordPress posts and kept up to date. With [Flux Importer Pro](/wordpress/pro/):
 
 1. Check that the site's PHP has a PostgreSQL extension, `pgsql` or `pdo_pgsql`. If it doesn't, use Flux Relay instead.
 2. Add a **PostgreSQL** source with the connection details and a `SELECT`, and import it once in the wizard. Each row becomes a post, with its fields, terms and publication date. Save the mapping as a template.
@@ -65,14 +65,14 @@ WordPress doesn't run on PostgreSQL, and moving it there is not what you want. W
 The free plugin already imports a database, as long as the database writes a file first. psql's `\copy` writes any query's result as CSV with a header row, on your own machine:
 
 ```sh
-psql -U flux_reader -d magazine -c "\copy (SELECT slug, title, standfirst, body, section, published_at FROM articles WHERE status = 'published') TO 'articles.csv' WITH (FORMAT csv, HEADER)"
+psql -h pg.example.com -U flux_reader -d magazine -c "\copy (SELECT slug, title, standfirst, body, section, published_at FROM articles WHERE status = 'published') TO 'articles.csv' WITH (FORMAT csv, HEADER)"
 ```
 
-Upload `articles.csv` in **Flux Importer → Imports → New import**. That is enough for a one-off move. To repeat it, a script has to export the file each time and put it at a URL that a free [URL source](/wordpress/guides/url-sources/) reads on a schedule. Pro removes that step.
+Upload `articles.csv` in **Flux Importer → Imports → New import**. That is enough for a one-off move. To repeat it, a script has to export the file each time and put it at a URL that a free [URL source](/wordpress/guides/url-sources/) reads on a schedule. Pro removes that step. [The wizard docs](/wordpress/guides/wizard/) cover the file route in detail.
 
 ## The sample database
 
-The example is a made-up gardening magazine's back catalogue: 12 articles in an `articles` table, one of them archived. Each body is HTML. [magazine.sql](/samples/magazine.sql) creates the `magazine` database, fills the table and adds a role, `flux_reader`, that can only read it. Run it with `psql -U postgres -f magazine.sql` on PostgreSQL 13 or later, after choosing your own password. A trigger sets `updated_at` to `clock_timestamp()` on every update, which makes it a safe watermark column.
+The example is a made-up gardening magazine's back catalogue: 12 articles in an `articles` table, one of them archived. Each body is HTML. [magazine.sql](/samples/magazine.sql) creates the `magazine` database, fills the table and adds a role, `flux_reader`, that can only read it. Run it with `psql -U postgres -f magazine.sql` on PostgreSQL 13 or later, after choosing your own password. A trigger sets `updated_at` to `clock_timestamp()` on every update, which makes it a good watermark column, though no column catches every change.
 
 Each article becomes a WordPress post. Its slug is the import key and the post's slug, its standfirst is the excerpt, its section is a category, and `published_at` is the post's date.
 
@@ -120,7 +120,7 @@ To limit where it can log in from, add a `hostssl` line for the role and the web
    WHERE status = 'published'
    ```
 
-4. Set **Watermark column** to `updated_at`. When the row count and the column's highest value are the same as last time, a scheduled fetch skips the query. It can miss an update that doesn't set the column, which is why the sample uses a trigger. Details are in [The watermark](/wordpress/pro/connectors/).
+4. Set **Watermark column** to `updated_at`. When the row count and the column's highest value are the same as last time, a scheduled fetch skips the query. [What it misses](#skip-the-query-when-nothing-changed) is below.
 5. Choose **Save**, then **Fetch now**. The tab says "Fetched Magazine articles: new content."
 
 </Steps>
@@ -187,6 +187,20 @@ To limit where it can log in from, add a `hostssl` line for the role and the web
 
 Open the **Schedules** tab, choose **New schedule**, pick the template and the source, choose **Hourly**, and set the minute. Schedule times are in UTC. See [Schedules](/wordpress/guides/schedules/). When an article is retitled or archived in PostgreSQL, the trigger moves `updated_at`, and the next run updates the post or moves it to the Trash. A run with nothing new says "The feed had not changed, so nothing was imported." Every run can be [rolled back](/wordpress/guides/rollback/) from the **Jobs** tab.
 
+## Skip the query when nothing changed
+
+With **Watermark column** set, the source first asks for the row count and the column's highest value over the query, and skips the query when both match the last fetch. After a change, the query runs on the next two fetches before one is skipped. The check costs about one run of the query, without sending rows, and counts against the same step, so set a watermark only where most runs find nothing new. A watermarked query can't end in `;`, and `time` and `timetz` can't be a watermark.
+
+The check catches an insert, an update that raises the highest value, and a delete, which changes the count. Until a later change that it does catch, it **misses**:
+
+- an update that doesn't set the column;
+- a delete plus an insert that leave the count and the highest value the same;
+- a write that commits late: the column holds the time the write set it, not the time it committed, so a long transaction that commits after a fetch has already moved on raises nothing. The trigger doesn't help here;
+- writes that don't set the column in the order they reach the server, such as an application on two hosts whose clocks differ;
+- a clock that steps by more than a second between two fetches. A `timestamptz` is an absolute time, so daylight saving doesn't move it; a `timestamp` in local time misses updates in the hour after the clocks go back.
+
+The sample's trigger, which sets the column from the database's clock at microsecond precision, rules out the first and the fourth. A version number taken from a sequence would too. Nothing in the column can rule out a delete plus an insert or a late commit, so run a **forced fetch** now and then, for example from a nightly cron job: `wp flux-importer fetch <source> --force` always runs the query on a direct source and reads everything, with no step limit. Through Flux Relay it doesn't: see [below](#through-flux-relay).
+
 ## The 20-second step
 
 A direct database fetch can't be split across web requests, so it runs whole in **one step** of the site's time budget, 20 seconds by default. When the step runs out, the fetch fails with `TIMEOUT`. Narrow the query to the columns and rows the import maps, add a watermark column so most fetches skip it, or read the query through Flux Relay, which has no step limit.
@@ -210,18 +224,23 @@ A direct database fetch can't be split across web requests, so it runs whole in 
 <Steps>
 
 1. Start Relay with that connection, as the [SQL Server guide](/guides/import-sql-server-into-wordpress/#set-up-flux-relay) shows: one `relay.json`, a public HTTPS address and a token.
-2. In WordPress, choose **Add a source** and, under **Kind**, **Database through Flux Relay**. Give it a name, the **Relay address** (`https://relay.example.com`), the **Connection name** (`articles`) and the **Token**.
+2. In WordPress, choose **Add a source** and, under **Kind**, **Database through Flux Relay**. Name it Magazine articles (Relay), since it must differ from the direct source's name, and give the **Relay address** (`https://relay.example.com`), the **Connection name** (`articles`) and the **Token**.
 3. Choose **Save**. Saving checks that Relay answers, takes the token and has the connection, then says "Saved Magazine articles (Relay)." and that `articles` is ready to fetch.
 
 </Steps>
 
 The rows Relay serves are byte for byte what the direct source reads, so the template from the wizard works on the Relay source unchanged: pick it in a new schedule with the Relay source. On a production site the Relay address must be public HTTPS. See [Allowed hosts](/wordpress/guides/url-sources/#allowed-hosts).
 
+Two things change once the query runs in Relay:
+
+- **Changes wait for Relay's refresh.** Relay runs the query every `refreshMinutes` minutes, 60 by default, and serves its last result in between, so **Run now** right after a change in the database imports nothing new.
+- **`--force` doesn't reach the database.** On a Relay source it only downloads Relay's staged file again, and Relay itself has no forced fetch: its watermark check runs on every refresh. When a connection serves stale rows, change one of its settings that doesn't change the result, such as `pageSize`, and restart Relay. Its next fetch then runs the query.
+
 ## Limits and gotchas
 
 - **Name every computed column.** PostgreSQL names `SELECT 1` as `?column?`, and two columns with one name fail with `QUERY_FAILED`. Use `AS`.
-- **Types.** `numeric` arrives as a string with its exact digits, and a number mapping reads it. `json` and `jsonb` arrive as JSON. Arrays and composite types fail: wrap them in `to_jsonb(col)`. `money` fails too: cast it to `numeric`. `timestamp` has no timezone, so set the **Timezone** in a date mapping's details. The full list is in [What the query produces](/emdash/pro/connectors/#what-the-query-produces).
-- **Time and size.** 15 seconds to connect, the 20-second step for the query, and 120 seconds for the whole fetch. PostgreSQL gets the time left as its statement timeout. The result can be up to the site's upload limit.
+- **Types.** `numeric` arrives as a string with its exact digits, and a number mapping reads it. `json` and `jsonb` arrive as JSON. Arrays and composite types fail: wrap them in `to_jsonb(col)`. `money` fails too: cast it to `numeric`. `timestamp` has no timezone, so set the **Timezone** in a date mapping's details. The full list is in the [connector reference](/wordpress/pro/connectors/).
+- **Time and size.** A direct fetch has at most 15 seconds to connect, and the whole fetch, connection and watermark check included, has to finish within the 20-second step. PostgreSQL gets the time left as its statement timeout. The result can be up to the site's upload limit.
 - **UTF-8 only.** The session reads UTF-8, and a query that changes `client_encoding` fails.
 - **Missing entries only touch the template's own posts.** When more than 25% of them would go, the run leaves them all alone, and a schedule pauses. See [Missing entries](/wordpress/guides/missing-entries/).
 
