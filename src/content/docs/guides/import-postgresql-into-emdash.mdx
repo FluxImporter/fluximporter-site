@@ -1,0 +1,275 @@
+---
+title: Import a PostgreSQL database into EmDash
+description: How to import rows from a PostgreSQL table into an EmDash collection with Flux Importer Pro, HTML bodies included, over TLS with a read-only role, and keep the entries in step on a schedule.
+lede: Connect EmDash to PostgreSQL, write one SELECT, and map its columns to a collection, HTML bodies turned into Portable Text on the way. A schedule then runs it every hour, and a watermark column lets it skip the query when nothing changed.
+platform: emdash
+plan: pro
+integration: postgresql
+published: 2026-12-23
+updated: 2026-12-23
+sidebar:
+  label: PostgreSQL into EmDash
+  order: 15
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: EmDash can run on PostgreSQL. Is this the same thing?
+    a: No. EmDash can keep its own content in PostgreSQL, set with its database adapter. This guide is about another database, such as an old CMS, a product system or a data warehouse, whose rows you want as EmDash entries. The two can even be the same server, as long as the import reads its own tables with its own role.
+  - q: Does EmDash connect to PostgreSQL directly?
+    a: On Node, yes. Flux Importer Pro's PostgreSQL source runs your query from the site's server, over verified TLS by default. On Cloudflare Workers and in sandboxed sites it can't, because they only make HTTPS requests. There, Flux Relay 1.1.0 or later runs the query next to the database and the site reads the rows over HTTPS.
+  - q: Can I import from PostgreSQL without Pro?
+    a: Yes, as a file. psql's \copy writes a query's result as CSV, which the free plugin's wizard imports. If a script publishes that CSV at a URL, a free URL source and a schedule keep the entries in step. Pro adds the live connection, so there is no export step.
+  - q: Why does a column of the query fail with QUERY_FAILED?
+    a: Some types have no single JSON form. Arrays, composite and range types, geometric types and money are refused, naming the column. Wrap an array or a composite in to_jsonb() to get JSON, and cast money to numeric.
+  - q: Does the watermark catch every change?
+    a: No. It compares the row count and the column's highest value with the last fetch. It misses an update that doesn't set the column, a delete plus an insert that leave both the same, and a write that commits late. A trigger that sets the column to clock_timestamp() on every update catches the rest. A forced fetch through the API always runs the query.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideAnimation from "../../../components/guides/GuideAnimation.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import ConnectPoster from "../../../assets/guides/import-postgresql-into-emdash/connect-poster.png";
+import ConnectAnimation from "../../../assets/guides/import-postgresql-into-emdash/connect.webp";
+import MapPoster from "../../../assets/guides/import-postgresql-into-emdash/map-poster.png";
+import MapAnimation from "../../../assets/guides/import-postgresql-into-emdash/map.webp";
+import RunPoster from "../../../assets/guides/import-postgresql-into-emdash/run-poster.png";
+import RunAnimation from "../../../assets/guides/import-postgresql-into-emdash/run.webp";
+import SourceLight from "../../../assets/guides/import-postgresql-into-emdash/source-light.png";
+import SourceDark from "../../../assets/guides/import-postgresql-into-emdash/source-dark.png";
+import SourceStepLight from "../../../assets/guides/import-postgresql-into-emdash/source-step-light.png";
+import SourceStepDark from "../../../assets/guides/import-postgresql-into-emdash/source-step-dark.png";
+import MapLight from "../../../assets/guides/import-postgresql-into-emdash/map-light.png";
+import MapDark from "../../../assets/guides/import-postgresql-into-emdash/map-dark.png";
+import SyncLight from "../../../assets/guides/import-postgresql-into-emdash/sync-light.png";
+import SyncDark from "../../../assets/guides/import-postgresql-into-emdash/sync-dark.png";
+
+## The short answer
+
+EmDash keeps its content in its own database, and its importers read files. To bring rows from a PostgreSQL table into EmDash, and keep them up to date, use [Flux Importer Pro](/emdash/pro/):
+
+1. Add a **PostgreSQL** source with the connection details, a `SELECT` and, if the table has one, a watermark column.
+2. Import it once in the wizard. Each row becomes an entry, with its columns mapped to fields. Save the mapping as a template.
+3. Create a **schedule** that runs the template on the source every hour.
+
+The query's rows arrive as JSON Lines, one object per row, with the column names as keys. Every run shows in the **Jobs** tab with what it created, updated and unpublished.
+
+This is about content held in another PostgreSQL database. EmDash itself can also run on PostgreSQL, but that only changes where EmDash keeps its own entries.
+
+<GuideCTA platform="emdash" plan="pro" placement="top" integration="postgresql" />
+
+<Aside type="note" title="What you need">
+	PostgreSQL is a Flux Importer Pro source, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.{" "}
+	When EmDash runs on <strong>Node</strong>, Pro connects to the database directly, as this guide shows. On <strong>Cloudflare Workers</strong>, and in EmDash's sandboxed sites, it goes through Flux Relay: see <a href="#on-cloudflare-workers">On Cloudflare Workers</a> below.
+</Aside>
+
+## Without Pro: export a CSV
+
+The free plugin already imports a database, as long as the database writes a file first. psql's `\copy` writes any query's result as CSV with a header row, on your own machine:
+
+```sh
+psql -U flux_reader -d magazine -c "\copy (SELECT slug, title, standfirst, body, section, published_at FROM articles WHERE status = 'published') TO 'articles.csv' WITH (FORMAT csv, HEADER)"
+```
+
+Upload `articles.csv` in **Imports → New import**. That is enough for a one-off move. To repeat it, a script has to export the file each time and put it somewhere the site can fetch, such as a URL that a free [URL source](/emdash/guides/url-sources/) reads on a schedule. Pro removes that step: the site runs the query itself.
+
+## Before you start
+
+- EmDash runs on Node 22.16 or later, with Flux Importer Pro [installed](/emdash/pro/install/) and its key activated under **Imports → Pro licence**.
+- `EMDASH_ENCRYPTION_KEY` is set, because the database password is stored encrypted.
+- The site's server can reach PostgreSQL on its port, 5432 by default. Private addresses are fine.
+- The site has an **Articles** collection with **Title** (string), **Standfirst** (text), **Body** (Portable Text) and **Section** (string) fields.
+
+## The sample database
+
+The example is a made-up gardening magazine's back catalogue: 12 articles in an `articles` table, one of them archived. Each body is HTML. [magazine.sql](/samples/magazine.sql) creates the `magazine` database, fills the table and adds a role, `flux_reader`, that can only read it. Run it with `psql -U postgres -f magazine.sql` on PostgreSQL 13 or later, after choosing your own password.
+
+`updated_at` is a `timestamptz` that a trigger sets on every update, from the database's clock:
+
+```sql
+CREATE FUNCTION touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at := clock_timestamp();
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER articles_touch BEFORE UPDATE ON articles
+  FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+```
+
+That makes it a safe watermark column, as the last section explains.
+
+## A role that can only read, over TLS
+
+The connector runs the query as written. It doesn't parse or rewrite it, so the role decides what the query can do. Give the source a role that can only read the table:
+
+```sql
+CREATE ROLE flux_reader LOGIN PASSWORD 'choose-a-password';
+GRANT CONNECT ON DATABASE magazine TO flux_reader;
+GRANT USAGE ON SCHEMA public TO flux_reader;
+GRANT SELECT ON articles TO flux_reader;
+```
+
+To limit where it can log in from, add a `hostssl` line for the role and the site server's address to `pg_hba.conf`. The query also runs in a read-only transaction, so a write fails, but that is a second line of defence.
+
+**Encrypt (TLS)** is on by default. The connection then requires TLS, and the server's certificate must lead to a trusted CA and name the host. For a server with a certificate from a private CA, paste the CA's certificate into **Extra CA certificates**. **Trust the server certificate** accepts a self-signed certificate, which protects against eavesdropping but not against a server pretending to be yours. With an IP address as the host, the certificate must name that address.
+
+## Add the source
+
+<Steps>
+
+1. Open **Imports** in the admin sidebar, then the **Sources** tab, and choose **Add a source**. Under **Kind**, choose **PostgreSQL**.
+2. Fill in the connection:
+   - **Name**: Magazine articles.
+   - **Host**: `pg.example.com`, without a scheme, port or path. **Port**: 5432, the default.
+   - **Database**: `magazine`.
+   - **User** and **Password**: the read-only role.
+   - **Encrypt (TLS)** stays on.
+3. Enter the **Query**: a `SELECT`, `VALUES`, `TABLE …` or `WITH … SELECT` that returns one result set.
+
+   ```sql
+   SELECT slug, title, standfirst, body, section, published_at, updated_at
+   FROM articles
+   WHERE status = 'published'
+   ```
+
+   `WHERE status = 'published'` keeps drafts and the archived article out.
+
+4. Set **Watermark column** to `updated_at`.
+5. Choose **Save**, then **Fetch now** on the source's row. It says "New content fetched.", and the row shows "PostgreSQL · pg.example.com".
+
+</Steps>
+
+<GuideAnimation
+	alt="Adding a PostgreSQL source in EmDash: the Kind, name, host pg.example.com, database magazine, user flux_reader, a hidden password, the query and the watermark column updated_at, then Save and Fetch now, which fetches 4.7 kB"
+	poster={ConnectPoster}
+	animation={ConnectAnimation}
+	caption="Adding the source and fetching it once."
+/>
+
+<AdminScreenshot
+	alt="the Add a source dialog with PostgreSQL chosen: host pg.example.com, port 5432, database magazine, user flux_reader, a hidden password, Encrypt (TLS) ticked, no extra CA, the query, 1000 rows per read and the watermark column updated_at"
+	light={SourceLight}
+	dark={SourceDark}
+	maxWidth={560}
+	caption="The PostgreSQL source: the connection, TLS, the query and the watermark column."
+/>
+
+The password is saved as a secret credential, here `magazine-articles-password`. It is encrypted and never shown again. The connector sets the connection itself, so `PG*` environment variables and `~/.pgpass` on the site's server don't change it.
+
+## Import the rows
+
+<Steps>
+
+1. **Choose the source.** Choose **New import**, open the **Saved source** tab and choose **Use** next to Magazine articles (PostgreSQL). The rows are JSON Lines, so **Format** should read **JSON Lines**. If it shows CSV, choose JSON Lines. The sample says "11 records · 7 keys".
+
+   <AdminScreenshot
+   	alt="the Source step reading the Magazine articles source as JSON Lines: 11 records and 7 keys, with slug, title, standfirst, body as HTML, section, published_at and updated_at"
+   	light={SourceStepLight}
+   	dark={SourceStepDark}
+   	caption="Each column of the query is a key. body holds HTML."
+   />
+
+2. **Pick the collection.** Choose **Next: Target** and pick **Articles**.
+
+3. **Check the mapping.** Choose **Next: Map**. Name matching maps `title`, `standfirst`, `body` and `section` to their fields, and `published_at` to **Published date**. It guesses `slug` for the **Key** and flags the guess: the slug is unique, so keep it. Then:
+   - Select **Slug** and choose `slug` as its source key, so each entry keeps its old address.
+   - Select **Body**: its mapping type is **Portable Text**, with **Source format** set to **HTML**. The headings and paragraphs of each body become Portable Text blocks.
+   - `published_at` is a `timestamptz`, so it arrives in UTC, such as `2026-10-04T07:30:00.000Z`, and needs no timezone.
+
+   <GuideAnimation
+   	alt="The EmDash wizard reading the saved PostgreSQL source as JSON Lines, choosing the Articles collection, mapping slug to the Slug field, and selecting Body, which reads HTML into Portable Text"
+   	poster={MapPoster}
+   	animation={MapAnimation}
+   	caption="From the saved source to the mapping."
+   />
+
+   <AdminScreenshot
+   	alt="the Map step for Articles: slug as the key and the Slug, published_at as Published date, and title, standfirst, body and section matched by name; Body is selected, with the Portable Text mapping type and HTML as the source format"
+   	light={MapLight}
+   	dark={MapDark}
+   	caption="One row becomes one entry. The HTML body becomes Portable Text."
+   />
+
+4. **Choose the options.** Choose **Next: Options**. Tick **Save as template** and name it Articles from PostgreSQL. Under **Missing from the feed**, choose **Unpublish them**: an article that leaves the query's result, because it was archived, is taken off the site.
+
+5. **Check the dry run, then run it.** **Next: Preview** says "Dry run of 11 records. Nothing is written yet." and **11 to create**. **Run import** ends with "Import complete." and **11 created**.
+
+   <GuideAnimation
+   	alt="The Preview step with a dry run of 11 records and 11 to create, then Run import, ending with Import complete and 11 created"
+   	poster={RunPoster}
+   	animation={RunAnimation}
+   	caption="The dry run, then the import."
+   />
+
+</Steps>
+
+## Keep it in sync
+
+Open the **Schedules** tab and choose **New schedule**. Pick the template and the source, choose **Hourly**, and set the **Minute past the hour**. See [Schedules](/emdash/guides/schedules/) for every setting.
+
+To try it, retitle one article and archive another:
+
+```sql
+UPDATE articles SET title = 'Tulips in pots, three layers deep' WHERE slug = 'tulips-in-pots';
+UPDATE articles SET status = 'archived' WHERE slug = 'winter-salad-leaves';
+```
+
+The trigger moves `updated_at` on both rows. The schedule's next run (or **Run now**) imports **1 updated**, **1 unpublished** and **9 unchanged**.
+
+<AdminScreenshot
+	alt="the Run step of the scheduled import: Import complete, 1 updated, 1 unpublished, 9 unchanged"
+	light={SyncLight}
+	dark={SyncDark}
+	caption="The scheduled run retitled one article and unpublished the archived one."
+/>
+
+Every run can be [rolled back](/emdash/guides/rollback/) from the **Jobs** tab.
+
+## Skip the query when nothing changed
+
+Without a watermark, every scheduled run executes the whole query and compares the result with the last one. With **Watermark column** set, the connector first asks for the row count and the column's highest value over the query. When both match the last fetch, the query doesn't run, and the schedule says "The feed had not changed, so nothing was imported."
+
+- **Use a column the database sets.** A `timestamptz` that a trigger sets to `clock_timestamp()`, as in the sample, records every change from one clock. A time the application computes and writes later is riskier, because rows can arrive out of order. A `date` column works but skips only 25 hours after the last change. `time` and `timetz` can't be a watermark.
+- **After a change, the query runs on the next two fetches** before one is skipped. That covers writes in the same second as the last one.
+- **It can miss** an update that doesn't set the column, a delete plus an insert that leave the count and the highest value the same, and a write that commits late. A forced fetch, through [`sources/fetch`](/emdash/reference/api/sources/#sourcesfetch) with `force`, always runs the query.
+- **The check costs about one run of the query** on the server, without sending rows. Set a watermark only where most runs find nothing new.
+- **The query can't end in `;`** once a watermark is set, because the connector wraps it.
+
+## On Cloudflare Workers
+
+Workers can only make HTTPS requests, so the site can't open a PostgreSQL connection. [Flux Relay](/emdash/pro/relay/), a small Docker service you run next to the database, runs the same query on a timetable and serves the rows over HTTPS. PostgreSQL needs Relay 1.1.0 or later. The connection in `relay.json` takes the same settings, the watermark included:
+
+```json
+"articles": {
+  "kind": "postgres",
+  "host": "pg.internal.example.com",
+  "database": "magazine",
+  "user": "flux_reader",
+  "password": { "env": "MAGAZINE_DB_PASSWORD" },
+  "query": "SELECT slug, title, standfirst, body, section, published_at, updated_at FROM articles WHERE status = 'published'",
+  "watermark": "updated_at"
+}
+```
+
+The site then reads `https://relay.example.com/v1/sources/articles` as a URL source with the token as a credential, and the rest of this guide is the same. [Import from a private database or file server on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/) walks through it.
+
+## Limits and gotchas
+
+- **Name every computed column.** PostgreSQL names `SELECT 1` as `?column?`, and two columns with one name fail with `QUERY_FAILED`. Use `AS`.
+- **Exact numbers arrive as text.** `numeric` comes as a string, such as `"9.50"`, and so does an `int8` outside JavaScript's safe range. Set the field's mapping type to **Number**. The full list is in [What the query produces](/emdash/pro/connectors/#what-the-query-produces).
+- **Types without a JSON form.** Arrays, composite and range types, geometric types and `tsvector` fail with `QUERY_FAILED`: `to_jsonb(col)` embeds them as JSON. `money` fails too, because its text depends on the server's locale: cast it to `numeric`. `json` and `jsonb` arrive as JSON, not as strings.
+- **Dates.** `timestamp` has no timezone: set **Timezone** in the date mapping's details. `timestamptz` arrives in UTC. `infinity` and dates before year 1 fail: turn them into `NULL` with a `CASE`.
+- **UTF-8 only.** The session reads UTF-8, and the server converts other encodings. A query that changes `client_encoding` fails.
+- **Time and size.** 15 seconds to connect and log in, 120 seconds for the whole fetch. PostgreSQL gets the time left as its statement timeout, so a query the site gave up on stops. The result can be up to the site's `maxSourceBytes`, 50 MiB by default.
+- **Missing entries only touch the template's own entries.** When more than 25% of them would go, the run leaves them all alone. See [Missing entries](/emdash/guides/missing-entries/).
+
+## Questions
+
+<GuideFAQ />
+
+Every PostgreSQL setting is in the [connector reference](/emdash/pro/connectors/). For other sources, see the [integrations](/integrations/#postgresql) and the other [guides](/guides/).
+
+<GuideCTA platform="emdash" plan="pro" />
