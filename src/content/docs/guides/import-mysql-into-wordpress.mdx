@@ -1,6 +1,6 @@
 ---
 title: Import a MySQL or MariaDB database into WordPress
-description: How to import rows from a MySQL or MariaDB table into WordPress posts, a custom post type, custom fields and categories with Flux Importer Pro, then keep them in sync on a schedule without exporting files.
+description: Import rows from a MySQL or MariaDB table into WordPress posts or a custom post type, with custom fields and terms, and keep them in sync.
 lede: Connect WordPress to another MySQL or MariaDB database, write one SELECT, and map its rows to a custom post type with custom fields and categories. A schedule keeps the posts in step, and a watermark column lets it skip the query when nothing changed.
 platform: wordpress
 plan: pro
@@ -44,7 +44,7 @@ import Sync from "../../../assets/guides/import-mysql-into-wordpress/sync.png";
 
 ## The short answer
 
-WordPress runs on MySQL or MariaDB, but only on its own tables. Rows in another database, such as a shop system, a product catalogue or an old application, don't show up as posts by themselves. The usual answers are an SQL dump fed to a plugin, a CSV export, or a script that calls `wp_insert_post()`. Each one is a copy that goes stale.
+WordPress runs on MySQL or MariaDB, but only on its own tables. Rows in another database, such as a shop system, a product catalogue or an old application, don't show up as posts by themselves. The usual answers are an SQL dump fed to a plugin or a CSV export, which are copies that go stale, or a script around `wp_insert_post()` that you write and maintain yourself.
 
 With [Flux Importer Pro](/wordpress/pro/) the site reads the database itself:
 
@@ -64,7 +64,7 @@ With [Flux Importer Pro](/wordpress/pro/) the site reads the database itself:
 
 ## Without Pro: export a CSV
 
-The free plugin already imports a database, as long as the database writes a file first. Run the query in phpMyAdmin, MySQL Workbench or DBeaver, export the result as a CSV file with a header row, and upload it in **Flux Importer → Imports → New import**. The mapping is the same as below.
+The free plugin already imports a database, as long as the database writes a file first. Run the query in phpMyAdmin, MySQL Workbench or DBeaver, export the result as a CSV file with a header row, and upload it in **Flux Importer → Imports → New import**. The mapping is the same as below, and [the wizard docs](/wordpress/guides/wizard/) cover the file route in detail.
 
 That is enough for a one-off move. To repeat it, a script has to export the file each time and put it at a URL that a free [URL source](/wordpress/guides/url-sources/) reads on a schedule. Pro removes that step.
 
@@ -83,9 +83,9 @@ CREATE USER 'flux_reader'@'203.0.113.7' IDENTIFIED BY 'choose-a-password';
 GRANT SELECT ON shop.products TO 'flux_reader'@'203.0.113.7';
 ```
 
-Never reuse WordPress's own database user: it can write to every table of the site. The query also runs in a read-only transaction, so a write fails, but that is a second line of defence.
+If you ran `shop.sql`, it created `flux_reader@'%'`, which can log in from anywhere. Replace that account rather than adding a second one: `DROP USER 'flux_reader'@'%';` before the lines above, or `RENAME USER 'flux_reader'@'%' TO 'flux_reader'@'203.0.113.7';`. Never reuse WordPress's own database user: it can write to every table of the site. The query also runs in a read-only transaction, so a write fails, but that is a second line of defence.
 
-**Encrypt (TLS)** is on by default. The connection then requires TLS, and the server's certificate must lead to a CA in WordPress's bundle (`wp-includes/certificates/ca-bundle.crt`) or in **Extra CA certificates**, and must name the host. WordPress checks the name for an IP address too, so a verified connection to `10.0.0.5` needs a certificate that names that address. **Trust the server certificate** accepts a self-signed certificate, which protects against eavesdropping but not against a server pretending to be yours.
+**Encrypt (TLS)** is on by default. The connection then requires TLS, and the server's certificate must lead to a CA in WordPress's bundle (`wp-includes/certificates/ca-bundle.crt`) or in **Extra CA certificates**, and must name the host. WordPress checks the name for an IP address too, so a verified connection to `10.0.0.5`, or to `localhost` (which is `127.0.0.1`), needs a certificate that names that address. Use a host name the certificate names, or turn on **Trust the server certificate**. **Trust the server certificate** accepts a self-signed certificate, which protects against eavesdropping but not against a server pretending to be yours.
 
 ## Add the source
 
@@ -94,7 +94,7 @@ Never reuse WordPress's own database user: it can write to every table of the si
 1. Open **Flux Importer → Imports**, then **Sources**, and choose **Add a source**. Under **Kind**, choose **MySQL or MariaDB**.
 2. Fill in the connection:
    - **Name**: Product catalogue.
-   - **Host**: `db.example.com`, without a scheme, port or path. `localhost` connects over TCP to `127.0.0.1`, not through a socket. **Port**: 3306, the default.
+   - **Host**: `db.example.com`, without a scheme, port or path. `localhost` connects over TCP to `127.0.0.1`, not through a socket, and with **Encrypt** on the certificate must then name `127.0.0.1`. For a database on the web server, use the host name its certificate names, or tick **Trust the server certificate**. **Port**: 3306, the default.
    - **Database**: `shop`.
    - **User** and **Password**: the read-only user.
    - **Encrypt (TLS)** stays on.
@@ -198,10 +198,19 @@ Every run can be [rolled back](/wordpress/guides/rollback/) from the **Jobs** ta
 
 Without a watermark, every scheduled run executes the whole query and compares the result with the last one. With **Watermark column** set, the source first asks for the row count and the column's highest value over the query. When both match the last fetch, the query doesn't run, and the schedule says "The feed had not changed, so nothing was imported."
 
-- **Use a column the database sets.** `DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)`, as in the sample, records every change to the microsecond. Plain `ON UPDATE CURRENT_TIMESTAMP` keeps whole seconds. A `DATE` column skips only 25 hours after the last change, and `TIME` and `YEAR` can't be a watermark.
+- **Use a column the database sets.** `DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)`, as in the sample, records every change to the microsecond from one clock. Plain `ON UPDATE CURRENT_TIMESTAMP` keeps whole seconds. A version number taken from a sequence works too. A `DATE` column skips only 25 hours after the last change, and `TIME` and `YEAR` can't be a watermark.
 - **After a change, the query runs on the next two fetches** before one is skipped.
-- **It can miss** an update that doesn't set the column, a delete plus an insert that leave the count and the highest value the same, and a write that commits late. A column in local time, such as WordPress's own `post_modified`, also misses changes in the hour after the clocks go back. `wp flux-importer fetch <source> --force` always runs the query.
 - **The check costs about one run of the query**, without sending rows, and it counts against the same step. Set a watermark only where most runs find nothing new. A watermarked query can't end in `;`.
+
+The check catches an insert, an update that raises the highest value, and a delete, which changes the count. Until a later change that it does catch, it **misses**:
+
+- an update that doesn't set the column;
+- a delete plus an insert that leave the count and the highest value the same;
+- a write that commits late: the column holds the time the write set it, not the time it committed, so a long transaction that commits after a fetch has already moved on raises nothing;
+- writes that don't set the column in the order they reach the server, such as an application on two hosts whose clocks differ;
+- a clock that steps by more than a second between two fetches, and daylight saving time. `CURRENT_TIMESTAMP` fills a `DATETIME` in the server's time zone, and a column in local time, such as WordPress's own `post_modified`, misses changes in the hour after the clocks go back. Run the database in UTC to avoid it.
+
+A column the database sets rules out the first and the fourth. For the rest, run a **forced fetch** now and then, for example from a nightly cron job: `wp flux-importer fetch <source> --force` always runs the query and reads everything, and it has no step limit.
 
 ## The 20-second step, and Flux Relay
 
@@ -225,13 +234,16 @@ Relay also helps when the web server can't reach the database at all, such as a 
 }
 ```
 
-In WordPress, add it under **Sources → Add a source → Database through Flux Relay**, with Relay's address, the connection name and a token. The [SQL Server guide](/guides/import-sql-server-into-wordpress/#set-up-flux-relay) shows the whole Relay setup, which is the same for every database.
+In WordPress, add it under **Sources → Add a source → Database through Flux Relay**, with Relay's address, the connection name and a token. The [SQL Server guide](/guides/import-sql-server-into-wordpress/#set-up-flux-relay) shows the whole Relay setup, which is the same for every database. Two things change once the query runs in Relay:
+
+- **Changes wait for Relay's refresh.** Relay runs the query every `refreshMinutes` minutes, 60 by default, and serves its last result in between, so **Run now** right after a change in the database imports nothing new.
+- **`--force` doesn't reach the database.** On a Relay source it only downloads Relay's staged file again, and Relay itself has no forced fetch: its watermark check runs on every refresh. When a connection serves stale rows, change one of its settings that doesn't change the result, such as `pageSize`, and restart Relay. Its next fetch then runs the query.
 
 ## Limits and gotchas
 
 - **One `SELECT`, one result set.** A `CALL` fails with `QUERY_FAILED`, and so does an `UPDATE`. Read from a view if the logic is complex.
-- **Types.** `DECIMAL` arrives as a string with its exact digits, and a number mapping reads it. `DATETIME` has no timezone: set the **Timezone** in a date mapping's details. `TIMESTAMP` arrives in UTC. Geometry columns fail: convert them with `ST_AsText(col)`. The full list is in [What the query produces](/emdash/pro/connectors/#what-the-query-produces).
-- **Time and size.** 15 seconds to connect, the 20-second step for the query, and 120 seconds for the whole fetch. The result can be up to the site's upload limit.
+- **Types.** `DECIMAL` arrives as a string with its exact digits, and a number mapping reads it. `DATETIME` has no timezone: set the **Timezone** in a date mapping's details. `TIMESTAMP` arrives in UTC. Geometry columns fail: convert them with `ST_AsText(col)`. The full list is in the [connector reference](/wordpress/pro/connectors/).
+- **Time and size.** A direct fetch has at most 15 seconds to connect, and the whole fetch, connection and watermark check included, has to finish within the 20-second step. The result can be up to the site's upload limit.
 - **MySQL 8 without TLS** sends the password using the server's RSA key, which PHP fetches only when **Encrypt** is off. Keep it on.
 - **Missing entries only touch the template's own posts.** Products written by hand, or by another import, are never trashed. When more than 25% of the template's posts would go, the run leaves them all alone, and a schedule pauses. See [Missing entries](/wordpress/guides/missing-entries/).
 
