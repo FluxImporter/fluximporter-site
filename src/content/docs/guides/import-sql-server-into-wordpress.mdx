@@ -5,7 +5,7 @@ lede: Run a SQL Server query next to the database with Flux Relay, read its rows
 platform: wordpress
 plan: pro
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-23
 sidebar:
   label: Import a SQL Server database
   order: 11
@@ -13,13 +13,13 @@ tableOfContents:
   maxHeadingLevel: 2
 faq:
   - q: Can WordPress connect to SQL Server directly?
-    a: Flux Importer never opens a database connection from the WordPress site. Flux Relay, a small service you run near the database, runs your query and serves the rows over HTTPS, and the site fetches them like any other feed. The database itself never has to be reachable from the web server.
+    a: No. WordPress reads SQL Server through Flux Relay, a small service you run near the database, which runs your query and serves the rows over HTTPS. The site fetches them like any other feed, so the database never has to be reachable from the web server. Flux Importer Pro does connect directly from the site's PHP to MySQL, MariaDB and PostgreSQL.
   - q: Does it work with Windows authentication?
     a: No. Relay logs in with SQL Server authentication, a login and a password. Create a SQL Server login that can only read the tables the query uses.
   - q: How quickly does a change in the database reach WordPress?
     a: Two timers add up. Relay runs the query every refreshMinutes minutes, 60 by default, and the WordPress schedule fetches Relay's latest result on its own timetable. With Relay at 15 minutes and an hourly schedule, a change can take up to about 75 minutes, plus the few minutes WP-Cron takes to start a run. Run now, or a webhook from another system, starts the WordPress side without waiting for its timetable.
   - q: Can I import from MySQL or PostgreSQL the same way?
-    a: Not yet. Relay connects to SQL Server, and to FTP, FTPS and SFTP servers. MySQL and PostgreSQL are planned. A database that can export a CSV or JSON file to a server or a URL can be imported with the other sources already.
+    a: Yes, and usually without Relay. Flux Importer Pro's MySQL or MariaDB and PostgreSQL sources run the query from the site's PHP and import the rows the same way, as JSON Lines. Use Relay when the site's PHP has no extension for the database, when the query doesn't finish within one step of the site's time limit, or when the web server can't reach the database. The Flux Importer Pro docs, linked below, give their settings.
   - q: Does Flux Relay use one of my licence's sites?
     a: No. A Relay instance never uses a seat. It does need a Flux Importer Pro licence key, which it checks when it starts and once a day.
 ---
@@ -41,7 +41,7 @@ import Sync from "../../../assets/guides/import-sql-server-into-wordpress/sync.p
 WordPress keeps its own data in MySQL or MariaDB, and its importers read files. To bring rows from a SQL Server database into WordPress, and keep them up to date, you need something that runs the query and hands the result to the site. With Flux Importer that is three pieces:
 
 1. **Flux Relay**, a small Docker service next to the database, runs your `SELECT` every few minutes and serves the rows as JSON Lines over HTTPS.
-2. **Flux Importer Pro** adds a **SQL Server (through Flux Relay)** source to the WordPress admin, which checks Relay and saves it as a feed.
+2. **Flux Importer Pro** adds a **Database through Flux Relay (SQL Server, MySQL, PostgreSQL)** source to the WordPress admin, which checks Relay and saves it as a feed.
 3. **Flux Importer**, the free plugin, maps each row to a post, with custom fields and categories, shows a dry run, imports, and repeats on a schedule.
 
 The site never connects to the database. It only makes HTTPS requests to Relay, which is why Relay needs **a public HTTPS address**.
@@ -110,7 +110,7 @@ Its log says it is serving, then `parts: fetched query.jsonl`. Every option is i
 
 <Steps>
 
-1. **Add the source.** Open **Flux Importer → Imports**, then **Sources**, and choose **Add a source**. Under **Kind**, choose **SQL Server (through Flux Relay)**. Give it a **Name** (Parts catalogue), the **Relay address** (`https://relay.example.com`), the **Connection name** (`parts`) and the **Token**.
+1. **Add the source.** Open **Flux Importer → Imports**, then **Sources**, and choose **Add a source**. Under **Kind**, choose **Database through Flux Relay (SQL Server, MySQL, PostgreSQL)**. Give it a **Name** (Parts catalogue), the **Relay address** (`https://relay.example.com`), the **Connection name** (`parts`) and the **Token**.
 
    <AdminScreenshot
    	alt="the Add a source dialog with SQL Server (through Flux Relay) chosen, the Relay address https://relay.example.com, the connection name parts and a hidden token"
@@ -127,7 +127,7 @@ Its log says it is serving, then `parts: fetched query.jsonl`. Every option is i
    	caption="What it saved: a feed of Relay's address, and the token as a credential."
    />
 
-   What it saves is a plain feed of `https://relay.example.com/v1/sources/parts`, and the token as a credential that is sent as `Authorization: Bearer …`. The token is stored encrypted and never shown again. See [SQL Server through Flux Relay](/wordpress/pro/relay/) for every check and error.
+   What it saves is a plain feed of `https://relay.example.com/v1/sources/parts`, and the token as a credential that is sent as `Authorization: Bearer …`. The token is stored encrypted and never shown again. See [Databases through Flux Relay](/wordpress/pro/relay/) for every check and error.
 
 </Steps>
 
@@ -203,6 +203,8 @@ When nothing changed in the database, Relay's result is the same file, and the r
 ## Questions
 
 <GuideFAQ />
+
+MySQL, MariaDB and PostgreSQL connect directly from the site's PHP: see [FTP, SFTP and databases](/wordpress/pro/connectors/#mysql-and-mariadb) for their settings, the PHP extensions they need, the one-step limit and the watermark.
 
 The same wizard reads files too: see [Import CSV, JSON, XML and Excel into EmDash](/guides/import-csv-json-xml-excel-into-emdash/) for EmDash, and [Import files from SFTP or FTP into WordPress on a schedule](/guides/import-sftp-ftp-files-into-wordpress/) for files on a server. On EmDash, see [Import a SQL Server database into EmDash](/guides/import-sql-server-into-emdash/).
 

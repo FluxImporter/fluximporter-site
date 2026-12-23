@@ -17,7 +17,7 @@ export const FAQ: Faq[] = [
 		id: "pro-includes",
 		question: "What does Pro include?",
 		answer: [
-			"Everything in the free Core plugin, plus the paid connectors on EmDash and WordPress (FTP, FTPS and SFTP file servers, and SQL Server; MySQL and PostgreSQL are planned, as are integrations for Google Sheets, Airtable, Notion and more), Flux Relay, the Pro operations features as they're built, and updates and email support while your licence is active.",
+			"Everything in the free Core plugin, plus the paid connectors on EmDash and WordPress (FTP, FTPS and SFTP file servers, and SQL Server, MySQL, MariaDB and PostgreSQL databases; integrations for Google Sheets, Airtable, Notion and more are planned), Flux Relay, the Pro operations features as they're built, and updates and email support while your licence is active.",
 		],
 	},
 	{
@@ -66,7 +66,7 @@ export const FAQ: Faq[] = [
 		id: "platforms",
 		question: "Do the connectors work on WordPress, Cloudflare Workers or in sandboxed plugins?",
 		answer: [
-			"It depends on the source. HTTPS sources work everywhere. On EmDash, file servers and SQL Server connect directly on Node, and through Flux Relay on Cloudflare Workers and from sandboxed plugins. On WordPress, file servers connect directly and SQL Server goes through Flux Relay.",
+			"It depends on the source. HTTPS sources work everywhere. On EmDash, file servers and databases connect directly on Node, and through Flux Relay on Cloudflare Workers and from sandboxed plugins. On WordPress, file servers, MySQL and PostgreSQL connect directly, and SQL Server goes through Flux Relay.",
 		],
 		link: { text: "See which sources work where", href: "#platforms" },
 	},

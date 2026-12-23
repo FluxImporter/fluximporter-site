@@ -1,11 +1,11 @@
 ---
 title: Import from a private database or file server into EmDash on Cloudflare Workers
 description: An EmDash site on Cloudflare Workers can only make HTTPS requests. Run Flux Relay next to your SQL Server database or SFTP server, and import its data on a schedule as an ordinary URL source.
-lede: A Worker can't open a SQL Server or SFTP connection, and it won't fetch from a private address. Flux Relay runs next to the server, makes the connection on a schedule, and serves the result over HTTPS for the site to import.
+lede: A Worker can't open a database or SFTP connection, and it won't fetch from a private address. Flux Relay runs next to the server, makes the connection on a schedule, and serves the result over HTTPS for the site to import.
 platform: emdash
 plan: pro
 published: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sidebar:
   label: Private servers on Workers
   order: 10
@@ -15,7 +15,7 @@ faq:
   - q: Do I need Flux Importer Pro on the Workers site?
     a: No. The site reads Relay with the free importer's URL source and a credential. Relay is the Pro part. It needs a Flux Importer Pro licence key, but a Relay instance doesn't use one of your licence's sites.
   - q: Which servers can Relay connect to?
-    a: SQL Server, and FTP, FTPS and SFTP servers, with the same settings as the Pro connectors on Node. One Relay can serve several connections, each at its own address. MySQL and PostgreSQL are planned.
+    a: SQL Server, MySQL, MariaDB and PostgreSQL databases, and FTP, FTPS and SFTP servers, with the same settings as the Pro connectors on Node. One Relay can serve several connections, each at its own address. MySQL, MariaDB and PostgreSQL need Relay 1.1.0 or later.
   - q: Why can't the Worker reach my server through a private address?
     a: Workers can only make HTTPS requests, and the importer refuses private and loopback addresses for URL sources in production, to protect your own network. Relay needs a public host name with a valid certificate, served by Relay itself or by a reverse proxy or tunnel in front of it.
   - q: How fresh is the data?
@@ -43,7 +43,7 @@ import SyncDark from "../../../assets/guides/import-private-database-file-server
 
 ## The short answer
 
-An EmDash site on Cloudflare Workers runs in a sandbox that can only make HTTPS requests. It can't open a SQL Server, SFTP or FTP connection. Flux Importer Pro therefore adds no direct connectors on Workers. Instead:
+An EmDash site on Cloudflare Workers runs in a sandbox that can only make HTTPS requests. It can't open a SQL Server, MySQL, PostgreSQL, SFTP or FTP connection. Flux Importer Pro therefore adds no direct connectors on Workers. Instead:
 
 1. **Flux Relay**, a small Docker service, runs next to your database or file server. It makes the connection every few minutes and keeps the latest result.
 2. Relay serves that result over **HTTPS**, at a public host name, to anyone who sends one of its Bearer tokens.

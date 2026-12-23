@@ -118,7 +118,7 @@ On a user target, the [user meta rules](/wordpress/guides/taxonomies/#user-meta-
 
 ### `flux_importer/source_setups`
 
-Adds setup options to the Sources dialog's **Kind** list, after the source kinds: a form whose values an add-on's own REST route turns into a source of a kind that already exists. Flux Importer Pro's **SQL Server (through Flux Relay)** is one. The plugin's `HOOKS.md` describes the entry's shape.
+Adds setup options to the Sources dialog's **Kind** list, after the source kinds: a form whose values an add-on's own REST route turns into a source of a kind that already exists. Flux Importer Pro's **Database through Flux Relay (SQL Server, MySQL, PostgreSQL)** is one. The plugin's `HOOKS.md` describes the entry's shape.
 
 ### Other filters
 

@@ -14,7 +14,7 @@ You need a licence key to install Flux Importer Pro: the package downloads only 
 
 - Everything the [free importer needs](/emdash/#requirements): EmDash, Astro, `@astrojs/react` and `@cloudflare/kumo`.
 - A Flux Importer Pro **licence key**, which looks like `FLUX-7K2QD-0M4XR-PZ9TB-3HC1W`. It comes in your purchase email.
-- For the FTP, FTPS, SFTP and SQL Server connectors to run on your own site: **Node 22.16** or later. A site on Cloudflare Workers, or a sandboxed plugin, can't open those connections. [See below](#workers-and-sandboxed-sites).
+- For the FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB and PostgreSQL connectors to run on your own site: **Node 22.16** or later. A site on Cloudflare Workers, or a sandboxed plugin, can't open those connections. [See below](#workers-and-sandboxed-sites).
 - `EMDASH_ENCRYPTION_KEY` set on the site, because the licence key and the connectors' passwords are stored encrypted. See [the encryption key](/emdash/guides/url-sources/#the-encryption-key).
 
 ## Install in four steps
@@ -139,7 +139,7 @@ Install from the committed file in CI, so no key is needed there. To update, dow
 
 ## Workers and sandboxed sites
 
-A site on Cloudflare Workers, and an EmDash sandboxed plugin, can only make HTTPS requests. They can't open an FTP, SFTP or SQL Server connection, so Pro registers no direct connectors there: its Workers build holds no connector or driver code.
+A site on Cloudflare Workers, and an EmDash sandboxed plugin, can only make HTTPS requests. They can't open an FTP, SFTP or database connection, so Pro registers no direct connectors there: its Workers build holds no connector or driver code.
 
 Read the connection through [Flux Relay](/emdash/pro/relay/) instead. Relay runs next to your file server or database, makes the connection, and serves the file over HTTPS. The site reads it as an ordinary [URL source](/emdash/guides/url-sources/) with a credential, which the free importer already supports, and Relay checks its own licence. A site that only reads from Relay needs no Pro package at all.
 
