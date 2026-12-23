@@ -1,0 +1,256 @@
+---
+title: Import a MySQL or MariaDB database into WordPress
+description: Import rows from a MySQL or MariaDB table into WordPress posts or a custom post type, with custom fields and terms, and keep them in sync.
+lede: Connect WordPress to another MySQL or MariaDB database, write one SELECT, and map its rows to a custom post type with custom fields and categories. A schedule keeps the posts in step, and a watermark column lets it skip the query when nothing changed.
+platform: wordpress
+plan: pro
+integration: mysql-mariadb
+published: 2026-12-23
+updated: 2026-12-23
+sidebar:
+  label: Import a MySQL or MariaDB database
+  order: 16
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can WordPress read a MySQL database other than its own?
+    a: Yes, with Flux Importer Pro's MySQL or MariaDB source. It connects from the site's PHP through mysqli, the extension WordPress itself uses, runs your SELECT in a read-only transaction and imports the rows. It can be another database on the same server or a server elsewhere, over TLS.
+  - q: Do I need to upload an SQL dump?
+    a: No. The source connects to the live database and runs a query, so there is no dump, no file upload and no copy of the other database inside WordPress. Each run reads the current rows.
+  - q: What if the query takes longer than 20 seconds?
+    a: A database fetch runs in one step of the site's time budget, 20 seconds by default, and fails with TIMEOUT if it doesn't finish. Narrow the query to the columns and rows you map, add a watermark column so most runs skip it, or run it through Flux Relay, which has no step limit.
+  - q: Can I import from MySQL without Pro?
+    a: Yes, as a file. Export the query's result as CSV and upload it in the free plugin's wizard. If a script publishes that CSV at a URL, a free URL source and a schedule keep the posts in step. Pro adds the live connection.
+  - q: Is MariaDB supported as well as MySQL?
+    a: Yes. One source kind, MySQL or MariaDB, reads both, and it is tested against MySQL 8.4 and MariaDB 11.4. A MySQL json column arrives as JSON, while a MariaDB JSON column arrives as a string holding the JSON text.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import AdminScreenshot from "../../../components/docs/AdminScreenshot.astro";
+import GuideAnimation from "../../../components/guides/GuideAnimation.astro";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import { WORDPRESS_ORG_URL, WORDPRESS_RELEASE_URL } from "../../../site";
+import ConnectPoster from "../../../assets/guides/import-mysql-into-wordpress/connect-poster.png";
+import ConnectAnimation from "../../../assets/guides/import-mysql-into-wordpress/connect.webp";
+import MapPoster from "../../../assets/guides/import-mysql-into-wordpress/map-poster.png";
+import MapAnimation from "../../../assets/guides/import-mysql-into-wordpress/map.webp";
+import RunPoster from "../../../assets/guides/import-mysql-into-wordpress/run-poster.png";
+import RunAnimation from "../../../assets/guides/import-mysql-into-wordpress/run.webp";
+import Source from "../../../assets/guides/import-mysql-into-wordpress/source.png";
+import SourceStep from "../../../assets/guides/import-mysql-into-wordpress/source-step.png";
+import Map from "../../../assets/guides/import-mysql-into-wordpress/map.png";
+import Sync from "../../../assets/guides/import-mysql-into-wordpress/sync.png";
+
+## The short answer
+
+WordPress runs on MySQL or MariaDB, but only on its own tables. Rows in another database, such as a shop system, a product catalogue or an old application, don't show up as posts by themselves. The usual answers are an SQL dump fed to a plugin or a CSV export, which are copies that go stale, or a script around `wp_insert_post()` that you write and maintain yourself.
+
+With [Flux Importer Pro](/wordpress/pro/) the site reads the database itself:
+
+1. Add a **MySQL or MariaDB** source with the connection details, a `SELECT` and, if the table has one, a watermark column.
+2. Import it once in the wizard. Each row becomes a post in any post type, with custom fields and terms. Save the mapping as a template.
+3. Create a **schedule** that runs the template every hour.
+
+<GuideCTA platform="wordpress" plan="pro" placement="top" integration="mysql-mariadb" />
+
+<Aside type="note" title="What you need">
+	MySQL and MariaDB need Flux Importer Pro, a paid add-on whose sources need a licence key.{" "}
+	See <a href="/pricing/">Pricing</a> for the plans.{" "}
+	{WORDPRESS_ORG_URL
+		? <>Pro needs the free Flux Importer plugin, from <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
+		: <>Pro needs the free Flux Importer plugin, from its <a href={WORDPRESS_RELEASE_URL}>GitHub release</a> (the WordPress.org listing is in review).</>}
+</Aside>
+
+## Without Pro: export a CSV
+
+The free plugin already imports a database, as long as the database writes a file first. Run the query in phpMyAdmin, MySQL Workbench or DBeaver, export the result as a CSV file with a header row, and upload it in **Flux Importer → Imports → New import**. The mapping is the same as below, and [the wizard docs](/wordpress/guides/wizard/) cover the file route in detail.
+
+That is enough for a one-off move. To repeat it, a script has to export the file each time and put it at a URL that a free [URL source](/wordpress/guides/url-sources/) reads on a schedule. Pro removes that step.
+
+## The sample database
+
+The example is a made-up homeware shop: 12 products in a `shop.products` table, one of them discontinued. [shop.sql](/samples/shop.sql) creates the database, fills the table and adds a user, `flux_reader`, that can only read it. It runs on MySQL 8.0 or later and MariaDB 10.5 or later. Choose your own password first.
+
+The WordPress site has a **Products** post type with a **Product categories** taxonomy, as a theme or a plugin would register them. Each product becomes one post, its SKU is the import key, and its price and stock become custom fields.
+
+## A login that can only read, over TLS
+
+The source runs the query as written. It doesn't parse or rewrite it, so the login decides what the query can do. Give the source a user that can only `SELECT` the table, and, where you can, only from the web server's address:
+
+```sql
+CREATE USER 'flux_reader'@'203.0.113.7' IDENTIFIED BY 'choose-a-password';
+GRANT SELECT ON shop.products TO 'flux_reader'@'203.0.113.7';
+```
+
+If you ran `shop.sql`, it created `flux_reader@'%'`, which can log in from anywhere. Replace that account rather than adding a second one: `DROP USER 'flux_reader'@'%';` before the lines above, or `RENAME USER 'flux_reader'@'%' TO 'flux_reader'@'203.0.113.7';`. Never reuse WordPress's own database user: it can write to every table of the site. The query also runs in a read-only transaction, so a write fails, but that is a second line of defence.
+
+**Encrypt (TLS)** is on by default. The connection then requires TLS, and the server's certificate must lead to a CA in WordPress's bundle (`wp-includes/certificates/ca-bundle.crt`) or in **Extra CA certificates**, and must name the host. WordPress checks the name for an IP address too, so a verified connection to `10.0.0.5`, or to `localhost` (which is `127.0.0.1`), needs a certificate that names that address. Use a host name the certificate names, or turn on **Trust the server certificate**. **Trust the server certificate** accepts a self-signed certificate, which protects against eavesdropping but not against a server pretending to be yours.
+
+## Add the source
+
+<Steps>
+
+1. Open **Flux Importer → Imports**, then **Sources**, and choose **Add a source**. Under **Kind**, choose **MySQL or MariaDB**.
+2. Fill in the connection:
+   - **Name**: Product catalogue.
+   - **Host**: `db.example.com`, without a scheme, port or path. `localhost` connects over TCP to `127.0.0.1`, not through a socket, and with **Encrypt** on the certificate must then name `127.0.0.1`. For a database on the web server, use the host name its certificate names, or tick **Trust the server certificate**. **Port**: 3306, the default.
+   - **Database**: `shop`.
+   - **User** and **Password**: the read-only user.
+   - **Encrypt (TLS)** stays on.
+3. Enter the **Query**. It must return exactly one result set:
+
+   ```sql
+   SELECT sku, name, description, category, price, stock, updated_at
+   FROM products
+   WHERE active = 1
+   ```
+
+   `WHERE active = 1` keeps the discontinued product out.
+
+4. Set **Watermark column** to `updated_at` ([more below](#skip-the-query-when-nothing-changed)).
+5. Choose **Save**, then **Fetch now** on the source's row. The tab says "Fetched Product catalogue: new content."
+
+</Steps>
+
+<GuideAnimation
+	alt="Adding a MySQL or MariaDB source in WordPress: the Kind, name, host db.example.com, database shop, user flux_reader, a hidden password, the query and the watermark column, then Save and Fetch now, which reports new content"
+	poster={ConnectPoster}
+	animation={ConnectAnimation}
+	caption="Adding the source and fetching it once."
+/>
+
+<AdminScreenshot
+	alt="the Add a source dialog with MySQL or MariaDB chosen: host db.example.com, port 3306, database shop, user flux_reader, a hidden password, Encrypt (TLS) ticked, no extra CA, the query, 1000 rows per read and the watermark column updated_at"
+	light={Source}
+	maxWidth={560}
+	caption="The MySQL or MariaDB source: the connection, TLS, the query and the watermark column."
+/>
+
+The password is stored encrypted as a credential, here `product-catalogue-password`, and never shown again.
+
+## Import the rows
+
+<Steps>
+
+1. **Choose the source.** Choose **New import**, open the **Saved source** tab and choose **Use** next to Product catalogue. The rows are JSON Lines, and the wizard sets **Format** to **JSON Lines** for you. The sample says "11 records · 7 keys".
+
+   <AdminScreenshot
+   	alt="the Source step reading the Product catalogue source as JSON Lines: 11 records, 7 keys, with sku, name, description, category, price, stock and updated_at"
+   	light={SourceStep}
+   	caption="Each column of the query is a key."
+   />
+
+2. **Map the columns.** Choose **Next: Map** and set **Import as** to **Products**. Then set:
+   - **Key**: `sku`, and **Title**: `name`. The wizard matches both by name.
+   - **Content**: `description`.
+   - **Product categories**: `category`. Select the row and tick **Create missing terms** in its details, so Kitchen, Lighting, Textiles and Storage are created on the first run.
+   - **Custom fields**: type `price` under **Custom field key** and choose **Add a custom field**, then do the same for `stock`. Map each to its column and set **Mapping type** to **Number** in its details. `price` arrives as `"24.00"`, a string with its exact digits, and is stored as 24.
+
+   <GuideAnimation
+   	alt="The WordPress Map step: Import as Products, description as the content, category as Product categories with Create missing terms, and price and stock added as custom fields with the Number mapping type"
+   	poster={MapPoster}
+   	animation={MapAnimation}
+   	caption="Mapping a row to a Products post."
+   />
+
+   <AdminScreenshot
+   	alt="the Map step for Products: sku as the key, name as the title, description as the content, category as Product categories, and price and stock as number custom fields"
+   	light={Map}
+   	caption="One row becomes one post, with its category as a term and two custom fields."
+   />
+
+3. **Choose the options.** Under **Options**, tick **Save as template** and name it Products from MySQL. Set **Missing from the feed** to **Move them to the trash**: a product that leaves the query's result, because it was discontinued, leaves the site too.
+
+4. **Check the dry run, then run it.** **Next: Preview** says "Dry run of 11 records. Nothing is written yet." and **11 to create**, with each post's title, content, custom fields and its category, marked "(new term)". **Run import** ends with "Import complete." and **11 created**.
+
+   <GuideAnimation
+   	alt="The Preview step with a dry run of 11 records and 11 to create, then Run import, ending with Import complete and 11 created"
+   	poster={RunPoster}
+   	animation={RunAnimation}
+   	caption="The dry run, then the import."
+   />
+
+</Steps>
+
+## Keep it in sync
+
+Open the **Schedules** tab, choose **New schedule**, pick the template and the source, choose **Hourly**, and set the minute. Schedule times are in UTC. See [Schedules](/wordpress/guides/schedules/) for every setting.
+
+To try it, change two rows: a new price for the milk pan, and the table light discontinued.
+
+```sql
+UPDATE products SET price = 26.00 WHERE sku = 'KIT-1001';
+UPDATE products SET active = 0 WHERE sku = 'LGT-2003';
+```
+
+MySQL sets `updated_at` on both. The schedule's next run (or **Run now**) imports **1 updated · 1 removed**: the milk pan's price is 26, and the table light's post is in the Trash.
+
+<AdminScreenshot
+	alt="the Jobs tab: the scheduled run of Products from MySQL with 1 updated and 1 removed, and the wizard's first import with 11 created"
+	light={Sync}
+	caption="The scheduled run updated one product and moved the discontinued one to the Trash."
+/>
+
+Every run can be [rolled back](/wordpress/guides/rollback/) from the **Jobs** tab: posts it created are deleted, the ones it changed are restored, and trashed ones come back.
+
+## Skip the query when nothing changed
+
+Without a watermark, every scheduled run executes the whole query and compares the result with the last one. With **Watermark column** set, the source first asks for the row count and the column's highest value over the query. When both match the last fetch, the query doesn't run, and the schedule says "The feed had not changed, so nothing was imported."
+
+- **Use a column the database sets.** `DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)`, as in the sample, records every change to the microsecond from one clock. Plain `ON UPDATE CURRENT_TIMESTAMP` keeps whole seconds. A version number taken from a sequence works too. A `DATE` column skips only 25 hours after the last change, and `TIME` and `YEAR` can't be a watermark.
+- **After a change, the query runs on the next two fetches** before one is skipped.
+- **The check costs about one run of the query**, without sending rows, and it counts against the same step. Set a watermark only where most runs find nothing new. A watermarked query can't end in `;`.
+
+The check catches an insert, an update that raises the highest value, and a delete, which changes the count. Until a later change that it does catch, it **misses**:
+
+- an update that doesn't set the column;
+- a delete plus an insert that leave the count and the highest value the same;
+- a write that commits late: the column holds the time the write set it, not the time it committed, so a long transaction that commits after a fetch has already moved on raises nothing;
+- writes that don't set the column in the order they reach the server, such as an application on two hosts whose clocks differ;
+- a clock that steps by more than a second between two fetches, and daylight saving time. `CURRENT_TIMESTAMP` fills a `DATETIME` in the server's time zone, and a column in local time, such as WordPress's own `post_modified`, misses changes in the hour after the clocks go back. Run the database in UTC to avoid it.
+
+A column the database sets rules out the first and the fourth. For the rest, run a **forced fetch** now and then, for example from a nightly cron job: `wp flux-importer fetch <source> --force` always runs the query and reads everything, and it has no step limit.
+
+## The 20-second step, and Flux Relay
+
+A file download can stop at the end of one web request and carry on in the next. A query can't, because its connection ends with the request. So a database fetch runs whole in **one step** of the site's time budget, 20 seconds by default: the watermark check, the query and writing the rows. When the step runs out, the fetch fails with `TIMEOUT` and says so. In order, try:
+
+1. **Narrow the query** to the columns and rows the import maps.
+2. **Add a watermark column**, so most scheduled fetches skip the query.
+3. **Run it through [Flux Relay](/wordpress/pro/relay/).** Relay is a small Docker service next to the database. It runs the query on its own timetable, with no step limit, and serves the last result over HTTPS. The site then downloads a file in resumable steps.
+
+Relay also helps when the web server can't reach the database at all, such as a database on a private network and a site on managed hosting, or a site whose PHP has no `mysqli`. MySQL and MariaDB need Relay 1.1.0 or later. Its connection takes the same settings:
+
+```json
+"products": {
+  "kind": "mysql",
+  "host": "db.internal.example.com",
+  "database": "shop",
+  "user": "flux_reader",
+  "password": { "env": "SHOP_DB_PASSWORD" },
+  "query": "SELECT sku, name, description, category, price, stock, updated_at FROM products WHERE active = 1",
+  "watermark": "updated_at"
+}
+```
+
+In WordPress, add it under **Sources → Add a source → Database through Flux Relay**, with Relay's address, the connection name and a token. The [SQL Server guide](/guides/import-sql-server-into-wordpress/#set-up-flux-relay) shows the whole Relay setup, which is the same for every database. Two things change once the query runs in Relay:
+
+- **Changes wait for Relay's refresh.** Relay runs the query every `refreshMinutes` minutes, 60 by default, and serves its last result in between, so **Run now** right after a change in the database imports nothing new.
+- **`--force` doesn't reach the database.** On a Relay source it only downloads Relay's staged file again, and Relay itself has no forced fetch: its watermark check runs on every refresh. When a connection serves stale rows, change one of its settings that doesn't change the result, such as `pageSize`, and restart Relay. Its next fetch then runs the query.
+
+## Limits and gotchas
+
+- **One `SELECT`, one result set.** A `CALL` fails with `QUERY_FAILED`, and so does an `UPDATE`. Read from a view if the logic is complex.
+- **Types.** `DECIMAL` arrives as a string with its exact digits, and a number mapping reads it. `DATETIME` has no timezone: set the **Timezone** in a date mapping's details. `TIMESTAMP` arrives in UTC. Geometry columns fail: convert them with `ST_AsText(col)`. The full list is in the [connector reference](/wordpress/pro/connectors/).
+- **Time and size.** A direct fetch has at most 15 seconds to connect, and the whole fetch, connection and watermark check included, has to finish within the 20-second step. The result can be up to the site's upload limit.
+- **MySQL 8 without TLS** sends the password using the server's RSA key, which PHP fetches only when **Encrypt** is off. Keep it on.
+- **Missing entries only touch the template's own posts.** Products written by hand, or by another import, are never trashed. When more than 25% of the template's posts would go, the run leaves them all alone, and a schedule pauses. See [Missing entries](/wordpress/guides/missing-entries/).
+
+## Questions
+
+<GuideFAQ />
+
+Every setting and error is in the [connector reference](/wordpress/pro/connectors/). On EmDash, see [Import a MySQL or MariaDB database into EmDash](/guides/import-mysql-into-emdash/). For other sources, see the [integrations](/integrations/#mysql-mariadb) and the other [guides](/guides/).
+
+<GuideCTA platform="wordpress" plan="pro" />
