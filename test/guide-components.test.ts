@@ -24,7 +24,7 @@ describe("the guide CTA's data", () => {
 
 	it("generates what Pro adds from the Pro rows marked Available", () => {
 		expect(proAdds("emdash")).toBe(
-			"Pro adds FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB and PostgreSQL sources to Flux Importer for EmDash, with Flux Relay for sites on Cloudflare Workers or in a sandbox.",
+			"Pro adds FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB and PostgreSQL sources to Flux Importer for EmDash, with Flux Relay for sites on Cloudflare Workers.",
 		);
 		expect(proAdds("wordpress")).toBe(
 			"Pro adds FTP, FTPS, SFTP, MySQL, MariaDB and PostgreSQL sources to Flux Importer for WordPress, and SQL Server through Flux Relay.",

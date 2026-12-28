@@ -146,7 +146,7 @@ export const INTEGRATIONS: Integration[] = [
 		category: "Infrastructure",
 		status: "Available",
 		plan: "Pro",
-		emdash: "For Workers and sandboxed sites",
+		emdash: "For Cloudflare Workers sites",
 		wordpress: "For SQL Server, and databases PHP can't reach",
 		note: "Runs next to a database or file server and serves it over HTTPS. Uses no licence seat",
 	},
@@ -235,6 +235,7 @@ export const INTEGRATIONS: Integration[] = [
 	{ slug: "akeneo", name: "Akeneo", category: "PIM", status: "Vote" },
 	{ slug: "webflow", name: "Webflow", category: "CMS migration", status: "Vote" },
 	{ slug: "drupal", name: "Drupal", category: "CMS migration", status: "Vote" },
+	{ slug: "passle", name: "Passle", category: "CMS migration", status: "Vote" },
 	{ slug: "oracle", name: "Oracle", category: "Databases", status: "Vote" },
 	{ slug: "mongodb", name: "MongoDB", category: "Databases", status: "Vote" },
 ];

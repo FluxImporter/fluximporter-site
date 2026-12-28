@@ -131,9 +131,8 @@ const BUY = CHECKOUT.mode !== "off";
 					<thead>
 						<tr>
 							<th scope="col">Source</th>
-							<th scope="col">EmDash on Node (native plugin)</th>
+							<th scope="col">EmDash on Node</th>
 							<th scope="col">EmDash on Cloudflare Workers</th>
-							<th scope="col">EmDash sandboxed plugin</th>
 							<th scope="col">WordPress</th>
 						</tr>
 					</thead>
@@ -143,7 +142,6 @@ const BUY = CHECKOUT.mode !== "off";
 								<th scope="row">{row.source}</th>
 								<td>{row.node}</td>
 								<td>{row.workers}</td>
-								<td>{row.sandboxed}</td>
 								<td>{row.wordpress}</td>
 							</tr>
 						))}
@@ -151,8 +149,10 @@ const BUY = CHECKOUT.mode !== "off";
 				</table>
 			</div>
 			<p class="mk-fine">
-				EmDash's sandboxed plugins can only make HTTPS requests, so they reach file servers and
-				databases only through Flux Relay. WordPress connects to file servers and MySQL from the site's
+				Pro has no direct connectors on Cloudflare Workers, because SFTP and FTPS weren't reliable there in
+				our tests, so a Workers site reaches file servers and databases through Flux Relay. Flux Importer is a
+				native EmDash plugin and doesn't run on a site that allows only sandboxed plugins. WordPress connects
+				to file servers and MySQL from the site's
 				own PHP, and to PostgreSQL when PHP has the pgsql or pdo_pgsql extension, otherwise through Flux
 				Relay. It reads SQL Server through Flux Relay.
 			</p>

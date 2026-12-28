@@ -8,7 +8,7 @@ tableOfContents:
   maxHeadingLevel: 2
 ---
 
-Add a connector on the **Sources** tab with **Add a source**: choose a **Kind**, fill in its settings and save. See [Other kinds of source](/emdash/guides/url-sources/#other-kinds-of-source) for how the tab works. A connector runs on your own site's server on Node. On Workers and in sandboxed plugins, [Flux Relay](/emdash/pro/relay/) runs it instead, with the same settings. Every connector checks the [licence](/emdash/pro/licence/) before it connects. For a walk-through from source to schedule, see the guides for [SFTP or FTP](/guides/import-sftp-ftp-files-into-emdash/) and [SQL Server](/guides/import-sql-server-into-emdash/).
+Add a connector on the **Sources** tab with **Add a source**: choose a **Kind**, fill in its settings and save. See [Other kinds of source](/emdash/guides/url-sources/#other-kinds-of-source) for how the tab works. A connector runs on your own site's server on Node. On Workers, [Flux Relay](/emdash/pro/relay/) runs it instead, with the same settings. Every connector checks the [licence](/emdash/pro/licence/) before it connects. For a walk-through from source to schedule, see the guides for [SFTP or FTP](/guides/import-sftp-ftp-files-into-emdash/) and [SQL Server](/guides/import-sql-server-into-emdash/).
 
 The MySQL, MariaDB and PostgreSQL connectors need Flux Importer Pro 1.1.0 or later, and Flux Relay 1.1.0 or later where Relay runs them.
 

@@ -1,7 +1,7 @@
 ---
 title: Install Flux Importer Pro
 description: Install Flux Importer Pro in an EmDash site with your licence key - the .npmrc line, FLUX_PRO_KEY locally and in CI, the two calls in astro.config.mjs, and what to do on Workers.
-lede: Flux Importer Pro installs from the licence service with your licence key, then replaces the free importer's two calls in astro.config.mjs. Workers and sandboxed sites read their connectors through Flux Relay.
+lede: Flux Importer Pro installs from the licence service with your licence key, then replaces the free importer's two calls in astro.config.mjs. Sites on Cloudflare Workers read their connectors through Flux Relay.
 sidebar:
   label: Install
 tableOfContents:
@@ -14,7 +14,7 @@ You need a licence key to install Flux Importer Pro: the package downloads only 
 
 - Everything the [free importer needs](/emdash/#requirements): EmDash, Astro, `@astrojs/react` and `@cloudflare/kumo`.
 - A Flux Importer Pro **licence key**, which looks like `FLUX-7K2QD-0M4XR-PZ9TB-3HC1W`. It comes in your purchase email.
-- For the FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB and PostgreSQL connectors to run on your own site: **Node 22.16** or later. A site on Cloudflare Workers, or a sandboxed plugin, can't open those connections. [See below](#workers-and-sandboxed-sites).
+- For the FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB and PostgreSQL connectors to run on your own site: **Node 22.16** or later. On Cloudflare Workers, Pro has no direct connectors. [See below](#cloudflare-workers).
 - `EMDASH_ENCRYPTION_KEY` set on the site, because the licence key and the connectors' passwords are stored encrypted. See [the encryption key](/emdash/guides/url-sources/#the-encryption-key).
 
 ## Install in four steps
@@ -78,7 +78,7 @@ You need a licence key to install Flux Importer Pro: the package downloads only 
    });
    ```
 
-   This example is the Workers setup, the free importer's [setup](/emdash/#install-in-three-steps) with the import and the two highlighted calls changed. On Workers, Pro adds only the **Pro licence** page: its connectors run in [Flux Relay](#workers-and-sandboxed-sites).
+   This example is the Workers setup, the free importer's [setup](/emdash/#install-in-three-steps) with the import and the two highlighted calls changed. On Workers, Pro adds only the **Pro licence** page: its connectors run in [Flux Relay](#cloudflare-workers).
 
    On Node, where the connectors run on your own site, the two Pro calls are the same. Keep your own adapter, and use EmDash's `sqlite()` database and `local()` storage in place of `d1()` and `r2()`:
 
@@ -137,11 +137,11 @@ pnpm add file:vendor/emdash-pro-<version>.tgz
 
 Install from the committed file in CI, so no key is needed there. To update, download the new version the same way.
 
-## Workers and sandboxed sites
+## Cloudflare Workers
 
-A site on Cloudflare Workers, and an EmDash sandboxed plugin, can only make HTTPS requests. They can't open an FTP, SFTP or database connection, so Pro registers no direct connectors there: its Workers build holds no connector or driver code.
+On Cloudflare Workers, Pro registers no direct connectors, because SFTP and FTPS weren't reliable there in our tests. Its Workers build holds no connector or driver code.
 
-Read the connection through [Flux Relay](/emdash/pro/relay/) instead. Relay runs next to your file server or database, makes the connection, and serves the file over HTTPS. The site reads it as an ordinary [URL source](/emdash/guides/url-sources/) with a credential, which the free importer already supports, and Relay checks its own licence. A site that only reads from Relay needs no Pro package at all.
+Read the connection through [Flux Relay](/emdash/pro/relay/) instead. Relay runs next to your file server or database, makes the connection, and serves the file over HTTPS. The site reads it as an ordinary [URL source](/emdash/guides/url-sources/) with a credential, which the free importer already supports, and Relay checks its own licence. A site that only reads from Relay needs no Pro package: the free importer is enough.
 
 If you install Pro on a Workers site anyway, you get the **Pro licence** page and nothing else changes.
 
