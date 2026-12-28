@@ -1,0 +1,154 @@
+---
+title: Import Shopify products into WordPress as posts
+description: Put a Shopify catalog on a WordPress site without WooCommerce, from a CSV export for free or straight from the store with Flux Importer Pro.
+lede: Sell in Shopify and publish in WordPress. Import your products as posts of your own type, once from a CSV export with the free plugin, or on a schedule straight from the store with Flux Importer Pro.
+platform: wordpress
+plan: pro
+integration: shopify
+published: 2026-12-28
+updated: 2026-12-28
+sidebar:
+  label: Shopify into WordPress
+  order: 23
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Do I need WooCommerce to import Shopify products into WordPress?
+    a: No. This guide writes ordinary posts, such as a Products post type, with custom fields and terms. If you are moving your shop to WooCommerce, use WooCommerce's own product importer instead, which creates real shop products.
+  - q: Can I import Shopify products into WordPress for free?
+    a: Yes, from a CSV export. Export the products in Shopify, upload the file in the free plugin, filter out the extra variant and image rows, and map the columns. The free route needs a new export each time the catalog changes.
+  - q: Can customers buy from the WordPress site?
+    a: Not through Flux Importer. It copies the catalog. Link each post to the product in Shopify if you want visitors to buy there.
+  - q: Are variants imported?
+    a: The preset maps the product only. In the Map step, Child records can write each variant as a post of its own, linked to its product. One product can have at most 1,000 variants.
+  - q: Are orders and customers imported?
+    a: No. The Shopify source reads products, collections, blog articles or pages.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import { WORDPRESS_ORG_URL, WORDPRESS_RELEASE_URL } from "../../../site";
+
+## The short answer
+
+You can show a Shopify catalog on a WordPress site without running a second shop there. Each product becomes a post:
+
+1. **Free, from a file.** Export the products as a CSV file and import it with [Flux Importer](/wordpress/).
+2. **Pro, from the store.** [Flux Importer Pro](/wordpress/pro/) adds a Shopify source that reads the store through Shopify's Admin API, applies a ready-made mapping, and keeps the posts current on a schedule.
+
+Both write real posts with custom fields, terms and featured images. You can dry-run an import first and roll it back afterwards.
+
+<GuideCTA platform="wordpress" plan="pro" placement="top" integration="shopify" />
+
+<Aside type="note" title="What you need">
+	The CSV route needs only the free plugin. Reading the store is a Flux Importer Pro source, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.{" "}
+	{WORDPRESS_ORG_URL
+		? <>The free Flux Importer plugin is on <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
+		: <>Get the free Flux Importer plugin from its <a href={WORDPRESS_RELEASE_URL}>GitHub release</a> (the WordPress.org listing is in review).</>}
+</Aside>
+
+## Before you start
+
+- Flux Importer is installed, and you're an Administrator.
+- A **Products** post type, registered by your theme or a plugin, with the **Tags** you want, and custom fields (or ACF fields) for the vendor, product type and price.
+
+If your WordPress site runs WooCommerce and you want to sell there, use WooCommerce's **Products → Import**. It creates real WooCommerce products. Flux Importer writes posts and custom fields, not WooCommerce's shop data.
+
+## Free: import a CSV export
+
+{/* TODO(capture): run this CSV route on a real Shopify export before publishing (column names come from Shopify's docs; values such as the status column are not yet checked). No screenshot. */}
+
+<Steps>
+
+1. **Export from Shopify.** In the Shopify admin, open **Products**, choose **Export**, pick **All products**, choose a CSV file, then **Export products**. Shopify emails larger exports instead of downloading them.
+
+2. **Upload it.** Open **Flux Importer → Imports**, choose **New import** and upload the file.
+
+3. **Keep one row per product.** The export adds rows for further variants and images, with the title empty. In the **Source** step, under **How to read it**, set **Row filter** to:
+
+   ```text
+   Title != ""
+   ```
+
+4. **Map the columns.** Set **Import as** to **Products**. Map `URL handle` to **Key** and **Slug**, `Title` to **Title**, `Description` to **Content** as **Rich text (HTML)**, `Product image URL` to **Featured image**, `Tags` to **Tags** with **Create missing terms** ticked, and `Vendor`, `Type` and `Price` to custom fields, with `Price` as **Number**. Older exports name some columns differently, such as `Handle` and `Body (HTML)`.
+
+5. **Set the status.** To publish only active products, give **Status** the expression `Status = "active" ? "publish" : "draft"`.
+
+6. **Preview and run.** The dry run shows each post and how many rows the filter left out. Choose **Run import**.
+
+</Steps>
+
+This takes the first variant's price and the first image. Further variants and images are left out. The next change in Shopify means a new export. The [guide to files and feeds](/guides/sync-wordpress-with-an-external-system/) shows how to keep a feed in step on a schedule.
+
+## Pro: read the store
+
+[Install Flux Importer Pro](/wordpress/pro/install/) and activate your key. The source and its preset need a current Flux Importer too; an older one shows a notice asking you to update.
+
+### Sign Flux Importer in to Shopify
+
+The source asks how to **Sign in with**:
+
+- **Client credentials**, for an app in the same Shopify organisation as your store. This is the simplest way for your own store.
+- **Sign in to the store**, for an app on custom distribution. Such an app installs on one store only, so an agency needs one for each client store.
+- **An Admin API access token**, from a custom app made in the Shopify admin. Shopify stopped new ones on 1 January 2026.
+
+For client credentials, make an app in Shopify's Dev Dashboard, give it `read_products` (and `read_content` for articles and pages), release it and install it on the store. Its **Settings** show the **Client ID** and **Client secret**. In WordPress, add an **OAuth 2.0 (client credentials)** credential under **Flux Importer → Imports → Sources** with the **Shopify** profile, the `your-store.myshopify.com` address, the client ID and the secret. The secret is stored encrypted and never shown again. The [Shopify docs page](/wordpress/pro/shopify/) covers the other two ways.
+
+{/* TODO(capture): animation "connect": adding the Shopify credential and source in WordPress, then Fetch now. No client ID or secret visible; store address as approved. Alt: "Adding a Shopify credential and source in WordPress, then fetching the store's products" */}
+
+### Add the source
+
+<Steps>
+
+1. On the **Sources** tab, choose **Add a source**, then the **Shopify** kind.
+2. Enter a **Name** and the **Store address** (the `myshopify.com` one, from **Settings → Domains** in Shopify, not a custom domain).
+3. Choose **Sign in with** and the credential.
+4. Under **Read**, keep **Products**. **Product statuses** is `ACTIVE`; you can add `DRAFT`, `ARCHIVED` and `UNLISTED`, separated by commas. **Metafields** takes up to 20 as `namespace.key`. **Inventory** adds each variant's quantity and makes every run read every product.
+5. Save it, then choose **Fetch now**.
+
+</Steps>
+
+{/* TODO(capture): screenshot 1280 wide: the Add a source dialog with Shopify chosen. Alt: "The Add a source dialog for a Shopify store in WordPress: store address, sign-in method, credential, products and statuses" */}
+
+### Import with the preset
+
+<Steps>
+
+1. Choose **New import**, open **Saved source** and **Use** the store.
+2. Under **Start from a preset**, choose **Shopify store** and **Use preset**.
+3. Set **Import as** to **Products**. The preset keys each product on its Shopify ID, takes the slug from the handle, and fills the title, content, excerpt, featured image, tags, published date and status. Fields it can't place on your post type are listed under the table: add a custom field for each, such as the vendor and product type.
+4. Shopify keeps prices on variants. For the first variant's price, add a custom field `price`, choose **Expression…** and enter `$number(variants[0].price)`.
+5. Save it as a template, check the dry run, and run the import.
+
+</Steps>
+
+{/* TODO(capture): animation "map": the preset applied in WordPress with the custom fields added. Alt: "The Shopify preset filling the Map step in WordPress, with custom fields for vendor, product type and price" */}
+
+{/* TODO(capture): animation "run": the dry run and the import's result. Alt: "A dry run of the Shopify products, then the import completing with its created count" */}
+
+The preset sets each post's status from the product's, so a product that isn't active arrives as a draft. The source reads only active products by default. If you also want products that stop being active to leave the site, the wizard offers a filter (`status = 'ACTIVE'`) with a rule that unpublishes what is [missing from the feed](/wordpress/guides/missing-entries/).
+
+### Variants as posts of their own
+
+Each product record holds its variants as a list. Register a **Variants** post type, then in the Map step's **Child records** section choose **Add child records from** `variants`. Set **Import children as** to it, keep `_id` as the child key, link through **Parent** or a custom field, and map the title, SKU and price. See [Shopify on WordPress](/wordpress/pro/shopify/).
+
+## Keep it in sync
+
+Under **Schedules**, choose **New schedule** and pick the template and source. A run lists the products that changed since the last one and reads only those, and reads everything at least once a day. Every run can be [rolled back](/wordpress/guides/rollback/). WordPress starts schedules through WP-Cron, so [a real cron job](/wordpress/guides/schedules/) gives exact timing. To run soon after a change, see [updating WordPress when a store product changes](/guides/webhook-push-import-wordpress/).
+
+## Limits and gotchas
+
+- **Shopify's rate limit sets the pace.** A fetch may take up to 240 seconds, split into as many steps as your host's time limit needs. On a Standard plan store a first fetch reads roughly 900 simple products. A store too big for one fetch times out every time, and needs an Advanced or Plus store.
+- **Variants** beyond 1,000 on one product fail that record when you import them as children.
+- **Collections** list at most their first 250 products, and the fetch warns when one has more.
+- **API version.** The source uses Shopify's Admin API version 2026-10, and asks you to update Flux Importer Pro if Shopify answers with a newer one.
+- **A custom domain is refused.** Use the `myshopify.com` address.
+
+## Questions
+
+<GuideFAQ />
+
+Settings and errors are on the [Shopify docs page](/wordpress/pro/shopify/), and plans on [Pricing](/pricing/). On EmDash, see [Import Shopify products into EmDash](/guides/import-shopify-products-into-emdash/).
+
+<GuideCTA platform="wordpress" plan="pro" />
