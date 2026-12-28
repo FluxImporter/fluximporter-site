@@ -125,7 +125,7 @@ export const INTEGRATIONS: Integration[] = [
 		category: "Infrastructure",
 		status: "Available",
 		plan: "Pro",
-		emdash: "For Workers and sandboxed sites",
+		emdash: "For Cloudflare Workers sites",
 		wordpress: "For SQL Server",
 		note: "Runs next to a database or file server and serves it over HTTPS. Uses no licence seat",
 	},
