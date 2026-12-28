@@ -1,0 +1,156 @@
+---
+title: Copy WooCommerce products into WordPress posts on another site
+description: Show a WooCommerce store's catalog on a second WordPress site as posts, from a CSV export for free or over the REST API with Flux Importer Pro.
+lede: A shop on one site, a catalog on another. Copy the products into posts on your content site, once from a CSV export with the free plugin, or on a schedule from the store's REST API with Flux Importer Pro.
+platform: wordpress
+plan: pro
+integration: woocommerce
+published: 2026-12-28
+updated: 2026-12-28
+sidebar:
+  label: WooCommerce into WordPress
+  order: 25
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Should I use this to move my shop to another WordPress site?
+    a: No. To move a WooCommerce shop, export the products and import them with WooCommerce's own importer, or use a migration tool. Flux Importer writes posts and custom fields, not WooCommerce's shop products.
+  - q: Can I copy the products for free?
+    a: Yes. Export the CSV in WooCommerce and import it with the free plugin. Run it again with a new export when the catalog changes.
+  - q: Does the store need to install anything?
+    a: No. The Pro source reads the store's REST API with a Read key, which you make in the store's WooCommerce settings. The plugin runs on the site that receives the products.
+  - q: What happens when a product changes in the store?
+    a: The next scheduled run reads only the products that changed and updates their posts, and reads everything at least once a day.
+  - q: Are orders and customers copied?
+    a: No. The source reads products with their variations, or product categories.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import { WORDPRESS_ORG_URL, WORDPRESS_RELEASE_URL } from "../../../site";
+
+## The short answer
+
+A content site, a dealer's site or a blog often needs to show products sold on another WooCommerce store. You don't need a second shop for that. Copy each product into a post:
+
+1. **Free.** Export the store's products as CSV and import the file with [Flux Importer](/wordpress/).
+2. **Pro.** [Flux Importer Pro](/wordpress/pro/) reads the store over its REST API, maps products with a preset, and follows changes on a schedule.
+
+Both write real posts with custom fields, categories and tags, after a dry run you can check, and both can be rolled back.
+
+<GuideCTA platform="wordpress" plan="pro" placement="top" integration="woocommerce" />
+
+<Aside type="note" title="What you need">
+	The CSV route needs only the free plugin. The WooCommerce source is part of Flux Importer Pro, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.{" "}
+	{WORDPRESS_ORG_URL
+		? <>The free Flux Importer plugin is on <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
+		: <>Get the free Flux Importer plugin from its <a href={WORDPRESS_RELEASE_URL}>GitHub release</a> (the WordPress.org listing is in review).</>}
+</Aside>
+
+## Before you start
+
+On the receiving site:
+
+- Flux Importer is installed, and you're an Administrator.
+- A **Catalogue** post type with a category taxonomy and tags, registered by your theme or a plugin, and custom or ACF fields for the SKU and price.
+
+## Free: import a CSV export
+
+{/* TODO(capture): run this CSV route on a real WooCommerce export before publishing (column names come from WooCommerce's docs; values such as the status column are not yet checked). No screenshot. */}
+
+<Steps>
+
+1. **Export from the store.** Open **Products → All Products**, choose **Export**, keep all columns, then **Generate CSV**.
+
+2. **Upload it** on the receiving site: **Flux Importer → Imports → New import**.
+
+3. **Leave out variations.** They are rows of their own. In the **Source** step, set **Row filter** to import published products only:
+
+   ```text
+   Published = "1" and $not($contains(Type, "variation"))
+   ```
+
+4. **Map the columns.** Set **Import as** to **Catalogue**. Map `SKU` to **Key** (use `ID` if some products have no SKU), `Name` to **Title**, `Description` to **Content** as **Rich text (HTML)** and `Short description` to **Excerpt**. `Images` is a comma-separated list, so give **Featured image** the expression:
+
+   ```text
+   $split(Images, ",")[0] ~> $trim()
+   ```
+
+   Add custom fields for `SKU` and `Regular price` (as **Number**). Map `Tags` and `Categories` to their taxonomy rows with **Create missing terms** ticked. WooCommerce writes a subcategory as `Clothing > Hoodies`, so set the **Path separator** to `>`.
+
+5. **Preview and run.**
+
+</Steps>
+
+This takes one image per product and no variations. The [external-system guide](/guides/sync-wordpress-with-an-external-system/) shows how a free URL source and a schedule keep posts in step when a script publishes the file at an address.
+
+The free plugin can also read the store's REST API itself: add a [URL source](/wordpress/guides/url-sources/) for `https://shop.example.com/wp-json/wc/v3/products?per_page=100`, with a credential sent as the header `Authorization: Basic <base64 of key:secret>`, and set **Pages** to **From the Link header**. You map the JSON yourself, and variations arrive as numbers only.
+
+{/* TODO(capture): verify the free URL-source route above against the owner's store (Basic header, Link paging) before publishing; cut the paragraph if it fails. No screenshot. */}
+
+## Pro: read the store
+
+[Install Flux Importer Pro](/wordpress/pro/install/) on the receiving site and activate your key. The source needs a current Flux Importer; an older one shows a notice asking you to update.
+
+### Make a Read key in the store
+
+On the store, open **WooCommerce → Settings → Advanced → REST API**, add a key for a shop manager or administrator with **Read** permission, and copy the consumer key (`ck_…`) and consumer secret (`cs_…`). They are shown once.
+
+### Add the source
+
+<Steps>
+
+1. On the receiving site, open **Flux Importer → Imports → Sources**, choose **Add a source** and the **WooCommerce** kind.
+2. Give it a **Name** and the **Store address**: the Site Address from the store's **Settings → General**, starting with `https://`.
+3. Enter the **Consumer key** and **Consumer secret**. The secret is stored encrypted.
+4. Keep **Read** on **Products** and **Statuses** on `publish`, or add `draft`, `pending` and `private`, separated by commas. Keep **Variations** on. **Meta keys** takes up to 50 `meta_data` keys.
+5. Save, then **Fetch now**.
+
+</Steps>
+
+If the store's host drops the `Authorization` header, the fetch says so. Turn on **Send the key in the address**, knowing the secret then appears in the store's access logs.
+
+{/* TODO(capture): animation "connect": adding the WooCommerce source on the receiving site and Fetch now. Mask the store address unless approved; no key or secret visible. Alt: "Adding a WooCommerce source in WordPress with a Read key, then fetching the store's products" */}
+
+{/* TODO(capture): screenshot 1280 wide: the Add a source dialog with WooCommerce chosen. Alt: "The Add a source dialog for a WooCommerce store in WordPress: address, consumer key, a hidden secret, products, statuses and variations" */}
+
+### Import with the preset
+
+<Steps>
+
+1. Choose **New import**, open **Saved source** and **Use** the store.
+2. Under **Start from a preset**, choose **WooCommerce store** and **Use preset**.
+3. Set **Import as** to **Catalogue**. The preset keys each product on its WooCommerce ID, takes the slug from the store, and fills the title, content with its images, excerpt, featured image, categories, tags, published date and status. Fields it can't place on your post type, such as SKU and price, are listed under the table: add a custom field for each.
+4. Save it as a template, check the dry run and run.
+
+</Steps>
+
+{/* TODO(capture): animation "map": the preset applied with custom fields for SKU and price. Alt: "The WooCommerce preset filling the Map step in WordPress, with custom fields added for SKU and price" */}
+
+{/* TODO(capture): animation "run": the dry run and the result. Alt: "A dry run of the store's products, then the import completing with its created count" */}
+
+The status follows the store's, so anything not published there arrives as it is, such as a draft. To remove posts for products that leave the store, take the wizard's filter (`status = 'publish'`) with its unpublish rule. See [Missing entries](/wordpress/guides/missing-entries/).
+
+### Variations as posts of their own
+
+In the Map step's **Child records** section, choose **Add child records from** `variations`, set **Import children as** a post type of your own, keep `_id` as the child key and link through **Parent** or a custom field. A variation has no name, so map `sku` to its title. One product can hold up to 1,000. See [WooCommerce on WordPress](/wordpress/pro/woocommerce/).
+
+## Keep it in sync
+
+Make a schedule for the template and the source. A run lists the products' modified times and reads again only the changed ones, with their variations, and everything at least once a day. Any run can be [rolled back](/wordpress/guides/rollback/). To start runs when the store changes, see [updating WordPress from store webhooks](/guides/webhook-push-import-wordpress/).
+
+## Limits and gotchas
+
+- **Time.** A fetch may take up to 240 seconds, split into steps your host allows. At 400 ms a request that covers the variations of about 600 variable products.
+- **Changes made straight in the store's database**, by other code, don't move the modified date, so they arrive with the daily full read.
+- **Only https.** The key is never sent over `http` on a live site, and redirects aren't followed.
+- **WP-Cron** starts schedules when the site has visits. [A real cron job](/wordpress/guides/schedules/) gives exact timing.
+
+## Questions
+
+<GuideFAQ />
+
+Settings and errors are on the [WooCommerce docs page](/wordpress/pro/woocommerce/), and plans on [Pricing](/pricing/). For an EmDash site, see [Import WooCommerce products into EmDash](/guides/import-woocommerce-products-into-emdash/).
+
+<GuideCTA platform="wordpress" plan="pro" />
