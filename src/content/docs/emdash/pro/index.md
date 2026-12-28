@@ -1,6 +1,6 @@
 ---
 title: Flux Importer Pro
-description: What Flux Importer Pro adds to the free EmDash importer - FTP, FTPS, SFTP and SQL Server connectors, and Flux Relay for Workers and sandboxed sites - under one licence for EmDash and WordPress.
+description: What Flux Importer Pro adds to the free EmDash importer - file server, database, service, CMS and store sources, and Flux Relay for FTP, SFTP and database sources on Workers - under one licence for EmDash and WordPress.
 lede: Flux Importer Pro adds file server, database, service, CMS and store sources to the importer, and Flux Relay for sites that can only make HTTPS requests. The free importer stays free.
 sidebar:
   label: Flux Importer Pro
