@@ -8,7 +8,7 @@ tableOfContents:
   maxHeadingLevel: 2
 ---
 
-Add one on the **Sources** tab with **Add a source**: choose the **Kind** (**FTP**, **FTPS (explicit TLS)** or **SFTP**), give the source a **Name**, fill in its settings and **Save**. Then choose **Fetch now** to check it, pick it in the wizard's **Saved source** tab, or [schedule](/wordpress/guides/schedules/) it. Every fetch checks the [licence](/wordpress/pro/install/) first.
+Add one on the **Sources** tab with **Add a source**: choose the **Kind** (**FTP**, **FTPS (explicit TLS)** or **SFTP**), give the source a **Name**, fill in its settings and **Save**. Then choose **Fetch now** to check it, pick it in the wizard's **Saved source** tab, or [schedule](/wordpress/guides/schedules/) it. Every fetch checks the [licence](/wordpress/pro/install/) first. Other sources have their own pages: see the [overview](/wordpress/pro/).
 
 ## Passwords and keys are stored as credentials
 

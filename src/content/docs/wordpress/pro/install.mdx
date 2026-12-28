@@ -17,7 +17,7 @@ Installing Flux Importer Pro needs a licence key, which comes with each [Flux Im
 
 ## Requirements
 
-- [Flux Importer](/wordpress/), the free plugin, version 1.0.0 or later, installed and active. WordPress won't activate Pro without it.
+- [Flux Importer](/wordpress/), the free plugin, installed and active: **version 1.1.0 or later** for the store sources, push and most other sources. Version 1.0.0 is enough for FTP, FTPS, SFTP, the database sources and Flux Relay. WordPress won't activate Pro without it.
 - WordPress 6.5 or later and PHP 8.1 or later, as for the free plugin.
 - Outbound HTTPS from the site's server to `licences.fluximporter.com`, for the licence and updates.
 
@@ -29,7 +29,7 @@ Installing Flux Importer Pro needs a licence key, which comes with each [Flux Im
 4. **Activate it.** Choose **Activate**. On a network, activate it where you use Flux Importer.
 5. **Activate your licence**, below.
 
-If Flux Importer is deactivated later, Pro says so in a notice and does nothing until it's back. If Flux Importer is too old for Pro's sources, the notice names the version Pro needs.
+If Flux Importer is deactivated later, Pro says so in a notice and does nothing until it's back. Pro checks which features the free plugin has and offers the sources it can carry. If some are missing, a notice says which, and what to update.
 
 ## Activate your licence
 
@@ -87,6 +87,6 @@ When updates have ended, the version you have keeps working.
 
 ## Remove the key
 
-**Remove key** on the Licence screen asks first: "This frees this site's seat. FTP, FTPS, SFTP and SQL Server sources stop until a key is activated again." Use it before you move the licence to another site, or before you delete Pro. If the licence service can't be reached, the key stays: try again when it can.
+**Remove key** on the Licence screen asks first: "This frees this site's seat. FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB and PostgreSQL sources stop until a key is activated again." Every other Pro source stops too. Use it before you move the licence to another site, or before you delete Pro. If the licence service can't be reached, the key stays: try again when it can.
 
 Deleting Pro removes its saved key and licence state from the site, without telling the licence service, so the seat stays in use: remove the key first.
