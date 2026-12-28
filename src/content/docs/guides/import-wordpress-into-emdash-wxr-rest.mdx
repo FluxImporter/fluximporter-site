@@ -1,0 +1,149 @@
+---
+title: Import every WordPress post type into EmDash, from a live site or an export
+description: Bring posts, pages and custom post types from WordPress into EmDash with Flux Importer Pro, from the REST API or a WXR export file, and run it again to pick up edits.
+lede: Read a post type straight from a live WordPress site, or from the export file it gives you. A preset maps title, content, images, terms and dates, a dry run shows what will happen, and a later run brings across what changed.
+platform: emdash
+plan: pro
+integration: wordpress-sync
+published: 2026-12-28
+updated: 2026-12-28
+sidebar:
+  label: Import WordPress post types
+  order: 20
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can EmDash import WordPress custom post types?
+    a: Yes. EmDash's own importer reads a WordPress export and creates collections for custom post types, once. Flux Importer Pro's WordPress source reads one post type at a time from a live site or an export, into a collection you choose, and can run again to update it.
+  - q: Do I need an application password?
+    a: Not for published posts. You need a user name and an application password for drafts, scheduled, pending and private posts, which WordPress hides from visitors.
+  - q: Which is better, the REST API or a WXR export file?
+    a: The REST API, when the site is online. It gives content as visitors see it, with blocks and shortcodes rendered. An export file holds what the database stores, so shortcodes stay unexpanded and classic posts keep line breaks instead of paragraphs.
+  - q: Why are my posts arriving as drafts?
+    a: Every job for a WordPress source starts with Publish off, so a private or draft post is never published by accident. Turn Publish on and keep the filter and unpublish rule the wizard offers.
+  - q: Are WordPress users, menus and settings imported?
+    a: No. The source reads posts of one post type, with their terms, featured image and chosen meta. Comments can be read from an export file and mapped into a collection of their own.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+
+## The short answer
+
+[Flux Importer Pro](/emdash/pro/) has a **WordPress** source with two ways in: the live site's **REST API**, or an **export file** from **Tools → Export** (WXR). Each source reads one post type. A preset maps the usual fields, and a schedule or a second run updates what changed.
+
+1. Add a WordPress source with the site's address, or upload the export.
+2. Choose the post type, then start from the **WordPress site** preset.
+3. Check the dry run, run it, and schedule it until you switch over.
+
+<GuideCTA platform="emdash" plan="pro" placement="top" integration="wordpress-sync" />
+
+<Aside type="note" title="What you need">
+	The WordPress source needs Flux Importer Pro, a paid add-on that needs a licence key. See{" "}
+	<a href="/pricing/">Pricing</a> for the plans. You need Flux Importer 0.12.0 or later and Flux Importer Pro 1.1.0 or
+	later, on <a href="/emdash/pro/install/">Node or Cloudflare Workers</a>.
+</Aside>
+
+## What you can do for free
+
+Start with these, and pay only if they fall short.
+
+- **EmDash's [WordPress importer](https://docs.emdashcms.com/migration/from-wordpress/)** makes a one-time copy from an export file or a connected site, custom post types included. Run again, it skips what it already has, so edits made in WordPress since don't come across.
+- **Flux Importer's free URL source** can pull posts from the REST API on a schedule, with a mapping you write by hand. [Keep WordPress and EmDash in sync while you migrate](/guides/sync-wordpress-and-emdash-during-migration/) shows how. That covers one post type per address, and it can't read an export file.
+
+Pro's WordPress source is for the rest: any post type without hand-built expressions, only changed posts read again, an export file when the site is gone or can't be reached, and comments.
+
+## The example
+
+A made-up community magazine runs on WordPress: blog posts, and a custom post type `events` with a custom field `venue`, registered with `show_in_rest`. It has categories and tags, and each post has a featured image. EmDash has a **Posts** collection with a title, Portable Text content, an excerpt, a featured image and the **Categories** and **Tags** taxonomies, and an **Events** collection with the same and a **Venue** field.
+
+The importer creates terms that don't exist yet, and downloads images into EmDash's media library.
+
+## Choose a way in
+
+| | REST API | Export file (WXR) |
+| --- | --- | --- |
+| Needs the old site online | Yes | No |
+| Content | Rendered: blocks, shortcodes, paragraphs | As stored: block markup, shortcodes unexpanded, line breaks in classic posts |
+| Excerpt | Automatic excerpts included | Empty for automatic excerpts |
+| Custom fields | Meta keys registered with `show_in_rest` | Any meta key in the file |
+| Comments | No | Approved comments, without e-mail addresses or IPs |
+| Later runs | Reads only changed posts | A new upload |
+
+Use the REST API unless you can't. If a classic-editor site has only an export, expect paragraphs to merge when the text is read as HTML.
+
+## Add the source from a live site
+
+<Steps>
+
+1. Open **Imports → Sources**, choose **Add a source** and set **Kind** to **WordPress**. Give it a **Name**, such as Magazine posts.
+2. Keep **Read from** on **A live site (REST API)**, and enter the **Site address** exactly as in WordPress under **Settings → General**.
+3. For drafts and private posts, enter the WordPress **User name** and an **Application password** (**Users → Profile → Application Passwords**). WordPress accepts one over `https` only, or on a site whose environment type is `local`. Without it, only public posts are read.
+4. Choose the **Post type**: Posts for the first source. Add a second source for `events`, one source per type.
+5. Under **Statuses**, keep `publish`, or list `future`, `draft`, `pending` or `private` separated by commas. Those need the application password.
+6. Under **Meta keys**, name the fields you want, such as `venue`. **Save**, then **Fetch now**.
+
+</Steps>
+
+{/* TODO(capture): animation of adding the WordPress source for the live site and fetching it, using the owner's public site with an approved domain and no password shown. Alt: "Adding a WordPress source in EmDash: the site address, the post type and meta keys, then Fetch now reporting new content". */}
+
+{/* TODO(capture): screenshot (light and dark) of the Add a source dialog. Alt: "the Add a source dialog for WordPress, reading a live site, with the post type, statuses and meta keys". */}
+
+### Or upload an export
+
+In WordPress, open **Tools → Export**, choose the content and download the `.xml` file. In the source dialog, set **Read from** to **An export file (WXR)**, upload it under **Export file**, then pick the post type from the list of types the file holds. Tick **Comments** to read approved comments.
+
+A file over the site's upload limit, 50 MiB by default, is refused. **Tools → Export** can split an export by post type or date, and each part can be its own source.
+
+{/* TODO(capture): screenshot (light and dark) of the source dialog with the export file uploaded and the post type list from the file. Alt: "the Add a source dialog for WordPress in export file mode, with an uploaded export and its post types to choose from". */}
+
+## Map with the preset
+
+<Steps>
+
+1. Choose **New import**, open **Saved source** and use your source. The records arrive as JSON Lines.
+2. Under **Start from a preset**, choose **WordPress site**, then **Use preset**.
+3. **Next: Target**, and pick **Posts** (or **Events**).
+4. **Next: Map**. The preset maps the title, slug, content (with its images), excerpt, featured image, categories, tags and published date, keyed by the WordPress post ID. Add the meta: map `meta.venue` to **Venue**. Under an export, comments can map to a collection of their own through children.
+5. On **Options**, tick **Save as template** and name it WordPress posts.
+6. **Next: Preview**, check the counts and the term and media rows, then **Run import**.
+
+</Steps>
+
+{/* TODO(capture): animation of choosing the WordPress site preset and the Map step, then the run. Alt: "Choosing the WordPress site preset and mapping posts to the Posts collection, then the dry run and Import complete". */}
+
+{/* TODO(capture): screenshot (light and dark) of the Map step with the preset applied. Alt: "the Map step with the WordPress preset: title, slug, content, excerpt, featured image, categories, tags and published date mapped, keyed by the post ID". */}
+
+## Publishing safely
+
+Every job for a WordPress source starts with **Publish** off, so new entries arrive as drafts. A private, protected, draft or scheduled post must never go live by accident. Turn publishing on and the wizard warns "Private posts can be published". Choose **Use the filter and unpublish rule** to add:
+
+- the filter `status = 'publish' and protected = false`, so only public posts are imported;
+- **Missing from the feed** set to unpublish, so a post that later turns private, protected or a draft, or is deleted, is unpublished here.
+
+The rule runs for a saved template. Only published and private posts get a published date, so a scheduled post arrives as a draft without one. [Missing entries](/emdash/guides/missing-entries/) has a safety net: when more than 25% of the entries would go in one run, none are removed.
+
+## Keep it current until you switch
+
+Put the template and source on a [schedule](/emdash/guides/schedules/). A run over the REST API lists every post's ID and modified time, and reads again only those that changed, with a full read at least once a day. A renamed category or tag shows up at that full read. An export file never changes by itself: upload a new one.
+
+Switch the schedule off on the day you move your domain. The entries stay.
+
+## Limits and gotchas
+
+- **One post type per source.** A type that isn't in the REST API (`show_in_rest` off) fails with `NOT_FOUND`. Use an export for it.
+- **ACF.** Fields registered with `show_in_rest` arrive through **Meta keys**. An export carries the raw meta. [Move WordPress custom fields and ACF data to EmDash](/guides/move-wordpress-custom-fields-acf-to-emdash/) covers reshaping them.
+- **Some hosts drop the `Authorization` header.** The fetch then asks you to have the host pass it through.
+- **The site address matters.** A redirect fails the fetch and names the address to use.
+- **Time and size.** A REST fetch may take up to 240 s. On Cloudflare Workers the Free plan's 50 requests per fetch allow about 4,300 posts; beyond that, and for large exports, use the Paid plan.
+- **One importer per collection.** An entry that EmDash's importer already created can't be taken over: the record fails with `emdash_slug_conflict`.
+- **Not imported:** users, menus, settings, themes and plugins.
+
+## Questions
+
+<GuideFAQ />
+
+Every setting is in the [WordPress source reference](/emdash/pro/wordpress/). Moving content between two WordPress sites? See [Sync posts from one WordPress site to another](/guides/sync-wordpress-sites-wxr-rest/). The [integrations](/integrations/#wordpress-sync) list what else Flux Importer reads.
+
+<GuideCTA platform="emdash" plan="pro" />
