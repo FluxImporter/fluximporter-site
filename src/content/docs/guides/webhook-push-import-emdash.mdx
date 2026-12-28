@@ -1,0 +1,122 @@
+---
+title: Update EmDash when a Shopify or WooCommerce product changes
+description: Let Shopify or WooCommerce webhooks start an EmDash import soon after a product changes, with Flux Importer Pro, or trigger a schedule for free.
+lede: A schedule runs at its next time. A webhook tells EmDash that something changed, so the next run comes sooner and reads only the records that changed. Here is how to set it up for Shopify and WooCommerce.
+platform: emdash
+plan: pro
+integration: webhooks
+published: 2026-12-28
+updated: 2026-12-28
+sidebar:
+  label: Store webhooks into EmDash
+  order: 26
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Does a webhook write data into EmDash directly?
+    a: No. A delivery only names the records that changed. Flux Importer marks the source's schedules due, and the next run reads those records from the store itself and applies your template. A forged or repeated delivery can't put its own values on your site.
+  - q: Can I trigger an import from a webhook without Pro?
+    a: Yes. Every schedule in the free plugin has a trigger address and token, so an automation service or a script can start it. Shopify and WooCommerce webhooks can't send that token header, so they need such a service in between.
+  - q: What if a delivery is lost?
+    a: The scheduled runs carry on, and everything is read again at least once a day, so a missed change is caught up within a day.
+  - q: Does push work on Cloudflare Workers?
+    a: Yes. The run starts at the next Cron Trigger, as every schedule's does.
+  - q: Is push available for blog articles, pages or categories?
+    a: No. Shopify push covers products and collections, and WooCommerce push covers products.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+
+## The short answer
+
+[Flux Importer Pro](/emdash/pro/) takes Shopify's and WooCommerce's webhooks. Turn on **Push changes** on the store's source, keep a schedule for it, and a change in the store starts a run soon after. The free plugin can also be started by a webhook, through a schedule's trigger address, if something in between sends the token.
+
+<GuideCTA platform="emdash" plan="pro" placement="top" integration="webhooks" />
+
+<Aside type="note" title="What you need">
+	Store webhooks are part of Flux Importer Pro, a paid add-on. See <a href="/pricing/">Pricing</a> for the plans. The store's servers must reach your site over public HTTPS, and EmDash needs its site address set.
+</Aside>
+
+## Free: a schedule and its trigger
+
+Start with a [schedule](/emdash/guides/schedules/). It runs a saved template on a saved source, hourly or daily, and needs no webhook. For a source at a web address, such as a [URL source](/emdash/guides/url-sources/), that is often enough.
+
+To run it sooner, open the schedule's **Edit** dialog, choose **Create a trigger token** under **Webhook trigger**, and copy the **Trigger URL** and **Trigger token**. A `POST` with the token in the `X-Flux-Trigger-Token` header starts the schedule as **Run now** does:
+
+```sh
+curl -X POST "https://example.com/_emdash/api/plugins/fluximporter/schedules/trigger?id=<id>" \
+  -H "X-Flux-Trigger-Token: $FLUX_TRIGGER_TOKEN"
+```
+
+Shopify and WooCommerce webhooks can't add that header, so for them you'd put an automation service or a small script between the store and EmDash. A trigger accepts one call a minute, and it reads the source as a normal run does. It doesn't learn which record changed.
+
+## Pro: push from the store
+
+A store source with push on works differently. The store's webhook names the record that changed. Flux Importer checks the signature, notes the ID, and marks the source's schedules due. The next run then reads **only those records** from the store, and reuses the rest of the last fetch. What the delivery says about a product is never imported: the values come from the store itself.
+
+You need the source, a saved template and a schedule first. See [importing Shopify products into EmDash](/guides/import-shopify-products-into-emdash/) or [importing WooCommerce products into EmDash](/guides/import-woocommerce-products-into-emdash/). The schedule stays: it is what push makes run.
+
+### Set the site's address
+
+The push URL is built from the address EmDash has for the site: `siteUrl` in the Astro config or the `EMDASH_SITE_URL` variable, else the **Site URL** under **Settings → General**. It must be the public HTTPS address the store can reach. See [`siteUrl`](https://docs.emdashcms.com/reference/configuration/#siteurl). With no address, saving a source with push on warns you and shows no URL.
+
+### Shopify
+
+<Steps>
+
+1. Open the Shopify source's edit dialog and turn on **Push changes**. It applies to **Products** and **Collections**.
+2. If you sign in with an Admin API access token, also enter the app's **API secret key**, which signs its webhooks. With a credential, its client secret is used. Clear that key if you later turn push off, because a key without push is refused.
+3. **Save.** Flux Importer makes the store's webhook subscriptions (created, updated and deleted) at the push URL. You add nothing in Shopify.
+
+</Steps>
+
+If a subscription can't be made, the source shows a warning. Turning push off, or deleting the source, deletes the subscriptions. Shopify retries a failed delivery for about four hours and then removes the subscription; the daily full read makes it again and says so.
+
+{/* TODO(capture): screenshot, light and dark: the Shopify source dialog with Push changes on and its push URL. The push URL must be masked. Alt: "A Shopify source in EmDash with Push changes turned on and its push URL shown" */}
+
+### WooCommerce
+
+<Steps>
+
+1. Turn on **Push changes** on the WooCommerce source (products only) and **Save**.
+2. The source's dialog shows the **Push URL** and a **Secret**, shown once. Copy both.
+3. In the store, open **WooCommerce → Settings → Advanced → Webhooks** and add four webhooks, one each for **Product created**, **Product updated**, **Product deleted** and **Product restored**. Give each the push URL as the delivery URL, the secret, and status **Active**.
+
+</Steps>
+
+WooCommerce pings the URL when you save a webhook. The ping is unsigned, so it shows only that the address is reachable. After a real change, the source dialog's **Last delivery** shows it arrived. A wrong secret shows as **Last failed verification**.
+
+{/* TODO(capture): animation "connect": turning on Push changes on the WooCommerce source and adding one webhook in WooCommerce. Push URL, secret and store domain must not appear in any frame. Alt: "Turning on push for a WooCommerce source, then adding the matching webhook in WooCommerce" */}
+
+{/* TODO(capture): animation "run": a price changed in the store, then the schedule running and reading one record. Alt: "A product's price changes in the store and the next scheduled run updates that one EmDash entry" */}
+
+### What happens next
+
+The schedule is marked due at the earliest moment its rules allow. Marks within 60 seconds of the last one, or while a run is busy, wait rather than being lost, so a burst of edits doesn't start a burst of runs. On Node a run starts within seconds of being due; on Cloudflare Workers it starts at the next Cron Trigger. A paused schedule isn't marked.
+
+A run with no deliveries lists the store as usual, and everything is still read at least once a day. So push makes changes arrive sooner, and the daily read catches what a missed delivery left out.
+
+## Keep it safe and healthy
+
+- **Rotate a WooCommerce secret** from the source dialog with **Rotate the secret**. The old one is accepted for 24 hours while you paste the new one into each webhook. **Revoke the old secret now** ends that at once, for a leaked secret.
+- **A disabled WooCommerce webhook.** WooCommerce doesn't retry, and it disables a webhook on the 7th failure in a row. Set its status back to **Active**. The daily full read catches up on what it missed.
+- **The push URL is an address anyone can call**, but only a correctly signed delivery does anything. A bad signature, an unknown URL or a source with push off gets `401`.
+- **Turning push off and on** gives the source a new URL, and for WooCommerce a new secret: paste them into the store again.
+- **Licence.** While the licence isn't active, deliveries are kept and nothing is marked. The next run after renewal reads them.
+
+## Limits and gotchas
+
+- **Very large bursts** (over 600 new records a minute, or 10,000 waiting) make the next run read everything instead.
+- **A delivery over 8 MiB** is refused by EmDash before Flux Importer sees it. The daily read covers it.
+- **Deletions.** A deleted product leaves the feed. Your template's **Missing from the feed** setting decides what happens to its entry: by default, nothing.
+- **A permanently deleted WooCommerce product** sends no webhook. It leaves the feed at the next full read.
+
+## Questions
+
+<GuideFAQ />
+
+Setup and errors are on the [push docs page](/emdash/pro/push/), and plans on [Pricing](/pricing/). On WordPress, see [updating WordPress from store webhooks](/guides/webhook-push-import-wordpress/).
+
+<GuideCTA platform="emdash" plan="pro" />
