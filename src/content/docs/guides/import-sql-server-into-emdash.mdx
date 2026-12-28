@@ -13,7 +13,7 @@ tableOfContents:
   maxHeadingLevel: 2
 faq:
   - q: Does EmDash connect to SQL Server directly?
-    a: On Node, yes, with Flux Importer Pro's SQL Server source, which runs your query from the site's server. On Cloudflare Workers and from sandboxed plugins it can't, because they only make HTTPS requests. There, Flux Relay runs the query next to the database and the site reads the rows over HTTPS.
+    a: On Node, yes, with Flux Importer Pro's SQL Server source, which runs your query from the site's server. On Cloudflare Workers it can't. Pro has no direct connectors there, and in our tests SQL Server worked there only without encryption. Instead, Flux Relay runs the query next to the database and the site reads the rows over HTTPS.
   - q: Does it work with Windows authentication?
     a: No. The connector logs in with SQL Server authentication, a login and a password. Create a SQL Server login that can only read the tables the query uses.
   - q: Can I import from MySQL or PostgreSQL the same way?
@@ -51,7 +51,7 @@ The query's rows arrive as JSON Lines, one object per row, with the column names
 
 <Aside type="note" title="What you need">
 	SQL Server is a Flux Importer Pro source, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.{" "}
-	When EmDash runs on <strong>Node</strong>, Pro connects to SQL Server directly, as this guide shows. On <strong>Cloudflare Workers</strong>, and from EmDash's sandboxed plugins, it goes through Flux Relay: see{" "}
+	When EmDash runs on <strong>Node</strong>, Pro connects to SQL Server directly, as this guide shows. On <strong>Cloudflare Workers</strong>, it goes through Flux Relay: see{" "}
 	<a href="/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/">Import from a private database or file server on Cloudflare Workers</a>. The table in{" "}
 	<a href="/pricing/#platforms">Which sources work where</a> covers every setup.
 </Aside>
@@ -177,7 +177,7 @@ Run it again with nothing changed in the database, and the run counts **10 uncha
 - **Time and size.** 15 seconds to connect and log in, 120 seconds for the whole query. The result can be up to the site's `maxSourceBytes`, 50 MiB by default.
 - **Use a login that can only `SELECT`.** The connector doesn't check or rewrite the query.
 - **Missing entries only touch the template's own entries.** Courses written by hand, or by another import, are never unpublished. When more than 25% of the template's entries would go, the run leaves them all alone. See [Missing entries](/emdash/guides/missing-entries/).
-- **Not on Workers.** On Cloudflare Workers and in sandboxed plugins, use [Flux Relay](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/), which runs the same query next to the database.
+- **Not on Workers.** On Cloudflare Workers, use [Flux Relay](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/), which runs the same query next to the database.
 
 ## Questions
 
