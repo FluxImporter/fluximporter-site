@@ -216,6 +216,7 @@ export const INTEGRATIONS: Integration[] = [
 	{ slug: "akeneo", name: "Akeneo", category: "PIM", status: "Vote" },
 	{ slug: "webflow", name: "Webflow", category: "CMS migration", status: "Vote" },
 	{ slug: "drupal", name: "Drupal", category: "CMS migration", status: "Vote" },
+	{ slug: "passle", name: "Passle", category: "CMS migration", status: "Vote" },
 	{ slug: "oracle", name: "Oracle", category: "Databases", status: "Vote" },
 	{ slug: "mongodb", name: "MongoDB", category: "Databases", status: "Vote" },
 ];
