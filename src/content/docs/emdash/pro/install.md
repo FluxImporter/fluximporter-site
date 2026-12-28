@@ -1,7 +1,7 @@
 ---
 title: Install Flux Importer Pro
 description: Install Flux Importer Pro in an EmDash site with your licence key - the .npmrc line, FLUX_PRO_KEY locally and in CI, the two calls in astro.config.mjs, and what to do on Workers.
-lede: Flux Importer Pro installs from the licence service with your licence key, then replaces the free importer's two calls in astro.config.mjs. Workers and sandboxed sites read their connectors through Flux Relay.
+lede: Flux Importer Pro installs from the licence service with your licence key, then replaces the free importer's two calls in astro.config.mjs. On Workers, FTP, SFTP and database connections go through Flux Relay.
 sidebar:
   label: Install
 tableOfContents:
@@ -35,7 +35,7 @@ You need a licence key to install Flux Importer Pro: the package downloads only 
    export FLUX_PRO_KEY=FLUX-…
    ```
 
-3. **Add the package** from the licence service, with the version you want in place of `<version>`. The current version is `1.0.2`, and this page names the newest one whenever a new version comes out.
+3. **Add the package** from the licence service, with the version you want in place of `<version>`. The current version is `1.1.0`, and this page names the newest one whenever a new version comes out.
 
    ```sh
    pnpm add https://licences.fluximporter.com/v1/download/emdash/<version>
@@ -78,7 +78,7 @@ You need a licence key to install Flux Importer Pro: the package downloads only 
    });
    ```
 
-   This example is the Workers setup, the free importer's [setup](/emdash/#install-in-three-steps) with the import and the two highlighted calls changed. On Workers, Pro adds only the **Pro licence** page: its connectors run in [Flux Relay](#workers-and-sandboxed-sites).
+   This example is the Workers setup, the free importer's [setup](/emdash/#install-in-three-steps) with the import and the two highlighted calls changed. On Workers, FTP, SFTP and database connections run in [Flux Relay](#workers-and-sandboxed-sites); the other Pro sources run on the site itself.
 
    On Node, where the connectors run on your own site, the two Pro calls are the same. Keep your own adapter, and use EmDash's `sqlite()` database and `local()` storage in place of `d1()` and `r2()`:
 
@@ -139,11 +139,11 @@ Install from the committed file in CI, so no key is needed there. To update, dow
 
 ## Workers and sandboxed sites
 
-A site on Cloudflare Workers, and an EmDash sandboxed plugin, can only make HTTPS requests. They can't open an FTP, SFTP or SQL Server connection, so Pro registers no direct connectors there: its Workers build holds no connector or driver code.
+A site on Cloudflare Workers, and an EmDash sandboxed plugin, can only make HTTPS requests. They can't open an FTP, SFTP or SQL Server connection, so Pro registers no FTP, SFTP or database connectors there: its Workers build holds none of that connector or driver code.
 
 Read the connection through [Flux Relay](/emdash/pro/relay/) instead. Relay runs next to your file server or database, makes the connection, and serves the file over HTTPS. The site reads it as an ordinary [URL source](/emdash/guides/url-sources/) with a credential, which the free importer already supports, and Relay checks its own licence. A site that only reads from Relay needs no Pro package at all.
 
-If you install Pro on a Workers site anyway, you get the **Pro licence** page and nothing else changes.
+Install Pro on a Workers site for its [HTTPS sources](/emdash/pro/sources/) (Google Sheets, Airtable, S3 and R2, GraphQL, Notion, the CMS, WordPress and store sources), their presets and [OAuth sign-in](/emdash/pro/oauth/). They run on the Worker, within [its limits](/emdash/pro/sources/#on-cloudflare-workers). Keep the adapter's default prerendering in workerd: `prerenderEnvironment: "node"` isn't supported.
 
 ## If something goes wrong
 

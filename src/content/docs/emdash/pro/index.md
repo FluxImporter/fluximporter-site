@@ -1,7 +1,7 @@
 ---
 title: Flux Importer Pro
 description: What Flux Importer Pro adds to the free EmDash importer - FTP, FTPS, SFTP and SQL Server connectors, and Flux Relay for Workers and sandboxed sites - under one licence for EmDash and WordPress.
-lede: Flux Importer Pro adds file server and database connectors to the importer, and Flux Relay for sites that can only make HTTPS requests. The free importer stays free.
+lede: Flux Importer Pro adds file server, database, service, CMS and store sources to the importer, and Flux Relay for sites that can only make HTTPS requests. The free importer stays free.
 sidebar:
   label: Flux Importer Pro
 ---
@@ -30,6 +30,14 @@ Installing Flux Importer Pro needs a licence key, which comes with each [Flux Im
 
 Implicit FTPS (port 990) isn't supported. On EmDash and in Relay, FTP and FTPS connect in passive mode only. Plain FTP sends the password and the file in clear text, and the admin says so next to its settings. FTPS always verifies the server's certificate, and SFTP pins the server's host key the first time it connects and refuses a different key afterwards.
 
+**Sources over HTTPS.** From version 1.1.0, Pro also reads these services directly, on Node and on Workers, without Relay:
+
+- **Data:** [Google Sheets](/emdash/pro/google-sheets/), [Airtable](/emdash/pro/airtable/), [S3 and R2](/emdash/pro/s3/), [GraphQL](/emdash/pro/graphql/) and [Notion](/emdash/pro/notion/).
+- **Moving a CMS:** [WordPress](/emdash/pro/wordpress/), [Contentful](/emdash/pro/contentful/), [Sanity](/emdash/pro/sanity/), [Strapi](/emdash/pro/strapi/) and [Ghost](/emdash/pro/ghost/).
+- **Stores:** [Shopify](/emdash/pro/shopify/) and [WooCommerce](/emdash/pro/woocommerce/), with [push changes](/emdash/pro/push/).
+
+It also adds [OAuth 2.0 sign-in](/emdash/pro/oauth/) and [presets for RSS, Atom and Google Merchant feeds](/emdash/pro/feeds/).
+
 ## One licence for EmDash and WordPress
 
 One Flux Importer Pro licence covers both platforms, with shared seats. A production domain uses one seat, whichever platforms activate it, so EmDash and WordPress on the same domain use one. Local, staging and preview hosts that don't count as production sites use no seat: the [Terms](/terms/#licences-and-plans) list exactly which. See [Licence](/licence/) for the licence and [Pricing](/pricing/) for the tiers: Pro Site, Pro Studio and Pro Agency.
@@ -40,6 +48,7 @@ One Flux Importer Pro licence covers both platforms, with shared seats. A produc
 - [Licence](/emdash/pro/licence/): activating a key, seats, how the site checks it, offline use and what a lapsed licence keeps.
 - [Connectors](/emdash/pro/connectors/): each connector's settings, host key pinning, limits and errors.
 - [Flux Relay](/emdash/pro/relay/): running Relay, its configuration and API, and reading it from a site on Workers.
+- [Node, Workers and limits](/emdash/pro/sources/): what the HTTPS sources share, their Workers capacity, outbound hosts and errors.
 
 Step by step, with a working example:
 
