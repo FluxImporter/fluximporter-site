@@ -1,0 +1,147 @@
+---
+title: Import Shopify products into EmDash
+description: Bring a Shopify catalog into an EmDash collection, from a CSV export with the free plugin or straight from the store with Flux Importer Pro.
+lede: A Shopify store keeps the catalog, and your EmDash site shows it. Import a CSV export once with the free plugin, or let Flux Importer Pro read the store itself and keep the entries current on a schedule.
+platform: emdash
+plan: pro
+integration: shopify
+published: 2026-12-28
+updated: 2026-12-28
+sidebar:
+  label: Shopify into EmDash
+  order: 22
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Does EmDash have a Shopify importer?
+    a: Not one for products. EmDash's built-in importer reads WordPress content. Flux Importer, a free plugin, imports Shopify's product CSV export into any collection. Flux Importer Pro adds a Shopify source that reads the store through the Admin API.
+  - q: Can I import Shopify products into EmDash for free?
+    a: Yes, from a CSV export. Export the products in the Shopify admin, upload the file in the Imports wizard, filter out the extra variant and image rows, and map the columns. Each import is a new export, so the free route suits a one-off move or an occasional refresh.
+  - q: Are variants imported?
+    a: The preset maps the product only. In the Map step, Child records can write each variant as an entry of its own, linked to its product through a reference field. One product can have at most 1,000 variants.
+  - q: Are orders and customers imported?
+    a: No. The Shopify source reads products, collections, blog articles or pages. Checkout, orders and customers stay in Shopify.
+  - q: Will draft or archived products be published on my site?
+    a: Not by default. The source reads active products only unless you add other statuses, and a new import of a Shopify source starts with publishing off, so entries arrive as drafts until you choose otherwise.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+
+## The short answer
+
+EmDash has no Shopify product import of its own. There are two ways to bring the catalog in with Flux Importer:
+
+1. **Free, from a file.** Export the products from Shopify as a CSV file and import it with [Flux Importer](/emdash/), the free plugin.
+2. **Pro, from the store.** [Flux Importer Pro](/emdash/pro/) adds a Shopify source that reads products through Shopify's Admin API, applies a ready-made mapping, and runs again on a schedule.
+
+Both write ordinary EmDash entries, so you can dry-run them first and roll them back afterwards. Checkout stays in Shopify: this is a catalog on your site, not a second shop.
+
+<GuideCTA platform="emdash" plan="pro" placement="top" integration="shopify" />
+
+<Aside type="note" title="What you need">
+	The CSV route needs only the free plugin. Reading the store directly is a Flux Importer Pro source, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.
+</Aside>
+
+## Before you start
+
+- Flux Importer is [installed](/emdash/), and you're signed in as an Administrator.
+- A **Products** collection with these fields: **Title** (string), **Content** (Portable Text), **Excerpt** (text), **Featured image** (image), **Vendor** (string), **Product type** (string) and **Price** (number). Give their slugs the same names (`title`, `content`, `excerpt`, `featured_image`, `vendor`, `product_type`, `price`), so the mapping finds them.
+- A **Tags** taxonomy on the collection, if you want Shopify's tags.
+
+## Free: import a CSV export
+
+{/* TODO(capture): run this CSV route on a real Shopify export before publishing (column names come from Shopify's docs; values such as the status column are not yet checked). No screenshot. */}
+
+<Steps>
+
+1. **Export from Shopify.** In the Shopify admin, open **Products** and choose **Export**, pick **All products**, choose a CSV file, then **Export products**. Shopify emails larger exports instead of downloading them.
+
+2. **Upload it.** In EmDash, open **Imports**, choose **New import** and upload the file.
+
+3. **Keep one row per product.** The export has a row for the first variant of each product, then more rows for further variants and images, with the title empty. Under **How to read it**, set **Row filter** to:
+
+   ```text
+   Title != ""
+   ```
+
+4. **Map the columns.** Choose **Products** as the target. Map `URL handle` to the **Key** row and to **Slug**, `Title` to **Title**, `Description` to **Content** (source format **HTML**), `Vendor` to **Vendor**, `Type` to **Product type**, `Price` to **Price**, `Product image URL` to **Featured image** and `Tags` to the **Tags** row, with **Create missing terms** on. Exports made by older versions of the admin name some columns differently, such as `Handle` and `Body (HTML)`; map what your file has.
+
+5. **Preview and run.** The dry run counts one entry per product and lists the filtered rows. Images in the description are copied into EmDash's media library. Choose **Run import**.
+
+</Steps>
+
+This takes the first variant's price and the first image. The other variants and images are left out, and the next change in Shopify needs a new export. [Import CSV, JSON, XML and Excel into EmDash](/guides/import-csv-json-xml-excel-into-emdash/) shows the wizard in detail.
+
+## Pro: read the store
+
+Pro needs Node 22.16 or later, or Cloudflare Workers, and `EMDASH_ENCRYPTION_KEY` set. [Install Flux Importer Pro](/emdash/pro/install/) and activate your key under **Imports → Pro licence**.
+
+### Sign Flux Importer in to Shopify
+
+The source asks how to **Sign in with**, and you have three choices:
+
+- **Client credentials**, for an app in the same Shopify organisation as the store. This is the simplest choice for your own store.
+- **Sign in to the store**, for an app on custom distribution. A custom-distribution app installs on one store, so an agency needs one app for each client store.
+- **An Admin API access token**, from a custom app made in the Shopify admin. Shopify stopped new ones on 1 January 2026, so this is for apps you already have.
+
+For client credentials, create an app in Shopify's Dev Dashboard, give it the `read_products` scope (and `read_content` if you want articles or pages), release it, and install it on the store. The app's **Settings** show its **Client ID** and **Client secret**. In EmDash, on **Imports → Sources**, add a credential of the kind **OAuth 2.0 (client credentials)** with the **Shopify** profile, the store's `your-store.myshopify.com` address, the client ID and the secret. The secret is stored encrypted and never shown again. The [Shopify docs page](/emdash/pro/shopify/) covers the other two ways.
+
+{/* TODO(capture): animation "connect": adding the Shopify client-credentials credential and then the Shopify source, then Fetch now. Store address only as approved by the owner; no client ID or secret visible. Alt: "Adding a Shopify credential and a Shopify source in EmDash, then Fetch now reading the store's products" */}
+
+### Add the source
+
+<Steps>
+
+1. On the **Sources** tab, choose **Add a source**, and under **Kind**, choose **Shopify**.
+2. Enter a **Name** and the **Store address**, the `myshopify.com` one from **Settings → Domains** in Shopify, not your custom domain.
+3. Choose **Sign in with** and pick the credential.
+4. Set **Read** to **Products**. **Product statuses** is `ACTIVE` unless you add `DRAFT`, `ARCHIVED` or `UNLISTED`. **Metafields** takes up to 20 as `namespace.key`. Tick **Inventory** only if you need each variant's quantity, because every run then reads every product.
+5. Choose **Save**, then **Fetch now** on the source's row.
+
+</Steps>
+
+{/* TODO(capture): screenshot, light and dark: the Add a source dialog with Shopify chosen (Store address, Sign in with, Shopify credential, Read, Product statuses, Metafields, Inventory). Alt: "The Add a source dialog for a Shopify store: store address, sign-in method, Shopify credential, products and the ACTIVE status" */}
+
+### Import with the preset
+
+<Steps>
+
+1. Choose **New import**, open **Saved source** and **Use** the store. The records are JSON Lines, one per product.
+2. Under **Start from a preset**, choose **Shopify store** and **Use preset**.
+3. Choose **Products** as the target. On **Map**, the preset keys each product on its Shopify ID, takes the slug from the handle, and fills the title, content (as HTML, with images), excerpt (the SEO description), featured image, vendor, product type and tags.
+4. The preset doesn't map a price, because Shopify keeps prices on variants. For the first variant's price, select **Price**, choose **Expression** and enter `$number(variants[0].price)`.
+5. On **Options**, save it as a template, then check the dry run and choose **Run import**.
+
+</Steps>
+
+{/* TODO(capture): animation "map": Start from a preset, the Map step filled by the Shopify preset, adding the price expression. Alt: "Using the Shopify preset in EmDash: the product fields mapped, then a price expression added" */}
+
+{/* TODO(capture): animation "run": the dry run and the finished import with counts. Alt: "A dry run of the Shopify products, then the import completing with its created count" */}
+
+**Publishing.** A new import for a Shopify source starts with publishing off, so products arrive as drafts. To publish, the wizard offers a filter (`status = 'ACTIVE'`) with a rule that unpublishes products that leave the feed. Take it, then turn publishing on. A product that is later archived in Shopify is then unpublished on your site, within the [missing-entries](/emdash/guides/missing-entries/) safety limits.
+
+### Variants as entries of their own
+
+Each product record holds its variants as a list. To import them too, make a **Variants** collection with a reference field to **Products**, then in the Map step's **Child records** section choose **Add child records from** `variants`. Set the collection, keep `_id` as the child key, pick the reference field to link through, set a **Child slug** if the collection has pages (nothing publishes there without one), and map the variant's title, SKU and price. See [Shopify on EmDash](/emdash/pro/shopify/) for the template form.
+
+## Keep it in sync
+
+Open **Schedules**, choose **New schedule**, and pick the template and the Shopify source. A run lists the products that changed since the last one and reads only those, and reads everything at least once a day. A product that is deleted stays on your site unless the template says otherwise under **Missing from the feed**. Every run can be [rolled back](/emdash/guides/rollback/). To run soon after a change instead of at the next time, see [updating EmDash when a Shopify or WooCommerce product changes](/guides/webhook-push-import-emdash/).
+
+## Limits and gotchas
+
+- **Shopify's rate limit sets the pace.** A fetch may take up to 240 seconds. On a Standard plan store that is about 4 simple products a second, so a first fetch reads roughly 900. A store too big for one fetch times out every time, and more products need an Advanced or Plus store.
+- **On Cloudflare Workers**, requests are counted per fetch: about one for every 5 products. The Free plan allows 50, which covers about 250 simple products on a first fetch. Use the Paid plan for more. A fetch is also limited to 32 MiB, and scheduled imports that download images take a few products per trigger.
+- **Variants** beyond 1,000 on one product fail that record with `too_many_children` when you import them as children.
+- **Collections** list at most their first 250 products, and the fetch warns when one has more.
+- **API version.** The source uses Shopify's Admin API version 2026-10. If Shopify answers with a newer one, the fetch carries on and asks you to update Flux Importer Pro.
+
+## Questions
+
+<GuideFAQ />
+
+Every setting and error is on the [Shopify docs page](/emdash/pro/shopify/), and plans are on [Pricing](/pricing/). On WordPress, see [Import Shopify products into WordPress](/guides/import-shopify-products-into-wordpress/).
+
+<GuideCTA platform="emdash" plan="pro" />
