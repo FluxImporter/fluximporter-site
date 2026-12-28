@@ -1,7 +1,7 @@
 ---
 title: Flux Importer Pro
-description: What Flux Importer Pro adds to the free EmDash importer - file server, database, service, CMS and store sources, and Flux Relay for FTP, SFTP and database sources on Workers - under one licence for EmDash and WordPress.
-lede: Flux Importer Pro adds file server, database, service, CMS and store sources to the importer, and Flux Relay for sites that can only make HTTPS requests. The free importer stays free.
+description: What Flux Importer Pro adds to the free EmDash importer - file server, database, service, CMS and store sources, and Flux Relay for FTP, SFTP and database sources on Cloudflare Workers - under one licence for EmDash and WordPress.
+lede: Flux Importer Pro adds file server, database, service, CMS and store sources to the importer, and Flux Relay for sites that have no direct connector, such as EmDash on Cloudflare Workers. The free importer stays free.
 sidebar:
   label: Flux Importer Pro
 ---
@@ -19,9 +19,9 @@ Installing Flux Importer Pro needs a licence key, which comes with each [Flux Im
 - **FTP, FTPS and SFTP** download the newest file that matches a path or a glob, byte for byte, and the importer reads it in the format you choose.
 - **SQL Server** runs a query and hands the importer its rows as JSON Lines.
 
-**Flux Relay.** A site on Cloudflare Workers can only make HTTPS requests, so it can't open an FTP or database connection itself. Flux Relay is a small service you run next to the file server or database. It makes the connection and the site reads the result over HTTPS, as a URL source with a credential. A Relay instance doesn't use one of your licence's production sites.
+**Flux Relay.** Pro has no direct FTP, SFTP or database connectors on Cloudflare Workers, because SFTP and FTPS weren't reliable there in our tests. Flux Relay is a small service you run next to the file server or database. It makes the connection and the site reads the result over HTTPS, as a URL source with a credential. A Relay instance doesn't use one of your licence's production sites.
 
-| Connector | EmDash on Node | EmDash on Workers |
+| Connector | EmDash on Node | EmDash on Cloudflare Workers |
 | --- | --- | --- |
 | FTP | Direct | Via Flux Relay |
 | FTPS (explicit) | Direct | Via Flux Relay |
