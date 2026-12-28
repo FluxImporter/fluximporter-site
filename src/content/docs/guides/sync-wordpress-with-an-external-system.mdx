@@ -180,7 +180,7 @@ Any of these runs can be undone from the **Jobs** tab with **Roll back**: create
 ## Limits and gotchas
 
 - **The feed must be public.** On a production site, URL sources refuse private and local addresses, such as `10.0.0.5` or `hr.local`. Systems inside your network need an address the site's server can reach over the internet. See [Allowed hosts](/wordpress/guides/url-sources/#allowed-hosts).
-- **API keys in a header only.** A credential sends a fixed header, such as `X-Api-Key` or `Authorization: Bearer …`. APIs that need an OAuth sign-in aren't supported yet; OAuth is planned.
+- **API keys in a header, or OAuth with Pro.** A credential sends a fixed header, such as `X-Api-Key` or `Authorization: Bearer …`. For an API that needs an OAuth 2.0 sign-in, [Flux Importer Pro](/wordpress/pro/) 1.1.0 adds OAuth credentials, which sign in once or with client credentials and refresh their token.
 - **Paging has a safety cap.** **Most pages** is 100 when empty: a feed with more pages fails with `TOO_MANY_PAGES` instead of importing part of it. A next page on another host is refused. **Fetch now** reads the first page only; the import and its dry run read them all.
 - **Time limits.** 15 seconds to connect and get an answer, and 120 seconds for the whole feed, every page included.
 - **Missing entries need a whole feed.** The step doesn't run when a record had no key or the feed was read without its paging, so a partial feed never trashes posts.
