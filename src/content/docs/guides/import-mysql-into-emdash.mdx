@@ -14,7 +14,7 @@ tableOfContents:
   maxHeadingLevel: 2
 faq:
   - q: Does EmDash connect to MySQL directly?
-    a: On Node, yes. Flux Importer Pro's MySQL or MariaDB source runs your query from the site's server, over TLS by default. On Cloudflare Workers and in sandboxed sites it can't, because they only make HTTPS requests. There, Flux Relay 1.1.0 or later runs the query next to the database and the site reads the rows over HTTPS.
+    a: On Node, yes. Flux Importer Pro's MySQL or MariaDB source runs your query from the site's server, over TLS by default. On Cloudflare Workers it can't. Pro has no direct connectors there. Instead, Flux Relay 1.1.0 or later runs the query next to the database and the site reads the rows over HTTPS.
   - q: Is MariaDB supported as well as MySQL?
     a: Yes. One source kind, MySQL or MariaDB, reads both, and it is tested against MySQL 8.4 and MariaDB 11.4. The one difference you may notice is JSON. A MySQL json column arrives as JSON, while a MariaDB JSON column arrives as a string holding the JSON text.
   - q: Can I import from MySQL without Pro?
@@ -61,7 +61,7 @@ The query's rows arrive as JSON Lines, one object per row, with the column names
 
 <Aside type="note" title="What you need">
 	MySQL and MariaDB are a Flux Importer Pro source, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.{" "}
-	When EmDash runs on <strong>Node</strong>, Pro connects to the database directly, as this guide shows. On <strong>Cloudflare Workers</strong>, and in EmDash's sandboxed sites, it goes through Flux Relay: see <a href="#on-cloudflare-workers">On Cloudflare Workers</a> below.
+	When EmDash runs on <strong>Node</strong>, Pro connects to the database directly, as this guide shows. On <strong>Cloudflare Workers</strong>, it goes through Flux Relay: see <a href="#on-cloudflare-workers">On Cloudflare Workers</a> below.
 </Aside>
 
 ## Without Pro: export a CSV
@@ -247,7 +247,7 @@ A column the database sets, as in the sample, rules out the first and the fourth
 
 ## On Cloudflare Workers
 
-Workers can only make HTTPS requests, so the site can't open a MySQL connection. [Flux Relay](/emdash/pro/relay/), a small Docker service you run next to the database, runs the same query on a timetable and serves the rows over HTTPS. MySQL and MariaDB need Relay 1.1.0 or later. The connection in `relay.json` takes the same settings, the watermark included:
+Pro has no direct connectors on Cloudflare Workers, so the site doesn't connect to MySQL itself. [Flux Relay](/emdash/pro/relay/), a small Docker service you run next to the database, runs the same query on a timetable and serves the rows over HTTPS. MySQL and MariaDB need Relay 1.1.0 or later. The connection in `relay.json` takes the same settings, the watermark included:
 
 ```json
 "products": {
