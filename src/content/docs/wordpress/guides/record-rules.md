@@ -26,9 +26,13 @@ A new entry still gets every mapped field. The list can name a field (`post_titl
 
 ## Keep changes made in the admin
 
+Without this option, each run that imports writes the feed's value over a change someone made in WordPress, even when the source didn't change: an edited title, a new featured image, a status or a schedule go back to what the feed says. Flux Importer for EmDash does the same.
+
 **Never overwrite fields edited in the admin** protects editors' work. When someone changed a field in the admin after the last import wrote it, the import leaves that field alone and writes the others. The record's log says: "Not updated: the value was changed outside the import since the import last wrote it".
 
-After each write, the importer keeps a fingerprint of each field as the entry holds it. A field whose value no longer matches its fingerprint counts as edited. The protection covers every mapped field, the slug, the taxonomies and the featured image. It lifts on its own when the feed's value and the entry's value are the same again, or when a run without this option writes the field. A field the importer has never written counts as edited, so an entry imported before you turned this on keeps all its fields until the feed and the entry agree.
+After each write, the importer keeps a fingerprint of each field as the entry holds it. A field whose value no longer matches its fingerprint counts as edited. The protection covers every mapped field, the slug, the taxonomies and the featured image. It lifts on its own when the feed's value and the entry's value are the same again, or when a run without this option writes the field. A field the importer has never written, such as a slug the source left blank or a field you added to the template later, is written like any other until someone saves the post; after that it counts as edited. Users and terms keep no saved time, so there such a field counts as edited. Fields WordPress can't read back, such as one a destination plugin writes, are never compared: a change there is neither written over nor reported.
+
+A plugin that changes a field after the import wrote it counts as an editor too. Without this option the next run writes the feed's value back and the plugin may change it again, on every run. Tick this option, or leave the field out of **Update only these fields**.
 
 ## Filter rows
 
