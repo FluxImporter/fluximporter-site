@@ -1,0 +1,137 @@
+---
+title: Sync posts from one WordPress site to another
+description: Pull posts, pages or a custom post type from another WordPress site and keep them updated, with nothing to install on the source. Uses the REST API or a WXR export.
+lede: The site that receives the content reads it from the other one. New posts arrive, edits follow, and posts that stop being public can become drafts. The source site needs no plugin.
+platform: wordpress
+plan: pro
+integration: wordpress-sync
+published: 2026-12-28
+updated: 2026-12-28
+sidebar:
+  label: Sync two WordPress sites
+  order: 21
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can WordPress pull posts from another WordPress site automatically?
+    a: Yes, with Flux Importer Pro's WordPress source. The receiving site reads the other site's REST API on a schedule and creates or updates posts. The source site needs no plugin, and only an application password if you want its drafts or private posts.
+  - q: Doesn't the WordPress Importer do this?
+    a: It copies an export file once. Run again, it skips posts that already exist rather than updating them, so it isn't a way to keep two sites in step.
+  - q: Does the sync go both ways?
+    a: No. It reads from the source site and writes to this one. Nothing is changed on the source.
+  - q: What happens to a post that is deleted or made private at the source?
+    a: With the filter and unpublish rule the wizard offers, it becomes a draft on this site. Without the rule, it is left as it was.
+  - q: Are authors and comments copied?
+    a: The preset doesn't map authors, and comments can't become WordPress comments. An export file can provide approved comments, which can only be imported as posts of another type.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import { WORDPRESS_ORG_URL, WORDPRESS_RELEASE_URL } from "../../../site";
+
+## The short answer
+
+Most ways to sync two WordPress sites push from the source, so you install and configure something there. [Flux Importer Pro](/wordpress/pro/) pulls instead: the receiving site has a **WordPress** source that reads the other site's REST API, or an export file from it.
+
+1. Add a WordPress source with the other site's address.
+2. Start from the **WordPress site** preset and check the dry run.
+3. Schedule it.
+
+<GuideCTA platform="wordpress" plan="pro" placement="top" integration="wordpress-sync" />
+
+<Aside type="note" title="What you need">
+	The WordPress source needs Flux Importer Pro, a paid add-on that needs a licence key.{" "}
+	See <a href="/pricing/">Pricing</a> for the plans. You need Flux Importer 1.1.0 or later and Flux Importer Pro 1.1.0
+	or later on the receiving site.{" "}
+	{WORDPRESS_ORG_URL
+		? <>The free plugin is on <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
+		: <>The free plugin is on its <a href={WORDPRESS_RELEASE_URL}>GitHub release</a> (the WordPress.org listing is in review).</>}
+</Aside>
+
+## What you can do for free
+
+- **Tools → Export** on the source and the WordPress Importer on the receiving site copy content once. It skips posts that already exist, so it doesn't update them.
+- **Flux Importer's free URL source** can read the other site's REST API and run on a schedule. You map it yourself: `title.rendered`, `content.rendered`, the embedded terms and featured image, and the paging. [Keep WordPress in sync with an outside system](/guides/sync-wordpress-with-an-external-system/) shows the URL source, rules and schedules it takes.
+
+Pro's source saves that work: it reads any post type, keys posts by ID, names terms correctly, reads only what changed, handles an export file and comes with a preset.
+
+## The example
+
+A made-up community magazine publishes on `news.example.com`. A second site, for a member network, shows the same posts. Both use categories and tags, and each post has a featured image. The receiving site imports into **Posts**; a custom post type works the same way, one source per type.
+
+## Add the source
+
+<Steps>
+
+1. On the receiving site, open **Flux Importer → Imports → Sources**, choose **Add a source**, and set **Kind** to **WordPress**. Name it Magazine posts.
+2. Keep **Read from** on **A live site (REST API)**, and enter the **Site address** as it appears in the source's **Settings → General**.
+3. Public posts need nothing else. To read drafts, scheduled, pending or private posts, enter a **User name** and an **Application password** from that site (**Users → Profile → Application Passwords**), over `https`.
+4. Choose the **Post type**, such as `post`. Keep **Statuses** on `publish`. **Meta keys** take a comma-separated list of meta registered with `show_in_rest`.
+5. **Save**, then **Fetch now**.
+
+</Steps>
+
+{/* TODO(capture): animation of adding the WordPress source on the receiving site and fetching it, using an approved domain, no password visible. Alt: "Adding a WordPress source in WordPress: the other site's address and post type, then Fetch now reporting new content". */}
+
+{/* TODO(capture): screenshot of the Add a source dialog. Alt: "the Add a source dialog for WordPress reading a live site, with the post type, statuses and meta keys". */}
+
+The password is stored encrypted and sent only to that site. The credential is listed under **Credentials**.
+
+### An export file instead
+
+If the other site can't be reached from this one, export it (**Tools → Export**), set **Read from** to **An export file (WXR)**, upload the `.xml` and choose the post type found in it. An export holds posts as stored: block markup, unexpanded shortcodes and, in classic posts, line breaks instead of paragraphs. A file over the upload limit can be split by post type or date in the export screen. To sync later, upload a new export.
+
+## Map it with the preset
+
+<Steps>
+
+1. Choose **New import**, open **Saved source** and choose **Use** next to the source.
+2. Under **Start from a preset**, choose **WordPress site**, then **Use preset**.
+3. **Next: Map**, with **Import as** set to **Posts**. The preset maps the title, slug, content with its images, excerpt, featured image, categories, tags, published date and post status, keyed by the source's post ID. Missing categories and tags are created by name.
+4. For meta, add a custom field and map it from `meta.<key>`.
+5. Tick **Save as template** and name it Magazine posts.
+6. Choose **Next: Preview**, read the dry run, then **Run import**.
+
+</Steps>
+
+{/* TODO(capture): animation of the preset and Map step, then the run. Alt: "Choosing the WordPress site preset and mapping posts, then the dry run and Import complete". */}
+
+{/* TODO(capture): screenshot of the Map step with the preset applied. Alt: "the Map step with the WordPress preset: title, content, excerpt, featured image, categories, tags, published date and status mapped, keyed by the post ID". */}
+
+## Statuses and private posts
+
+The preset writes each post's status from the source: a public post is published, a draft stays a draft, a private post stays private, and a protected or scheduled post becomes a draft. The wizard warns when a job publishes WordPress posts, because a post that changes at the source can still be published here. Choose **Add the filter and unpublish rule** to add:
+
+- the filter `status = 'publish' and protected = false`;
+- **Missing from the feed** set to unpublish, which on WordPress means draft.
+
+Then only public posts are imported, and a post that later turns private, protected or a draft at the source, or is deleted there, becomes a draft here. The rule runs for a saved template. When more than 25% of the template's posts would go in one run, none are touched. See [Missing entries](/wordpress/guides/missing-entries/).
+
+A later run changes a post's status only when the status at the source has changed since the last import, so a status an editor set here stays until then. To keep editors' changes to other fields too, tick **Never overwrite fields edited in the admin**; see [Record rules](/wordpress/guides/record-rules/).
+
+## Schedule the sync
+
+Open **Schedules**, choose **New schedule**, pick the template and source, and choose **Hourly** or a cron expression. Times are in UTC. Each run lists the posts' IDs and modified times and reads again only the ones that changed, with a full read at least once a day. Renamed categories and tags are picked up at that full read.
+
+{/* TODO(capture): screenshot of the Schedules tab after a run following one edit at the source. Alt: "the Schedules tab: the Magazine posts schedule and the result of its last run". */}
+
+Every run can be [rolled back](/wordpress/guides/rollback/) from the **Jobs** tab.
+
+## Limits and gotchas
+
+- **One post type per source.** A type without `show_in_rest` isn't available over REST; use an export.
+- **Images** are downloaded into this site's media library, from the source's host.
+- **Hosts that drop the `Authorization` header** make a password fail; ask the host to pass it through.
+- **The exact address.** A redirect fails the fetch and names the address to use.
+- **A fetch may take 240 s.** Very large sites may need to sync a type at a time.
+- **On your own network.** The plugin refuses private addresses except on a site whose environment type is `local` or `development`.
+- **Not copied:** users, menus, settings, themes and plugins.
+
+## Questions
+
+<GuideFAQ />
+
+Every setting is in the [WordPress source reference](/wordpress/pro/wordpress/). Moving a WordPress site to EmDash? See [Import every WordPress post type into EmDash](/guides/import-wordpress-into-emdash-wxr-rest/). The [integrations](/integrations/#wordpress-sync) list what else Flux Importer reads.
+
+<GuideCTA platform="wordpress" plan="pro" />
