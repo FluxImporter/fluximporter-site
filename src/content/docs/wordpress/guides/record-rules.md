@@ -34,7 +34,7 @@ After each write, the importer keeps a fingerprint of each field as the entry ho
 
 A plugin that changes a field after the import wrote it counts as an editor too. Without this option the next run writes the feed's value back and the plugin may change it again, on every run. Tick this option, or leave the field out of **Update only these fields**.
 
-A schedule an editor sets stays while the feed's published date is the same. On WordPress a post's date is its schedule, so when the feed changes the published date, an import that publishes the post writes the feed's date, and publishes the post if that date has passed, unless this option keeps the editor's date. Flux Importer for EmDash keeps a schedule apart from the published date.
+A published date the feed didn't change leaves an editor's schedule alone. A publication time (**Publish at**) or a **Date** (`post_date`) mapping is different: like any field, it writes the feed's time over an editor's schedule on the next run unless this option keeps it, and a time that has passed publishes the post. On WordPress a post's date is its schedule, so when the feed changes the published date, an import that publishes the post writes the feed's date, and publishes the post if that date has passed, unless this option keeps the editor's date. Flux Importer for EmDash keeps a schedule apart from the published date.
 
 ## Filter rows
 
