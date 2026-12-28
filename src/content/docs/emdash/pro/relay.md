@@ -1,14 +1,14 @@
 ---
 title: Flux Relay
-description: Run Flux Relay next to your file server or database so an EmDash site on Workers, or a sandboxed site, imports from it over HTTPS - docker run, the configuration reference, TLS, the API, the licence and SFTP host keys.
-lede: Flux Relay is a small service you run next to a file server or database. It makes the FTP, FTPS, SFTP or SQL Server connection on a schedule and serves the result over HTTPS, so a site that can only make HTTPS requests imports it as a URL source.
+description: Run Flux Relay next to your file server or database so an EmDash site on Workers imports from it over HTTPS - docker run, the configuration reference, TLS, the API, the licence and SFTP host keys.
+lede: Flux Relay is a small service you run next to a file server or database. It makes the FTP, FTPS, SFTP or SQL Server connection on a schedule and serves the result over HTTPS, and your site imports it as a URL source.
 sidebar:
   label: Flux Relay
 tableOfContents:
   maxHeadingLevel: 2
 ---
 
-A site on Cloudflare Workers, or an EmDash sandboxed plugin, can only make HTTPS requests. Relay does the rest: it runs the [connectors](/emdash/pro/connectors/) with their own settings, keeps each connection's latest file, and serves it with a Bearer token. The site imports it as an ordinary [URL source](/emdash/guides/url-sources/), and WordPress sites can read it the same way. For a worked example on Workers, see [Import from a private database or file server into EmDash on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/).
+Pro has no direct connectors on Cloudflare Workers, so Relay does that part: it runs the [connectors](/emdash/pro/connectors/) with their own settings, keeps each connection's latest file, and serves it with a Bearer token. The site imports it as an ordinary [URL source](/emdash/guides/url-sources/), and WordPress sites can read it the same way. For a worked example on Workers, see [Import from a private database or file server into EmDash on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/).
 
 Relay is under the Flux Importer Pro licence and needs a key, but **a Relay instance doesn't use one of your licence's production sites**.
 
