@@ -64,9 +64,9 @@ export const FAQ: Faq[] = [
 	},
 	{
 		id: "platforms",
-		question: "Do the connectors work on WordPress, Cloudflare Workers or in sandboxed plugins?",
+		question: "Do the connectors work on WordPress and on Cloudflare Workers?",
 		answer: [
-			"It depends on the source. HTTPS sources work everywhere. On EmDash, file servers and SQL Server connect directly on Node, and through Flux Relay on Cloudflare Workers and from sandboxed plugins. On WordPress, file servers connect directly and SQL Server goes through Flux Relay.",
+			"It depends on the source. URL feeds and other HTTPS sources connect directly everywhere the importer runs. On EmDash, file servers and SQL Server connect directly on Node, and through Flux Relay on Cloudflare Workers. On WordPress, file servers connect directly and SQL Server goes through Flux Relay. On EmDash, Flux Importer and Pro are native plugins, so they don't run on a site that allows only sandboxed plugins.",
 		],
 		link: { text: "See which sources work where", href: "#platforms" },
 	},
