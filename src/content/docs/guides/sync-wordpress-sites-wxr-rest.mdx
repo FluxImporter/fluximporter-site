@@ -108,7 +108,7 @@ The preset writes each post's status from the source: a public post is published
 
 Then only public posts are imported, and a post that later turns private, protected or a draft at the source, or is deleted there, becomes a draft here. The rule runs for a saved template. When more than 25% of the template's posts would go in one run, none are touched. See [Missing entries](/wordpress/guides/missing-entries/).
 
-A later run changes a post's status only when the status at the source has changed since the last import, so a status an editor set here stays until then. To keep editors' changes to other fields too, tick **Never overwrite fields edited in the admin**; see [Record rules](/wordpress/guides/record-rules/).
+Each run that imports writes the source's values again, the status included, so a change an editor makes here, such as a new status or a schedule, goes back to the source's at the next run. If editors change synced posts on this site, tick **Never overwrite fields edited in the admin** in the template's options: a field changed here then keeps its value, and the run notes that it left it alone. See [Record rules](/wordpress/guides/record-rules/).
 
 ## Schedule the sync
 
