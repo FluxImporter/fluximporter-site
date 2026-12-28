@@ -1,7 +1,7 @@
 ---
 title: Import from a private database or file server into EmDash on Cloudflare Workers
-description: An EmDash site on Cloudflare Workers can only make HTTPS requests. Run Flux Relay next to your SQL Server database or SFTP server, and import its data on a schedule as an ordinary URL source.
-lede: A Worker can't open a SQL Server or SFTP connection, and it won't fetch from a private address. Flux Relay runs next to the server, makes the connection on a schedule, and serves the result over HTTPS for the site to import.
+description: Flux Importer Pro has no direct connectors on Cloudflare Workers. Run Flux Relay next to your SQL Server database or SFTP server, and import its data on a schedule as an ordinary URL source.
+lede: On Cloudflare Workers, Pro has no direct SQL Server or SFTP connector, and the importer won't fetch from a private address. Flux Relay runs next to the server, makes the connection on a schedule, and serves the result over HTTPS for the site to import.
 platform: emdash
 plan: pro
 published: 2026-12-22
@@ -17,11 +17,11 @@ faq:
   - q: Which servers can Relay connect to?
     a: SQL Server, and FTP, FTPS and SFTP servers, with the same settings as the Pro connectors on Node. One Relay can serve several connections, each at its own address. MySQL and PostgreSQL are planned.
   - q: Why can't the Worker reach my server through a private address?
-    a: Workers can only make HTTPS requests, and the importer refuses private and loopback addresses for URL sources in production, to protect your own network. Relay needs a public host name with a valid certificate, served by Relay itself or by a reverse proxy or tunnel in front of it.
+    a: The importer refuses private and loopback addresses for URL sources in production, to protect your own network. Relay needs a public host name with a valid certificate, served by Relay itself or by a reverse proxy or tunnel in front of it.
   - q: How fresh is the data?
     a: Two timers add up. Relay fetches each connection every refreshMinutes minutes, 60 by default, and the site's schedule reads Relay's latest result on its own timetable. On Workers, a scheduled run also imports a few records per Cron Trigger, so a larger result takes a few minutes more.
-  - q: Does this work for sandboxed plugins too?
-    a: Yes. EmDash's sandboxed plugins can only make HTTPS requests too, so they reach file servers and databases the same way, through Relay.
+  - q: Does this work on a site that allows only sandboxed plugins?
+    a: No. Flux Importer is a native plugin, installed with npm and added to astro.config.mjs, and the site needs it to read Relay.
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
@@ -43,7 +43,7 @@ import SyncDark from "../../../assets/guides/import-private-database-file-server
 
 ## The short answer
 
-An EmDash site on Cloudflare Workers runs in a sandbox that can only make HTTPS requests. It can't open a SQL Server, SFTP or FTP connection. Flux Importer Pro therefore adds no direct connectors on Workers. Instead:
+Flux Importer Pro adds no direct connectors on Cloudflare Workers, because SFTP and FTPS weren't reliable there in our tests. Instead:
 
 1. **Flux Relay**, a small Docker service, runs next to your database or file server. It makes the connection every few minutes and keeps the latest result.
 2. Relay serves that result over **HTTPS**, at a public host name, to anyone who sends one of its Bearer tokens.
@@ -53,7 +53,7 @@ Your database never has to be reachable from the internet. Only Relay's HTTPS ad
 
 <Aside type="note" title="What you need">
 	Flux Relay is part of Flux Importer Pro and needs a Pro licence key. See <a href="/pricing/">Pricing</a> for the plans. A Relay instance doesn't use one of your licence's sites.{" "}
-	The Workers site itself only needs the free <a href="/emdash/">Flux Importer</a>. Relay is the way in for EmDash on <strong>Cloudflare Workers</strong> and for EmDash's sandboxed plugins. EmDash on <strong>Node</strong> connects directly instead: see{" "}
+	The Workers site itself only needs the free <a href="/emdash/">Flux Importer</a>. Relay is the way in for EmDash on <strong>Cloudflare Workers</strong>. EmDash on <strong>Node</strong> connects directly instead: see{" "}
 	<a href="/guides/import-sql-server-into-emdash/">Import a SQL Server database into EmDash</a> and{" "}
 	<a href="/guides/import-sftp-ftp-files-into-emdash/">Import files from SFTP or FTP into EmDash</a>. The table in{" "}
 	<a href="/pricing/#platforms">Which sources work where</a> covers every setup.

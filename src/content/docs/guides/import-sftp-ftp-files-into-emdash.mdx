@@ -15,7 +15,7 @@ faq:
   - q: Can the free Flux Importer import from SFTP or FTP?
     a: No. The free importer reads uploaded files and URL feeds. FTP, FTPS and SFTP sources come with Flux Importer Pro. If the same file can be published at an HTTPS address, a URL source in the free importer can fetch it on the same kind of schedule.
   - q: Does it work when EmDash runs on Cloudflare Workers?
-    a: Not directly. A Worker can only make HTTPS requests, so it can't open an SFTP or FTP connection. Run Flux Relay next to the file server instead. Relay fetches the file and serves it over HTTPS, and the site imports it as a URL source.
+    a: Not directly. Pro has no direct connectors on Workers, because SFTP and FTPS weren't reliable there in our tests. Run Flux Relay next to the file server instead. Relay fetches the file and serves it over HTTPS, and the site imports it as a URL source.
   - q: Which file does it import when the folder holds several?
     a: With a pattern such as outgoing/tea-stock-*.csv, the newest matching file by modification time. On a tie it takes the greatest name. A path without a pattern names one file.
   - q: Will it import the same file again every night?
@@ -51,7 +51,7 @@ Each run downloads the newest file only when it changed. It shows in the **Jobs*
 
 <Aside type="note" title="What you need">
 	FTP, FTPS and SFTP sources are Flux Importer Pro features, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.{" "}
-	Pro connects to the server directly when EmDash runs on <strong>Node</strong>. On <strong>Cloudflare Workers</strong>, and from EmDash's sandboxed plugins, the site can only make HTTPS requests, so it reaches the server through Flux Relay: see{" "}
+	Pro connects to the server directly when EmDash runs on <strong>Node</strong>. On <strong>Cloudflare Workers</strong>, Pro has no direct connectors, so the site reaches the server through Flux Relay: see{" "}
 	<a href="/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/">Import from a private database or file server on Cloudflare Workers</a>. The table in{" "}
 	<a href="/pricing/#platforms">Which sources work where</a> covers every setup.
 </Aside>
@@ -188,7 +188,7 @@ On a night with no new file, nothing is downloaded and nothing is imported. The 
 - **Nothing partial.** A fetch that fails keeps no file and leaves the last good one in place, so a broken connection never imports half a file.
 - **The licence is checked before each connection.** Without an active licence for the site, the fetch stops with a code such as `LICENCE_REQUIRED` or `NOT_ACTIVATED`. See [Licence](/emdash/pro/licence/).
 - **Your own network is allowed.** Unlike URL sources, these sources may connect to private and local addresses, because you enter the host yourself.
-- **Not on Workers.** On Cloudflare Workers and in sandboxed plugins, Pro adds no direct connectors. Use [Flux Relay](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/).
+- **Not on Workers.** On Cloudflare Workers, Pro adds no direct connectors. Use [Flux Relay](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/).
 
 ## Questions
 
