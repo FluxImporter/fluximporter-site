@@ -85,7 +85,7 @@ export const PRO = {
 			status: "planned",
 		},
 		{
-			text: "Flux Relay: a small service you run next to a database or file server, so a site that can only make HTTPS requests can import from it",
+			text: "Flux Relay: a small service you run next to a database or file server, which makes the connection and serves the result over HTTPS for your site to import",
 		},
 		{ text: "Pro operations features", status: "planned" },
 		{ text: "Updates and email support while your licence is active" },
@@ -97,30 +97,29 @@ export type Reach = "Direct" | "Via Flux Relay";
 
 export interface PlatformRow {
 	source: string;
-	/** EmDash on Node, on Cloudflare Workers, and as a sandboxed plugin. */
+	/** EmDash on Node and on Cloudflare Workers. */
 	node: Reach;
 	workers: Reach;
-	sandboxed: Reach;
 	wordpress: Reach;
 }
 
 // From the connector spike (FluxImporter/emdash spikes/connectors/FEASIBILITY.md, 2026-11-25):
 // native Node ran all three drivers; on local workerd plain FTP worked, SQL Server only without
-// encryption, SFTP only with workarounds and FTPS failed; EmDash's sandbox allows HTTPS only.
+// encryption, SFTP only with workarounds and FTPS failed.
 // Pro's Workers build therefore registers no direct connectors: Workers go through Flux Relay.
+// Both EmDash plugins are native, so neither runs as a sandboxed plugin and there is no column for it.
 // Flux Importer Pro for WordPress adds FTP, FTPS (cURL) and SFTP (phpseclib) as direct
 // sources, and SQL Server only as a Flux Relay setup (connectors.md section 1).
 const RELAY = "Via Flux Relay";
 export const PLATFORMS: PlatformRow[] = [
-	{ source: "FTP", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
-	{ source: "SFTP", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
-	{ source: "FTPS", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: "Direct" },
-	{ source: "SQL Server", node: "Direct", workers: RELAY, sandboxed: RELAY, wordpress: RELAY },
+	{ source: "FTP", node: "Direct", workers: RELAY, wordpress: "Direct" },
+	{ source: "SFTP", node: "Direct", workers: RELAY, wordpress: "Direct" },
+	{ source: "FTPS", node: "Direct", workers: RELAY, wordpress: "Direct" },
+	{ source: "SQL Server", node: "Direct", workers: RELAY, wordpress: RELAY },
 	{
 		source: "HTTPS sources (URL feeds, APIs)",
 		node: "Direct",
 		workers: "Direct",
-		sandboxed: "Direct",
 		wordpress: "Direct",
 	},
 ];
