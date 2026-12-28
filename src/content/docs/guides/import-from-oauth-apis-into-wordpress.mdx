@@ -1,0 +1,183 @@
+---
+title: Import from an OAuth 2.0 API or a private Google Sheet into WordPress
+description: Import data from an API behind OAuth 2.0, or from a private Google Sheet, into WordPress posts on a schedule. Sign in once, and the plugin refreshes the token for you.
+lede: An API that wants an OAuth 2.0 sign-in, or a client ID and secret, can't be read with a key pasted into a header. Store the credential once in WordPress, and imports and schedules fetch with a token the plugin keeps current.
+platform: wordpress
+plan: pro
+integration: api-oauth
+published: 2026-12-28
+updated: 2026-12-28
+sidebar:
+  label: Import from OAuth APIs
+  order: 19
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can WordPress import from an API that uses OAuth 2.0?
+    a: With Flux Importer Pro, yes. It adds OAuth 2.0 credentials for a sign-in in your browser and for the client credentials grant. A URL source, a GraphQL source or a Google Sheets source then fetches with the access token, on demand or on a schedule.
+  - q: Do I need Pro for an API that uses a bearer token?
+    a: No. An API key or a long-lived token goes in a header credential of the free plugin. Pro is for tokens that have to be requested or refreshed.
+  - q: Can I import a private Google Sheet without publishing it?
+    a: Yes. Add a Google Sheets source and sign in with your own Google account, through an OAuth client you create in Google Cloud. A service account that you share the sheet with works too. Both are part of Flux Importer Pro.
+  - q: Why does my Google sign-in stop working after a week?
+    a: Google limits the refresh token to 7 days for an External app whose consent screen is still in Testing. Publish the app, or use an Internal app on Google Workspace, then choose Reconnect.
+  - q: Do tokens leave my site?
+    a: No. You bring your own OAuth client, and the client secret and tokens are stored encrypted in your WordPress database. The site talks to the provider directly. Nothing is sent to a Flux Importer server apart from licence checks.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import { WORDPRESS_ORG_URL, WORDPRESS_RELEASE_URL } from "../../../site";
+
+## The short answer
+
+A common way to pull an API into WordPress is a PHP script on a cron job that requests a token, stores it, refreshes it and calls `wp_insert_post()`. [Flux Importer Pro](/wordpress/pro/) does that part for you:
+
+1. Add an **OAuth client credentials** or **OAuth sign-in** credential.
+2. Use it on a URL, GraphQL or Google Sheets source and map the records to posts once.
+3. Schedule the import.
+
+<GuideCTA platform="wordpress" plan="pro" placement="top" integration="api-oauth" />
+
+<Aside type="note" title="What you need">
+	OAuth credentials and the Google Sheets source need Flux Importer Pro, a paid add-on that needs a licence key.{" "}
+	See <a href="/pricing/">Pricing</a> for the plans. You need Flux Importer 1.1.0 or later, and Flux Importer Pro
+	1.1.0 or later.{" "}
+	{WORDPRESS_ORG_URL
+		? <>The free plugin is on <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
+		: <>The free plugin is on its <a href={WORDPRESS_RELEASE_URL}>GitHub release</a> (the WordPress.org listing is in review).</>}
+</Aside>
+
+## Without Pro: a header or a published sheet
+
+The free plugin already does more than it looks.
+
+- **An API key or a long-lived token** goes in a credential **Sent as a header**, and a URL source sends it with every request. [Keep WordPress in sync with an outside system](/guides/sync-wordpress-with-an-external-system/) walks through paging, schedules and missing entries.
+- **A token you fetch yourself** works for a one-off import. A token that lasts an hour won't keep a schedule running.
+- **A Google Sheet that may be public** can be published to the web as CSV and read as a URL source, or downloaded and uploaded as a file. Anyone with the address can read a published sheet.
+
+Pro is for a token that has to be requested or refreshed, and for a sheet that stays private.
+
+## Client credentials: an API of your own
+
+No person signs in: the site trades a client ID and secret for a token. The example is a made-up workshops API with 30 workshops, 10 a page:
+
+```http
+POST /oauth/token
+Authorization: Basic <client ID and secret>
+
+grant_type=client_credentials
+```
+
+```http
+GET /v1/workshops
+Authorization: Bearer <access token>
+```
+
+```json
+{
+  "workshops": [
+    {
+      "id": "WS-101",
+      "title": "Bread: beginner workshop 1",
+      "level": "Beginner",
+      "seats": 6,
+      "price": 25,
+      "starts_on": "2027-02-01",
+      "summary": "A beginner session on bread. All materials included."
+    }
+  ],
+  "page": 1,
+  "total": 30,
+  "next": "/v1/workshops?page=2"
+}
+```
+
+Download [workshops-api.mjs](/samples/workshops-api.mjs) and run `node workshops-api.mjs` to try it. It listens on `http://127.0.0.1:4433`, with the client ID `demo-client` and the secret `demo-secret`. The plugin refuses local and `http` addresses except on a site whose environment type is `local` or `development`. Below, `api.example.com` stands for your API.
+
+The site has a **Workshops** post type, as a theme or plugin would register it.
+
+<Steps>
+
+1. **Add the credential.** Open **Flux Importer → Imports → Sources**, and under **Credentials** choose **Add a credential**. Name it `workshops-api`, set **Kind** to **OAuth client credentials** and **Provider** to **Generic**. Enter the **Token URL** (`https://api.example.com/oauth/token`), the **Client ID** and the **Client secret**. Leave **Scope** and **Audience** empty, and **Client authentication** on **HTTP Basic** unless your provider wants the ID and secret in the request body. Choose **Save credential**.
+
+2. **Fetch the first page.** Choose **New import**, open **From a URL**, enter the address `https://api.example.com/v1/workshops` and a name, pick the `workshops-api` credential and fetch.
+
+3. **Say how to read it.** Set **Format** to **JSON** and **Records path** to `workshops`. Under **Pages**, set **Next page** to **A next URL in the response** and **Next URL path** to `next`.
+
+4. **Map it.** Choose **Next: Map** and set **Import as** to **Workshops**. Map `id` to the **Key**, `title` to **Title** and `summary` to **Content**, and add custom fields for `level`, `seats`, `price` and `starts_on`. Under **Options**, tick **Save as template** and name it Workshops.
+
+5. **Check and run.** **Next: Preview** fetches all three pages and dry-runs 30 records. **Run import** creates 30 posts.
+
+</Steps>
+
+{/* TODO(capture): animation of adding the OAuth client credentials credential, then fetching the workshops URL. Alt: "Adding an OAuth client credentials credential in WordPress with a token URL, client ID and hidden secret, then fetching the workshops API, which returns a sample of records". */}
+
+{/* TODO(capture): screenshot of the Source step: format JSON, records path workshops, next URL paging. Alt: "the Source step reading the workshops API with an OAuth credential: format JSON, records path workshops, paging by the next URL at next". */}
+
+The token is sent to the source's own host only. The plugin gets a new one when it is about to expire, or once if the API answers `401`, and retries a token request that gets `429` or a server error once.
+
+## Sign in: a private Google Sheet
+
+The example is [tea-stock.csv](/samples/tea-stock.csv): 12 teas with a `sku`, a name, an origin, a grade, a price and a stock count. Create a spreadsheet, bring the file in with **File → Import**, and keep it private. The site has a **Teas** post type.
+
+### Register your own OAuth client
+
+1. In Google Cloud, create a project and turn on the **Google Sheets API**.
+2. Set up the consent screen. **Internal** (Google Workspace only) needs no verification. **External** in **Testing** is fine for trying it, with your account added as a test user, but the sign-in lasts 7 days. A published External app with this scope goes through Google's verification, or shows the unverified-app warning with a limit on users.
+3. Create an OAuth client of the type **Web application**, with the redirect URL below.
+
+```text
+https://your-site.example.com/wp-admin/admin-post.php?action=flux_importer_oauth
+```
+
+The credential dialog shows your exact address. The site needs `https`, or `http` on `localhost` in development.
+
+### Connect it
+
+<Steps>
+
+1. Choose **Add a credential**. Name it `google-account`, set **Kind** to **OAuth sign-in** and **Provider** to **Google**. Copy the **Redirect URL** into your Google client, then paste the **Client ID** and **Client secret** and save.
+2. On the credential's row, choose **Connect**. Approve read access to your spreadsheets at Google. You come back to the Sources tab, and the row says **Connected**.
+3. Choose **Add a source**, with the **Kind** **Google Sheets**. Enter a name, the **Spreadsheet** address, **Sign in with** **Google account** and your credential, then the **Tab** and **Header row**. **Save**, then **Fetch now**.
+4. In **New import**, open **Saved source** and choose **Use**. Map `sku` to the **Key** and `name` to the **Title**, set **Import as** to **Teas**, and add custom fields for the other columns.
+5. Save the mapping as a template, check the dry run of 12 records, and run it.
+
+</Steps>
+
+{/* TODO(capture): animation of Connect, Google's consent screen (test account, no personal data in frame) and the Connected row. Alt: "Connecting a Google sign-in credential in WordPress: Connect, approving read access at Google, and returning to the Sources tab where the credential shows Connected". */}
+
+{/* TODO(capture): screenshot of the Add a source dialog for Google Sheets signed in with a Google account. Alt: "the Add a source dialog for Google Sheets, signed in with a Google account, with the tab and header row chosen". */}
+
+{/* TODO(capture): animation of mapping the sheet to the Teas post type, the dry run and the result. Alt: "Mapping the sheet's columns to Teas posts and custom fields, then the dry run and the run result". */}
+
+The permission is `spreadsheets.readonly`: the app reads your spreadsheets and can't change them. There is no file picker, so paste the address. Keep a unique ID column, as `sku` is here. Without one, rows are keyed by their row number, and inserting a row changes every key below it.
+
+## Keep it up to date
+
+Open **Schedules**, choose **New schedule**, pick the template and source, and choose how often. Times are in UTC. Each run refreshes the token if it needs to and imports what changed. A Google sign-in can't see Google Drive, so a run reads the sheet and compares it with the last fetch.
+
+If the provider stops accepting the sign-in, the source fails with `AUTH_FAILED` and the credential asks you to **Reconnect**. A schedule that keeps failing pauses, so add a [notification address](/wordpress/guides/schedules/). Schedules run on WP-Cron; a [real cron job](/wordpress/guides/schedules/#run-schedules-from-a-real-cron-job) makes them punctual.
+
+**Disconnect** deletes the tokens, and for Google asks Google to revoke the grant. For other providers, also remove the app's access in your account there.
+
+## Other providers and sources
+
+For another provider that signs you in through a browser, choose **OAuth sign-in** with **Generic**, and enter its **Authorisation URL**, **Token URL**, client ID and scopes. PKCE is always used, and a public client may leave the secret empty. A GraphQL source takes either kind of credential.
+
+## Limits and gotchas
+
+- **Only `Bearer` tokens** are sent, and a redirect from the token endpoint is refused.
+- **Refresh tokens rotate.** A refresh that is cut off after it was sent isn't retried with the old token, so you may need to **Reconnect**.
+- **Changing the client ID, scope or token URL** drops the tokens: connect again. Changing only the secret keeps them.
+- **Exports and templates** hold the credential's name, not its secrets.
+- **Moving a site.** Tokens are encrypted with your WordPress salts. If the salts change, a sign-in shows **Reconnect**.
+
+## Questions
+
+<GuideFAQ />
+
+The full settings are in the [OAuth reference](/wordpress/pro/oauth/). On EmDash, see [Import from OAuth APIs into EmDash](/guides/import-from-oauth-apis-into-emdash/). For other sources, see the [integrations](/integrations/#api-oauth) and the other [guides](/guides/).
+
+<GuideCTA platform="wordpress" plan="pro" />
