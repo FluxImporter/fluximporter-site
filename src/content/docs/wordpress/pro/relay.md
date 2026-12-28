@@ -1,28 +1,38 @@
 ---
-title: SQL Server through Flux Relay
-description: Import SQL Server query results into WordPress with Flux Importer Pro and Flux Relay - setting up the source, the public HTTPS address Relay needs, how it fetches, and every error.
-lede: Flux Relay runs your SQL Server query next to the database and serves its rows as JSON Lines over HTTPS. Flux Importer Pro checks Relay and saves a URL source that reads them, so the WordPress site never opens a database connection.
+title: Databases through Flux Relay
+description: Import SQL Server, MySQL, MariaDB or PostgreSQL query results into WordPress with Flux Importer Pro and Flux Relay - when to use it, setting up the source, the public HTTPS address Relay needs, how it fetches, and every error.
+lede: Flux Relay runs your query next to the database and serves its rows as JSON Lines over HTTPS. Flux Importer Pro checks Relay and saves a URL source that reads them, so the WordPress site opens no database connection.
 sidebar:
-  label: SQL Server through Flux Relay
+  label: Databases through Flux Relay
 tableOfContents:
   maxHeadingLevel: 2
 ---
 
-[Flux Relay](/emdash/pro/relay/) is a small service, shipped as a Docker image, that you run near your database. It runs each connection's query when it starts and then every few minutes, keeps the latest result as a file, and serves it at `https://<relay>/v1/sources/<connection>` to callers with one of its tokens. Relay is the same for WordPress and EmDash: run it as [Run it](/emdash/pro/relay/#run-it) and [A configuration file](/emdash/pro/relay/#a-configuration-file) describe, with a SQL Server connection. A Relay instance never uses a licence seat.
+[Flux Relay](/emdash/pro/relay/) is a small service, shipped as a Docker image, that you run near your database. It runs each connection's query when it starts and then every few minutes, keeps the latest result as a file, and serves it at `https://<relay>/v1/sources/<connection>` to callers with one of its tokens. Relay is the same for WordPress and EmDash: run it as [Run it](/emdash/pro/relay/#run-it) and [A configuration file](/emdash/pro/relay/#a-configuration-file) describe, with a `sqlserver`, `mysql` or `postgres` connection. A Relay instance never uses a licence seat.
+
+## When to use it
+
+- **SQL Server**: always. WordPress reads SQL Server only through Relay.
+- **MySQL, MariaDB and PostgreSQL** connect [directly](/wordpress/pro/connectors/#mysql-and-mariadb) from the site's PHP. Use Relay instead when:
+  - the site's PHP has no extension for the database (`pgsql` or `pdo_pgsql` for PostgreSQL, `mysqli` for MySQL), and the source fails with `DRIVER_MISSING`;
+  - the query doesn't finish within the site's [one step](/wordpress/pro/connectors/#one-step-per-fetch), 20 seconds by default. Relay has no step limit, and the site then only downloads its last result, in resumable steps;
+  - the web server can't reach the database, such as one on a private network.
+
+MySQL, MariaDB and PostgreSQL connections need Flux Importer Pro 1.1.0 and Relay 1.1.0 or later.
 
 ## Before you start
 
 - Flux Importer Pro installed, with its [licence activated](/wordpress/pro/install/).
-- Flux Relay running, with a SQL Server connection, and one of its tokens.
+- Flux Relay running, with a database connection, and one of its tokens.
 - **A public HTTPS address for Relay.** The site fetches Relay as it fetches any URL source, so the [allowed hosts](/wordpress/guides/url-sources/#allowed-hosts) rules apply: a production site refuses private and local addresses. Give Relay an `https://` address the site's server can reach, with TLS of its own or behind a reverse proxy or tunnel (see [TLS, or a proxy](/emdash/pro/relay/#tls-or-a-proxy)). Plain `http://` is accepted only for Relay on the site's own server (`localhost`), and only on a site whose environment type is `local` or `development`, so the token never crosses a network in clear text.
 
 ## Add the source
 
 1. Open **Flux Importer → Imports**, then **Sources**, and choose **Add a source**.
-2. Under **Kind**, choose **SQL Server (through Flux Relay)**.
+2. Under **Kind**, choose **Database through Flux Relay (SQL Server, MySQL, PostgreSQL)**.
 3. Enter a **Name** for the source.
 4. **Relay address**: where Flux Relay answers, a public `https://` address such as `https://relay.example.com`. You can also paste the connection's full address, `https://relay.example.com/v1/sources/stock`; any other path is refused. As the field's help says, this server (`localhost`) or a private network works only on a site whose environment type is `local` or `development`, and there plain `http://` works for Relay on this server.
-5. **Connection name**: the SQL Server connection's name in Relay's configuration, 1 to 64 characters of `a-z`, `0-9`, `_` and `-`, starting with a letter or digit. Leave it empty when the address ends in `/v1/sources/<name>`.
+5. **Connection name**: the database connection's name in Relay's configuration, 1 to 64 characters of `a-z`, `0-9`, `_` and `-`, starting with a letter or digit. Leave it empty when the address ends in `/v1/sources/<name>`.
 6. **Token**: one of the tokens in Relay's configuration.
 7. Choose **Save**.
 
@@ -34,13 +44,13 @@ What it saves is a plain [URL source](/wordpress/guides/url-sources/) of `<addre
 
 In the wizard's **Saved source** tab, choose the source. Relay's rows are JSON Lines, one object per row with the column names as keys, so set **Format** to **JSON Lines** if the wizard doesn't. Map and import as usual, or [schedule](/wordpress/guides/schedules/) it.
 
-Because it is a URL source, everything about URL sources applies: the conditional requests and hash check, so an unchanged result imports nothing on a schedule; the site's upload limit; and fetches in steps that resume, which Relay supports. How each SQL Server type becomes JSON is in [What the query produces](/emdash/pro/connectors/#what-the-query-produces).
+Because it is a URL source, everything about URL sources applies: the conditional requests and hash check, so an unchanged result imports nothing on a schedule; the site's upload limit; and fetches in steps that resume, which Relay supports. How each column type becomes JSON is in [What the query produces](/emdash/pro/connectors/#what-the-query-produces): the same rows give the same bytes through Relay as from a direct source. A connection with a `watermark` skips the query in Relay while nothing changed, as [the watermark](/emdash/pro/relay/#databases) describes.
 
 ## Change the token
 
 When Relay's tokens change, give the saved source the new one from the same form, so Relay checks it first:
 
-1. Choose **Add a source**, then **SQL Server (through Flux Relay)**.
+1. Choose **Add a source**, then **Database through Flux Relay (SQL Server, MySQL, PostgreSQL)**.
 2. Enter the saved source's **Name**, **Relay address** and **Connection name**, and the new **Token**.
 3. Tick **Replace the token of a saved source**, and choose **Save**.
 

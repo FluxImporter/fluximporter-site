@@ -14,7 +14,7 @@ You need a licence key to install Flux Importer Pro: the package downloads only 
 
 - Everything the [free importer needs](/emdash/#requirements): EmDash, Astro, `@astrojs/react` and `@cloudflare/kumo`.
 - A Flux Importer Pro **licence key**, which looks like `FLUX-7K2QD-0M4XR-PZ9TB-3HC1W`. It comes in your purchase email.
-- For the FTP, FTPS, SFTP and SQL Server connectors to run on your own site: **Node 22.16** or later. On Cloudflare Workers, Pro has no direct connectors. [See below](#cloudflare-workers).
+- For the FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB and PostgreSQL connectors to run on your own site: **Node 22.16** or later. On Cloudflare Workers, Pro has no direct connectors. [See below](#cloudflare-workers).
 - `EMDASH_ENCRYPTION_KEY` set on the site, because the licence key and the connectors' passwords are stored encrypted. See [the encryption key](/emdash/guides/url-sources/#the-encryption-key).
 
 ## Install in four steps

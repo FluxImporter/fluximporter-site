@@ -152,7 +152,9 @@ const BUY = CHECKOUT.mode !== "off";
 				Pro has no direct connectors on Cloudflare Workers, because SFTP and FTPS weren't reliable there in
 				our tests, so a Workers site reaches file servers and databases through Flux Relay. Flux Importer is a
 				native EmDash plugin and doesn't run on a site that allows only sandboxed plugins. WordPress connects
-				to file servers from the site's own PHP, and reads SQL Server through Flux Relay.
+				to file servers and MySQL from the site's
+				own PHP, and to PostgreSQL when PHP has the pgsql or pdo_pgsql extension, otherwise through Flux
+				Relay. It reads SQL Server through Flux Relay.
 			</p>
 		</div>
 	</section>
