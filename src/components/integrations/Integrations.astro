@@ -6,6 +6,7 @@ import { INTEGRATIONS, type IntegrationStatus, PLANS, STATUSES, WP_IN_REVIEW } f
 import { ENQUIRY_EMAIL, WORDPRESS_RELEASE_URL } from "../../site";
 import Marketing from "../marketing/Marketing.astro";
 import StatusBadge from "../marketing/StatusBadge.astro";
+import { getCollection } from "astro:content";
 
 const BADGE = {
 	Available: "available",
@@ -18,6 +19,16 @@ const BADGE = {
 const requestHref = (slug: string) =>
 	`/contact/?source=integrations-${slug}&topic=connector-request#enquire`;
 const UNDECIDED = "To be decided";
+
+// The guides that name an integration in their frontmatter, listed in its row: EmDash first.
+const guidesByIntegration = new Map<string, { href: string; platform: string }[]>();
+for (const g of await getCollection("docs", (e) => e.data.integration !== undefined)) {
+	const slug = g.data.integration as string;
+	if (!INTEGRATIONS.some((i) => i.slug === slug)) throw new Error(`${g.id}: unknown integration "${slug}"`);
+	const list = guidesByIntegration.get(slug) ?? [];
+	list.push({ href: `/${g.id}/`, platform: g.data.platform === "wordpress" ? "WordPress" : "EmDash" });
+	guidesByIntegration.set(slug, list.sort((a, b) => a.platform.localeCompare(b.platform)));
+}
 ---
 
 <Marketing
@@ -74,7 +85,22 @@ const UNDECIDED = "To be decided";
 								<td>
 									{i.wordpress ?? UNDECIDED}
 								</td>
-								<td>{i.note ?? ""}</td>
+								<td>
+									{i.note ?? ""}
+									{guidesByIntegration.has(i.slug) && (
+										<span class="guides">
+											Guides:{" "}
+											{guidesByIntegration.get(i.slug)?.map((g, n) => (
+												<>
+													{n > 0 && ", "}
+													<a class="mk-link" href={g.href}>
+														{g.platform}<span class="sr-only"> guide for {i.name}</span>
+													</a>
+												</>
+											))}
+										</span>
+									)}
+								</td>
 								<td>
 									{(i.status === "Planned" || i.status === "Vote") && (
 										<a class="mk-link request" href={requestHref(i.slug)}>
@@ -210,6 +236,11 @@ const UNDECIDED = "To be decided";
 
 	.request {
 		white-space: nowrap;
+	}
+
+	.guides {
+		display: block;
+		margin-top: var(--fx-space-2);
 	}
 
 	.empty {
