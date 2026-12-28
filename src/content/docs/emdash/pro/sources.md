@@ -44,19 +44,19 @@ The size limit is the site's `maxSourceBytes`, 50 MiB by default.
 
 **Size.** A Worker has 128 MB of memory, so every source but S3 and R2 is capped at 32 MiB, or the site's limit when that is lower. A larger result fails with `TOO_LARGE`. S3 and R2 stream the file to storage and keep the site's limit.
 
-**Requests.** The Free plan allows 50 subrequests per fetch and the Paid plan 10,000. Media downloads happen later, in the import, and don't count. For a host you type (S3, GraphQL, Strapi, Ghost, WordPress, WooCommerce), looking up its address takes 2 of them. A fetch past the limit fails with `CONNECT_FAILED`.
+**Requests.** The Free plan allows 50 subrequests per fetch and the Paid plan 10,000. Media downloads happen later, in the import, and don't count. For a host you type (S3, GraphQL, Strapi, Ghost, WordPress, WooCommerce), looking up its address takes 2 of them. Checking the licence, at most once every 7 days, takes 1, and refreshing a sign-in's token up to 3. A fetch past the limit fails with `CONNECT_FAILED`.
 
 | Source | About this much fits in one fetch on the Free plan |
 | --- | --- |
-| Airtable | 4,800 records |
+| Airtable | 4,700 records |
 | GraphQL | 45 pages of results |
-| Notion | 45 pages with content, or 4,800 without |
-| Contentful | 4,300 entries |
-| Strapi, Ghost | 4,500 entries or posts |
-| Sanity | 11,000 documents, or 7,500 with translations |
-| WordPress (REST API) | 4,300 posts |
+| Notion | 4,800 pages without content; with content, at most 47, fewer with nested blocks |
+| Contentful | 4,500 entries |
+| Strapi, Ghost | 4,600 entries or posts |
+| Sanity | 11,500 documents, or 7,500 with translations |
+| WordPress (REST API) | 4,200 posts |
 | WooCommerce | 4,500 simple products, or 45 variable ones |
-| Shopify | 250 simple products on a first or daily full read |
+| Shopify | 240 simple products on a first or daily full read |
 
 For more, use the Paid plan.
 

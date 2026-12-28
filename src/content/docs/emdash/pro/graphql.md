@@ -46,7 +46,7 @@ Every run reads every page, and imports nothing when the result is the same. To 
 
 The size limit counts all pages together, and the fetch has 120 seconds. A throttled or rate-limited answer is waited out while time allows.
 
-On Workers Free, one fetch reads about 45 pages.
+On Workers Free, one fetch reads about 45 pages, whatever their size: 47 with cursor paging, 46 with offset paging, and 3 fewer when an OAuth sign-in is refreshed during the fetch.
 
 ## Errors
 

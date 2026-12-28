@@ -40,7 +40,7 @@ Every run lists all pages, and reads the content only of pages edited since the 
 
 Notion allows about 3 requests a second, and a fetch has 240 seconds, about 680 requests. A first fetch with content reads about 600 short pages. For a larger data source, import it once with **Page content** off, or use a smaller data source. Notion returns at most 10,000 pages for a query.
 
-On Workers Free, a fetch reads about 45 pages with content. A first import with content of more needs the Paid plan.
+On Workers Free, a fetch reads at most 47 pages with their content, fewer when pages have nested blocks, or about 4,800 pages without content. A first import with content of more needs the Paid plan.
 
 ## Errors
 

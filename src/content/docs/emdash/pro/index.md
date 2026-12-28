@@ -19,9 +19,9 @@ Installing Flux Importer Pro needs a licence key, which comes with each [Flux Im
 - **FTP, FTPS and SFTP** download the newest file that matches a path or a glob, byte for byte, and the importer reads it in the format you choose.
 - **SQL Server** runs a query and hands the importer its rows as JSON Lines.
 
-**Flux Relay.** A site on Cloudflare Workers, or a sandboxed site, can only make HTTPS requests, so it can't open an FTP or database connection itself. Flux Relay is a small service you run next to the file server or database. It makes the connection and the site reads the result over HTTPS, as a URL source with a credential. A Relay instance doesn't use one of your licence's production sites.
+**Flux Relay.** A site on Cloudflare Workers can only make HTTPS requests, so it can't open an FTP or database connection itself. Flux Relay is a small service you run next to the file server or database. It makes the connection and the site reads the result over HTTPS, as a URL source with a credential. A Relay instance doesn't use one of your licence's production sites.
 
-| Connector | EmDash on Node | EmDash on Workers, sandboxed sites |
+| Connector | EmDash on Node | EmDash on Workers |
 | --- | --- | --- |
 | FTP | Direct | Via Flux Relay |
 | FTPS (explicit) | Direct | Via Flux Relay |

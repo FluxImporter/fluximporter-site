@@ -37,7 +37,7 @@ Airtable caps API calls per workspace each month: 1,000 on Free, 100,000 on Team
 
 The connector sends at most 4 requests a second, so one fetch reads about 45,000 records in its 120 seconds. For a larger table, use a view that filters it.
 
-On Workers Free, one fetch reads about 4,800 records.
+On Workers Free, one fetch reads about 4,700 records.
 
 ## Errors
 

@@ -37,7 +37,7 @@ The last two use a [Shopify credential](/emdash/pro/oauth/#shopify) made for thi
 
 ## Mapping
 
-"Start from a preset" offers a product preset (title, handle, description, SEO description, featured image, vendor, product type, tags, published date) and a blog article preset (title, handle, body, summary, image, author, tags, published date). Map collections and pages by hand. A collection lists at most its first 250 products, and the job warns when one has more.
+"Start from a preset" offers **Shopify store**, with a **Shopify product** variant (title, handle, description, SEO description, featured image, vendor, product type, tags, published date) and a **Shopify blog article** variant (title, handle, body, summary, image, author, tags, published date). Map collections and pages by hand. A collection lists at most its first 250 products, and the job warns when one has more.
 
 ## Variants as their own entries
 
@@ -77,7 +77,7 @@ For products, each run lists what changed since the last one and reads only that
 
 A fetch has 240 seconds, and Shopify's own rate limit binds. A Standard store gives about 4 simple products a second, so a full read covers roughly 900 of them. A larger store on that plan fails with `TIMEOUT`, on the first fetch and on the daily full read. Stores on higher Shopify plans are given more per second.
 
-A full read makes one request per 5 products, plus more for a product with over 10 variants, images or collections. On Workers Free that is about 250 simple products. A run that only lists changes reads 250 products per request.
+A full read makes one request per 5 products, plus more for a product with over 10 variants, images or collections, plus one to check the licence. On Workers Free that is about 240 simple products. A run that only lists changes reads 250 products per request.
 
 When Shopify answers with a newer API version than 2026-10, the fetch carries on and says to update Flux Importer Pro.
 

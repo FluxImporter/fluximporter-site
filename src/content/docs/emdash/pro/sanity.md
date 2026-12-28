@@ -35,7 +35,7 @@ A scheduled run first asks how many documents there are and when the newest chan
 
 ## Limits
 
-A fetch has 120 seconds. On Workers Free it reads about 11,000 documents, or 7,500 with translations.
+A fetch has 120 seconds. On Workers Free it reads about 11,500 documents, or 7,500 with translations.
 
 ## Errors
 

@@ -28,7 +28,7 @@ In Ghost Admin, go to **Integrations** and add a custom integration just for the
 
 ## Mapping
 
-"Start from a preset" offers **Ghost**, which maps Ghost's fields: title, content, summary, image and its caption, author, tags, the address, SEO title and description, featured, and the published date. Records are keyed on `_id`. No e-mail address is read.
+"Start from a preset" offers **Ghost posts and pages**, which maps Ghost's fields: title, content, summary, image and its caption, author, tags, the address, SEO title and description, featured, and the published date. Records are keyed on `_id`. No e-mail address is read.
 
 **Move video, audio and file cards first.** Their links still point to the old Ghost site and break when you shut it down. Embeds in an `<iframe>` are removed.
 
@@ -38,7 +38,7 @@ A scheduled run first asks how many posts there are and when the newest changed,
 
 ## Limits
 
-A fetch has 120 seconds. On Workers Free it reads about 4,500 posts.
+A fetch has 120 seconds. On Workers Free it reads about 4,600 posts.
 
 ## Errors
 

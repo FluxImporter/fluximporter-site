@@ -32,7 +32,7 @@ The key is sent only to that store. In development, `allowPrivateNetwork` allows
 
 ## Mapping
 
-"Start from a preset" offers **WooCommerce products**: name, slug, description, short description, featured image, SKU, price, categories, tags and published date. A variable product without a price gets none. Categories are mapped by hand.
+"Start from a preset" offers **WooCommerce store** (its **WooCommerce product** variant): name, slug, description, short description, featured image, SKU, price, categories, tags and published date. A variable product without a price gets none. Categories are mapped by hand.
 
 ## Variations as their own entries
 
@@ -72,7 +72,7 @@ Each run lists the products' modified times and reads again only the products th
 
 A fetch has 240 seconds. At 400 ms a request, it reads the variations of about 600 variable products.
 
-A fetch makes about one request per 100 products, plus one per 100 variations of each variable product, plus a few to find the store's API. On Workers Free that is about 4,500 simple products or 45 variable ones.
+A fetch makes about one request per 100 products, plus one per 100 variations of each variable product, plus a few to find the store's API and to check the licence. On Workers Free that is about 4,500 simple products or 45 variable ones.
 
 ## Errors
 

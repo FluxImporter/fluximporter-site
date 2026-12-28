@@ -47,7 +47,7 @@ Export from **Tools → Export** and upload the `.xml` file in the source dialog
 
 ## Mapping
 
-"Start from a preset" offers the WordPress preset: title, slug, content, excerpt, featured image, categories, tags and published date. Records are keyed on the post ID.
+"Start from a preset" offers **WordPress site**: title, slug, content, excerpt, featured image, categories, tags and published date. Records are keyed on the post ID.
 
 Each record also has `type`, `status`, `link`, `protected`, `modified_gmt`, `author`, `parent`, `menu_order`, one key per taxonomy with its term names (and `<taxonomy>_slugs`), and `meta`. ACF fields registered with `show_in_rest` arrive through `meta`.
 
@@ -66,7 +66,7 @@ With "Publish" off, a later run doesn't change whether an entry is published.
 
 ## Limits
 
-A fetch has 240 seconds. On Workers Free, a REST source reads about 4,300 posts; every run lists them all, so later runs need as many requests. On Workers the records of one source are capped at 32 MiB, so split a large export. Large exports also need the Paid plan for CPU time.
+A fetch has 240 seconds. On Workers Free, a REST source reads about 4,200 posts; every run lists them all, so later runs need as many requests. On Workers the records of one source are capped at 32 MiB, so split a large export. Large exports also need the Paid plan for CPU time.
 
 ## Errors
 

@@ -37,7 +37,7 @@ A scheduled run first asks how many entries there are and when the newest change
 
 ## Limits
 
-A fetch has 120 seconds. On Workers Free it reads about 4,500 entries.
+A fetch has 120 seconds. On Workers Free it reads about 4,600 entries.
 
 ## Errors
 
