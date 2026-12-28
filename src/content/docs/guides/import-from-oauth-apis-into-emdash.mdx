@@ -1,0 +1,194 @@
+---
+title: Import from OAuth 2.0 APIs and private Google Sheets into EmDash
+description: Import data from an API behind OAuth 2.0, or from a private Google Sheet, into an EmDash collection. Sign in once, then let a schedule fetch with tokens the importer refreshes.
+lede: Some APIs won't take a fixed key. They want an OAuth 2.0 sign-in, or a client ID and secret traded for a short-lived token. Store that once in EmDash, and imports and schedules fetch with a token the importer keeps current.
+platform: emdash
+plan: pro
+integration: api-oauth
+published: 2026-12-28
+updated: 2026-12-28
+sidebar:
+  label: Import from OAuth APIs
+  order: 18
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Can EmDash import data from an API that uses OAuth?
+    a: Not on its own. Flux Importer Pro adds OAuth 2.0 credentials to the importer, for a sign-in in your browser or for the client credentials grant. A URL source, a GraphQL source or a Google Sheets source then fetches with the access token.
+  - q: Do I need Pro for an API that uses a bearer token?
+    a: No. If the API gives you an API key or a long-lived token, the free plugin sends it as a header. Pro is for tokens that have to be requested or refreshed.
+  - q: Can I import a private Google Sheet without making it public?
+    a: Yes. Add a Google Sheets source and sign in with your own Google account, using an OAuth client you create in Google Cloud. A service account that you share the sheet with works too. Both are part of Flux Importer Pro.
+  - q: Why does my Google sign-in stop working after a week?
+    a: Google gives a refresh token that lasts 7 days to an External app whose consent screen is still in Testing. Publish the app, or use an Internal app on Google Workspace, then choose Reconnect.
+  - q: Does Flux Importer see my tokens or secrets?
+    a: No. You bring your own OAuth client, and the client secret and tokens are stored encrypted on your site. The site talks to the provider directly. Nothing is sent to a Flux Importer server apart from licence checks.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+
+## The short answer
+
+EmDash can't sign in to another service's API by itself, and a header you paste stops working when the token expires. [Flux Importer Pro](/emdash/pro/) adds two OAuth 2.0 credentials to the importer:
+
+1. **Client credentials**: the site trades a client ID and secret for a token, and asks for a new one when it runs out.
+2. **Sign in**: you approve the app once in your browser, and the site keeps the sign-in fresh with its refresh token.
+
+A source then uses the credential like any other, so schedules keep running unattended.
+
+<GuideCTA platform="emdash" plan="pro" placement="top" integration="api-oauth" />
+
+<Aside type="note" title="What you need">
+	OAuth credentials and the Google Sheets source need Flux Importer Pro, a paid add-on that needs a licence key.
+	See <a href="/pricing/">Pricing</a> for the plans. You need Flux Importer 0.12.0 or later and Flux Importer Pro
+	1.1.0 or later, on <a href="/emdash/pro/install/">Node or Cloudflare Workers</a>. Signing in, refreshing and using a
+	token all check the licence.
+</Aside>
+
+## Without Pro: paste a key or publish the sheet
+
+The free plugin covers a good deal of this.
+
+- **An API key or a long-lived token.** Save it as a header credential, such as `Authorization` with `Bearer …`, and import with a URL source. [Import any JSON API into EmDash](/guides/import-json-api-into-emdash/) walks through it, paging included.
+- **A token you fetch yourself.** A token that lasts an hour needs replacing by hand with **Replace** on the credential. That works for a one-off import and not for a schedule.
+- **A Google Sheet that may be public.** Publish it to the web as CSV, or download it as a file, and import it like any CSV. Anyone with the address can read a published sheet.
+
+Pro is for the rest: a token that has to be requested or refreshed, and a sheet that stays private.
+
+## Client credentials: an API of your own
+
+Client credentials is the server-to-server grant: no person signs in. The example is a made-up workshops API. Its token endpoint takes a client ID and secret, and its list endpoint returns 30 workshops, 10 a page:
+
+```http
+POST /oauth/token
+Authorization: Basic <client ID and secret>
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials
+```
+
+```http
+GET /v1/workshops
+Authorization: Bearer <access token>
+```
+
+```json
+{
+  "workshops": [
+    {
+      "id": "WS-101",
+      "title": "Bread: beginner workshop 1",
+      "level": "Beginner",
+      "seats": 6,
+      "price": 25,
+      "starts_on": "2027-02-01",
+      "summary": "A beginner session on bread. All materials included."
+    }
+  ],
+  "page": 1,
+  "total": 30,
+  "next": "/v1/workshops?page=2"
+}
+```
+
+You can run it yourself: download [workshops-api.mjs](/samples/workshops-api.mjs) and run `node workshops-api.mjs`. It listens on `http://127.0.0.1:4433`, with the client ID `demo-client` and the secret `demo-secret`. The importer refuses local and `http` addresses on a live site, so try it on a dev site with [`allowPrivateNetwork`](/emdash/guides/url-sources/#fetch-from-your-own-network-in-development) turned on. Below, `api.example.com` stands for your API's address.
+
+Make a **Workshops** collection with Title, Level, Seats, Price, Starts on and Summary, and set `EMDASH_ENCRYPTION_KEY`, which the site needs to [store credentials](/emdash/guides/url-sources/#the-encryption-key).
+
+<Steps>
+
+1. **Add the credential.** Open **Imports**, then **Sources**, and choose **Add a credential**. Name it `workshops-api`, choose **OAuth 2.0 (client credentials)** and keep **Provider** on **Other (any OAuth 2.0 server)**. Enter:
+   - **Token URL**: `https://api.example.com/oauth/token`
+   - **Client ID** and **Client secret**: from the provider
+   - **Scope** and **Audience**: leave empty unless the provider asks for them
+
+   Choose **Save credential**. The secret is never shown again. The client ID and secret are sent with HTTP Basic authentication.
+
+2. **Fetch the first page.** Choose **New import**, then **From a URL**. Enter the **Address** `https://api.example.com/v1/workshops`, a **Name** such as "Workshops API", and pick the `workshops-api` credential. Choose **Fetch**. The importer requests a token, then calls the API with it.
+
+3. **Say how to read it.** Set **Format** to **JSON** and **Records path** to `workshops`. Under **Pages**, set **Next page** to **A next URL in the response** and **Next URL path** to `next`.
+
+4. **Map and check.** Choose **Next: Target**, pick **Workshops**, then **Next: Map**. Set `id` as the **Key** and map the other keys to their fields. On **Options**, tick **Save as template** and name it Workshops. **Next: Preview** fetches all three pages and dry-runs 30 records.
+
+5. **Run it.** **Run import** creates the 30 workshops.
+
+</Steps>
+
+{/* TODO(capture): animation of adding the OAuth 2.0 (client credentials) credential, then fetching the workshops URL source. Alt: "Adding an OAuth 2.0 client credentials credential in EmDash with a token URL, client ID and hidden client secret, then fetching the workshops API, which returns a sample of records". */}
+
+{/* TODO(capture): screenshot (light and dark) of the Source step: format JSON, records path workshops, Next page set to a next URL in the response, path next. Alt: "the Source step reading the workshops API with an OAuth credential: format JSON, records path workshops, paging by the next URL at next". */}
+
+{/* TODO(capture): screenshot (light and dark) of the dry run of 30 records. Alt: "the Preview step: a dry run of 30 workshops, all to create". */}
+
+The token goes to the source's own host only, and a next page on another host is refused. The importer asks for a new token when the old one is about to expire, or once if the API answers `401`. A token request that gets `429` or a server error is retried once, two seconds later.
+
+## Sign in: a private Google Sheet
+
+A Google Sheets source reads one tab of a spreadsheet as your own account. The example uses [tea-stock.csv](/samples/tea-stock.csv): 12 teas with a `sku`, a name, an origin, a grade, a price and a stock count. In Google Sheets, create a spreadsheet and bring the file in with **File → Import**. Keep it private.
+
+### Register your own OAuth client
+
+Flux Importer has no app of its own that holds your data: you create one in your Google account.
+
+1. In Google Cloud, create a project and turn on the **Google Sheets API**.
+2. Set up the consent screen. **Internal** (Google Workspace only) needs no verification. **External** in **Testing** works for trying it, with your account added as a test user, but its sign-in lasts 7 days. A published External app with this scope goes through Google's verification, or shows the unverified-app warning with a limit on users.
+3. Create an OAuth client of the type **Web application**, and add the redirect URL from the next step.
+
+Your site needs a public `https` address for this (`http://localhost` works in development), set as `siteUrl` or `EMDASH_SITE_URL`. The redirect URL is:
+
+```text
+https://your-site.example.com/_emdash/api/plugins/fluximporter/oauth/callback
+```
+
+Open the admin on that same address: Google sends the browser back to it, and a sign-in started on another address can't finish.
+
+### Connect it
+
+<Steps>
+
+1. On **Imports → Sources**, choose **Add a credential**. Name it `google-account`, choose **OAuth 2.0 (sign in)** and set **Provider** to **Google**. The dialog shows the redirect URL with a **Copy** button: add it to your Google client, then paste the **Client ID** and **Client secret** and choose **Save credential**.
+2. On the credential's row, choose **Connect**. Google asks you to approve read access to your spreadsheets. You come back to the Sources tab, and the row says it is connected.
+3. Choose **Add a source**, with the **Kind** **Google Sheets**. Enter a **Name** (Tea stock sheet) and the **Spreadsheet** address. Set **Sign in with** to **Google account**, pick `google-account`, then choose the **Tab** and **Header row**. **Save**, then **Fetch now**.
+4. Choose **New import → Saved source → Use** next to the source. The sheet arrives as JSON Lines, one record per row, keyed by the header's names. Map `sku` to the **Key**, and the other columns to a collection of teas.
+5. Check the dry run, run it, and save it as a template.
+
+</Steps>
+
+{/* TODO(capture): animation of connecting the Google account: Connect on the credential row, Google's consent screen (test account, no personal data in frame), back on the Sources tab showing connected. Alt: "Connecting a Google sign-in credential in EmDash: Connect, approving read access at Google, and returning to the Sources tab where the credential shows as connected". */}
+
+{/* TODO(capture): screenshot (light and dark) of the Add a source dialog for Google Sheets with Sign in with: Google account, tab and header row chosen. Alt: "the Add a source dialog for Google Sheets, signed in with a Google account, with the tab and header row chosen". */}
+
+{/* TODO(capture): animation of the Map step and run result for the 12 teas. Alt: "Mapping the sheet's columns to a teas collection, then the dry run and the run result". */}
+
+The permission is `spreadsheets.readonly`, which lets the app read your spreadsheets and change none. There is no file picker on this path: you paste the spreadsheet's address. Give every row a unique ID, as `sku` does here. Without one, rows are keyed by their row number, and inserting a row changes the key of every row below it.
+
+## Keep it up to date
+
+Put the template and source on a [schedule](/emdash/guides/schedules/), hourly for example. Each run refreshes the token if it has to, reads the data and imports what changed. A Google sign-in can't see Google Drive, so every run reads the sheet and compares the content with the last fetch.
+
+If a provider stops accepting the sign-in (you removed the app's access, or the refresh token expired), the source fails with `AUTH_FAILED` and the credential asks you to **Reconnect**. A schedule that keeps failing pauses, so [set up notifications](/emdash/guides/schedules/) to hear about it.
+
+**Disconnect** deletes the tokens. For Google it also asks Google to revoke the grant. For other providers, remove the app's access in your account there too.
+
+## Other sources that take these credentials
+
+- A [GraphQL source](/emdash/pro/) can authenticate with either kind of credential.
+- A provider that signs in with a browser, other than Google, uses **OAuth 2.0 (sign in)** with **Other (any OAuth 2.0 server)**. Enter its **Authorisation URL**, **Token URL**, client ID and scopes. PKCE is always used, and a public client can leave the secret empty.
+
+## Limits and gotchas
+
+- **The provider decides.** Only `Bearer` tokens are sent. A redirect from the token endpoint is refused.
+- **Refresh tokens rotate.** If a refresh is interrupted after the request was sent, the importer doesn't retry it with the old token. You may then need to **Reconnect**.
+- **Changing the client ID, scope or token URL** drops the stored tokens: connect again. Changing only the secret keeps them.
+- **Templates and exports** carry the credential's name, never its secrets or tokens.
+- **Workers.** OAuth sources run on Cloudflare Workers. Scheduled imports need a [Cron Trigger](/emdash/guides/schedules/#on-cloudflare-workers).
+
+## Questions
+
+<GuideFAQ />
+
+The full settings are in the [OAuth reference](/emdash/pro/oauth/). On WordPress, see [Import from OAuth APIs into WordPress](/guides/import-from-oauth-apis-into-wordpress/). For what else Flux Importer reads, see the [integrations](/integrations/#api-oauth) and the other [guides](/guides/).
+
+<GuideCTA platform="emdash" plan="pro" />
