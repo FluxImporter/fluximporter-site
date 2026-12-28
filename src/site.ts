@@ -34,7 +34,7 @@ export const WORDPRESS_SLUG = "flux-importer";
  * WordPress.org listing is in review. To switch to the listing, set it to
  * "https://wordpress.org/plugins/flux-importer/".
  */
-export const WORDPRESS_ORG_URL: string | null = null;
+export const WORDPRESS_ORG_URL: string | null = "https://wordpress.org/plugins/flux-importer/";
 
 /** The free WordPress plugin's current version (its readme's Stable tag). Update it with each release. */
 export const WORDPRESS_VERSION = "v1.0.0";

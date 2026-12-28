@@ -16,7 +16,7 @@ faq:
   - q: EmDash can run on PostgreSQL. Is this the same thing?
     a: No. EmDash can keep its own content in PostgreSQL, set with its database adapter. This guide is about another database, such as an old CMS, a product system or a data warehouse, whose rows you want as EmDash entries. The two can even be the same server, as long as the import reads its own tables with its own role.
   - q: Does EmDash connect to PostgreSQL directly?
-    a: On Node, yes. Flux Importer Pro's PostgreSQL source runs your query from the site's server, over verified TLS by default. On Cloudflare Workers and in sandboxed sites it can't, because they only make HTTPS requests. There, Flux Relay 1.1.0 or later runs the query next to the database and the site reads the rows over HTTPS.
+    a: On Node, yes. Flux Importer Pro's PostgreSQL source runs your query from the site's server, over verified TLS by default. On Cloudflare Workers it can't. Pro has no direct connectors there. Instead, Flux Relay 1.1.0 or later runs the query next to the database and the site reads the rows over HTTPS.
   - q: Can I import from PostgreSQL without Pro?
     a: Yes, as a file. psql's \copy writes a query's result as CSV, which the free plugin's wizard imports. If a script publishes that CSV at a URL, a free URL source and a schedule keep the entries in step. Pro adds the live connection, so there is no export step.
   - q: Why does a column of the query fail with QUERY_FAILED?
@@ -61,7 +61,7 @@ This is about content held in another PostgreSQL database. EmDash itself can als
 
 <Aside type="note" title="What you need">
 	PostgreSQL is a Flux Importer Pro source, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.{" "}
-	When EmDash runs on <strong>Node</strong>, Pro connects to the database directly, as this guide shows. On <strong>Cloudflare Workers</strong>, and in EmDash's sandboxed sites, it goes through Flux Relay: see <a href="#on-cloudflare-workers">On Cloudflare Workers</a> below.
+	When EmDash runs on <strong>Node</strong>, Pro connects to the database directly, as this guide shows. On <strong>Cloudflare Workers</strong>, it goes through Flux Relay: see <a href="#on-cloudflare-workers">On Cloudflare Workers</a> below.
 </Aside>
 
 ## Without Pro: export a CSV
@@ -249,7 +249,7 @@ The trigger rules out the first and the fourth. Nothing in the column can rule o
 
 ## On Cloudflare Workers
 
-Workers can only make HTTPS requests, so the site can't open a PostgreSQL connection. [Flux Relay](/emdash/pro/relay/), a small Docker service you run next to the database, runs the same query on a timetable and serves the rows over HTTPS. PostgreSQL needs Relay 1.1.0 or later. The connection in `relay.json` takes the same settings, the watermark included:
+Pro has no direct connectors on Cloudflare Workers, so the site doesn't connect to PostgreSQL itself. [Flux Relay](/emdash/pro/relay/), a small Docker service you run next to the database, runs the same query on a timetable and serves the rows over HTTPS. PostgreSQL needs Relay 1.1.0 or later. The connection in `relay.json` takes the same settings, the watermark included:
 
 ```json
 "articles": {
