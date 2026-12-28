@@ -1,0 +1,123 @@
+---
+title: Sync store product changes into WordPress with webhooks
+description: Let Shopify or WooCommerce webhooks start a WordPress import soon after a product changes, with Flux Importer Pro, or trigger a schedule for free.
+lede: Don't wait for the next hourly run. A Shopify or WooCommerce webhook can tell your WordPress site that a product changed, so the next import comes sooner and reads only what changed.
+platform: wordpress
+plan: pro
+integration: webhooks
+published: 2026-12-28
+updated: 2026-12-28
+sidebar:
+  label: Store webhooks into WordPress
+  order: 27
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Do I need Zapier to connect store webhooks to WordPress?
+    a: Not with Flux Importer Pro, which receives Shopify's and WooCommerce's webhooks itself. With the free plugin, an automation service or a script can call a schedule's trigger address, because store webhooks can't send its token.
+  - q: Is the content of a webhook written to my site?
+    a: No. A delivery only names the records that changed. The next run reads them from the store and applies your template.
+  - q: What if a delivery is missed?
+    a: Schedules carry on, and everything is read again at least once a day, so a missed change is caught up within a day.
+  - q: Why is there a delay after a change?
+    a: The webhook marks the schedule due, and WordPress starts it through WP-Cron, which needs visits or a real cron job. Changes close together share a run.
+  - q: Which records can push cover?
+    a: Shopify products and collections, and WooCommerce products. Shopify articles and pages, and WooCommerce categories, have no push.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+import { WORDPRESS_ORG_URL, WORDPRESS_RELEASE_URL } from "../../../site";
+
+## The short answer
+
+[Flux Importer Pro](/wordpress/pro/) receives webhooks from Shopify and WooCommerce. Turn on **Push changes** on the store's source, keep a schedule on it, and a change in the store starts a run soon after. The free plugin can be started by a webhook too, through a schedule's trigger address.
+
+<GuideCTA platform="wordpress" plan="pro" placement="top" integration="webhooks" />
+
+<Aside type="note" title="What you need">
+	Store webhooks are part of Flux Importer Pro, a paid add-on. See <a href="/pricing/">Pricing</a> for the plans. The store must reach your site over public HTTPS.{" "}
+	{WORDPRESS_ORG_URL
+		? <>The free Flux Importer plugin is on <a href={WORDPRESS_ORG_URL}>WordPress.org</a>.</>
+		: <>Get the free Flux Importer plugin from its <a href={WORDPRESS_RELEASE_URL}>GitHub release</a> (the WordPress.org listing is in review).</>}
+</Aside>
+
+## Free: a schedule and its trigger
+
+Every [schedule](/wordpress/guides/schedules/) runs a saved template on a saved source, on a timetable, with no webhook at all. For many catalogs, hourly is enough.
+
+To start one from outside, edit the schedule, choose **Create a trigger token** under **Webhook trigger**, and copy the **Trigger URL** and **Trigger token**. A `POST` with the token in the `X-Flux-Trigger-Token` header runs it as **Run now** does:
+
+```sh
+curl -X POST "https://example.com/wp-json/flux-importer/v1/schedules/trigger?id=<id>" \
+  -H "X-Flux-Trigger-Token: $FLUX_TRIGGER_TOKEN"
+```
+
+Shopify and WooCommerce webhooks can't add that header, so an automation service or a small script has to sit between them and your site. The trigger accepts one call a minute, and doesn't know which product changed.
+
+## Pro: push from the store
+
+A store source with push on is smarter. The store's webhook names the record that changed. Flux Importer Pro checks its signature, notes the ID and marks the source's schedules due. The next run reads **only those records** from the store, and reuses the rest of the last fetch. The webhook's own values are never written: they come from the store.
+
+Set up the source, a template and a schedule first: see [importing Shopify products into WordPress](/guides/import-shopify-products-into-wordpress/) or [copying WooCommerce products into WordPress](/guides/import-woocommerce-products-into-wordpress/). Push needs that schedule: it is what runs.
+
+### Turn it on
+
+<Steps>
+
+1. Edit the store's source and turn on **Push changes**. On Shopify it applies to **Products** and **Collections**, and on WooCommerce to **Products**.
+2. For a Shopify source that signs in with an access token, also enter the custom app's **API secret key**, which signs its webhooks. With a credential, its client secret is used.
+3. Save, then open **Flux Importer → Push**. It lists each push source with its **Push URL**.
+
+</Steps>
+
+{/* TODO(capture): screenshot 1280 wide: Flux Importer → Push with a Shopify and a WooCommerce source. Push URLs and any secret masked. Alt: "The Push updates screen listing a Shopify and a WooCommerce source, their last delivery and last failed verification" */}
+
+### Shopify
+
+You add nothing in Shopify. Flux Importer Pro makes the webhook subscriptions (created, updated and deleted) at the push URL when you save, and deletes them when you turn push off or delete the source. If one can't be made or deleted, the source shows a warning. Shopify retries a failed delivery for about four hours and then removes the subscription; the daily full read recreates it and says so.
+
+### WooCommerce
+
+<Steps>
+
+1. On **Flux Importer → Push**, copy the **Push URL** and the **Webhook secret**, which is shown once.
+2. In the store, open **WooCommerce → Settings → Advanced → Webhooks** and add four webhooks, one each for **Product created**, **Product updated**, **Product deleted** and **Product restored**, with that delivery URL and secret, status **Active**.
+
+</Steps>
+
+Saving a webhook sends an unsigned ping, which shows only that the address is reachable. After a real change, **Last delivery** shows it arrived. A wrong secret shows as **Last failed verification**.
+
+{/* TODO(capture): animation "connect": turning on Push changes, copying the values from Flux Importer → Push (masked), adding a webhook in WooCommerce. Alt: "Turning on push for a WooCommerce source, then adding the matching webhook in WooCommerce" */}
+
+{/* TODO(capture): animation "run": a price changes in the store and the schedule's next run updates that post. Alt: "A price changes in the store and the next scheduled run updates that one post in WordPress" */}
+
+### When the run happens
+
+The schedule is marked due at the earliest moment its rules allow. Marks within 60 seconds of the last one, or while a run is busy, wait and aren't lost. A paused schedule isn't marked. WordPress starts due schedules with WP-Cron, which depends on visits, so set up [a real cron job](/wordpress/guides/schedules/) if timing matters.
+
+A run with no deliveries lists the store as usual, and everything is still read at least once a day.
+
+## Keep it safe and healthy
+
+- **Security plugins.** The push address takes no WordPress login; the signature is its protection. A plugin that refuses REST requests without a logged-in user must let `/wp-json/flux-importer-pro/v1/push/` through, or every delivery fails. With permalinks set to **Plain** the address has a `?rest_route=` form instead, so copy it as the screen shows it.
+- **Rotate** a WooCommerce secret on **Flux Importer → Push**. The old one is accepted for 24 hours while you paste the new one into each webhook. **Revoke the old secret now** ends that at once.
+- **A disabled webhook.** WooCommerce doesn't retry, and it disables a webhook at the 7th failure in a row. Set its status back to **Active**. The daily full read catches up.
+- **Turning push off and on** gives a new URL, and for WooCommerce a new secret. Update the four webhooks.
+- **Licence.** While it isn't active, deliveries are kept and nothing is marked; the next run after renewal reads them.
+
+## Limits and gotchas
+
+- **Very large bursts** (over 600 new records a minute, or 10,000 waiting) make the next run read everything.
+- **A body over 8 MiB** gets `413`. The daily read covers it.
+- **Deletions.** What happens to a post for a deleted product depends on the template's **Missing from the feed** setting: by default, nothing.
+- **A permanently deleted WooCommerce product** sends no webhook. It leaves the feed at the next full read.
+
+## Questions
+
+<GuideFAQ />
+
+Setup and errors are on the [push docs page](/wordpress/pro/push/), and plans on [Pricing](/pricing/). On EmDash, see [updating EmDash from store webhooks](/guides/webhook-push-import-emdash/).
+
+<GuideCTA platform="wordpress" plan="pro" />
