@@ -24,7 +24,7 @@ For client credentials or sign-in, make your own app in Shopify's Dev Dashboard.
 
 1. Give it the `read_products` and `read_content` scopes.
 2. For a sign-in, set **custom distribution** for the store. A custom-distribution app serves **one store**: make one app per store.
-3. For a sign-in, add your site's [redirect URL](/wordpress/pro/oauth/#the-redirect-url) to the app's allowed redirection URLs.
+3. For a sign-in, add the redirect URL that the credential dialog shows (see [the redirect URL](/wordpress/pro/oauth/#the-redirect-url)) to the app's allowed redirection URLs.
 4. In **Flux Importer → Imports → Sources**, under **Credentials**, add an [OAuth credential](/wordpress/pro/oauth/#add-a-credential) with the provider **Shopify**: the store's `myshopify.com` domain, the client ID and the secret.
 5. For a sign-in, choose **Connect**.
 

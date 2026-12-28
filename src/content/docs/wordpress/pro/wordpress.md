@@ -45,7 +45,7 @@ The two ways of reading differ:
 
 ## Don't publish what was private
 
-The preset sets each post's status from the source: private stays private, drafts stay drafts, and password-protected and scheduled posts become drafts. A post that leaves the feed (with the default `publish` statuses, a post made private or a draft) gets no record and is left as it is.
+The preset sets each post's status from the source: private stays private, drafts stay drafts, and password-protected and scheduled posts become drafts. A later run changes a post's status only when the source's status has changed, so a status you set on your site, a schedule included, stays until then. A post that leaves the feed (with the default `publish` statuses, a post made private or a draft) gets no record and is left as it is.
 
 If a job would publish without the wizard's filter and unpublish rule, the wizard warns that posts private, protected or drafts at the source could be published. **Add the filter and unpublish rule** keeps only public posts and returns those that leave the feed to draft. The unpublish rule runs only for a saved template, and follows the [missing-entries](/wordpress/guides/missing-entries/) safety limits.
 
