@@ -22,6 +22,9 @@ export const collections = {
 				published: z.coerce.date().optional(),
 				updated: z.coerce.date().optional(),
 				faq: z.array(z.object({ q: z.string(), a: z.string() })).optional(),
+				// Guides only: the slug of the src/data/integrations.ts row the guide is about. The
+				// /integrations/ table links the guide from that row; an unknown slug fails the build.
+				integration: z.string().optional(),
 			}),
 		}),
 	}),
