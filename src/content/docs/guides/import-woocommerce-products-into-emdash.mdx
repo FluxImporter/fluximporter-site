@@ -1,0 +1,151 @@
+---
+title: Import WooCommerce products into EmDash
+description: Copy a WooCommerce catalog into an EmDash collection, from a CSV export for free or through the store's REST API with Flux Importer Pro.
+lede: Move your catalog from WooCommerce to EmDash, or keep the two in step. The free plugin imports WooCommerce's CSV export, and Flux Importer Pro reads the store itself, variations included.
+platform: emdash
+plan: pro
+integration: woocommerce
+published: 2026-12-28
+updated: 2026-12-28
+sidebar:
+  label: WooCommerce into EmDash
+  order: 24
+tableOfContents:
+  maxHeadingLevel: 2
+faq:
+  - q: Does EmDash's WordPress importer bring over WooCommerce products?
+    a: Don't rely on it for product data. It reads WordPress content, while prices, SKUs and variations are WooCommerce's own. Use a WooCommerce CSV export with Flux Importer, or Flux Importer Pro's WooCommerce source, and check the result with a dry run.
+  - q: Can I import WooCommerce products into EmDash for free?
+    a: Yes. Export the products as CSV in WooCommerce and import the file with the free plugin. Variations are rows of their own in the export, so filter them out or import them separately.
+  - q: What key does the Pro source need?
+    a: A WooCommerce REST API key with Read permission, made for a shop manager or an administrator. It is sent only to your store, only over https.
+  - q: Are orders and customers imported?
+    a: No. The WooCommerce source reads products with their variations, or product categories.
+  - q: What happens to draft and private products?
+    a: The source reads published products unless you add other statuses, and a new import from a WooCommerce source starts with publishing off, so entries arrive as drafts until you choose otherwise.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import GuideCTA from "../../../components/guides/GuideCTA.astro";
+import GuideFAQ from "../../../components/guides/GuideFAQ.astro";
+
+## The short answer
+
+You can get a WooCommerce catalog into EmDash two ways with Flux Importer:
+
+1. **Free.** Export the products as CSV in WooCommerce and import the file with [Flux Importer](/emdash/).
+2. **Pro.** [Flux Importer Pro](/emdash/pro/) adds a WooCommerce source that reads the store's REST API, applies a ready-made mapping, fetches variations, and reads only what changed on later runs.
+
+Either way you get a catalog on your EmDash site, not a shop with a cart. EmDash doesn't run WooCommerce's checkout.
+
+<GuideCTA platform="emdash" plan="pro" placement="top" integration="woocommerce" />
+
+<Aside type="note" title="What you need">
+	The CSV route needs only the free plugin. The WooCommerce source is part of Flux Importer Pro, a paid add-on with a licence key. See <a href="/pricing/">Pricing</a> for the plans.
+</Aside>
+
+## Before you start
+
+- Flux Importer is [installed](/emdash/), and you're signed in as an Administrator.
+- A **Products** collection with **Title** (string), **Content** (Portable Text), **Excerpt** (text), **Featured image** (image), **SKU** (string) and **Price** (number), with the slugs `title`, `content`, `excerpt`, `featured_image`, `sku` and `price`, so the mapping finds them.
+- **Categories** and **Tags** taxonomies on the collection, if you want them.
+
+## Free: import a CSV export
+
+{/* TODO(capture): run this CSV route on a real WooCommerce export before publishing (column names come from WooCommerce's docs; values such as the status column are not yet checked). No screenshot. */}
+
+<Steps>
+
+1. **Export from WooCommerce.** Open **Products → All Products**, choose **Export**, leave all columns selected, then **Generate CSV**.
+
+2. **Upload it** in **Imports → New import**.
+
+3. **Leave out variations.** Each variation is a row of its own. To import published products only, set **Row filter** to:
+
+   ```text
+   Published = "1" and $not($contains(Type, "variation"))
+   ```
+
+4. **Map the columns.** Pick **Products**. Map `SKU` to **Key** (every product needs a SKU for this; `ID` works when they don't), `Name` to **Title**, `Description` to **Content** as **HTML**, and `Short description` to **Excerpt**. `Images` is a comma-separated list, so for **Featured image** choose **Expression** and enter:
+
+   ```text
+   $split(Images, ",")[0] ~> $trim()
+   ```
+
+   For **Price**, map `Regular price` as a number. Map `Tags` to the **Tags** row, and `Categories` to **Categories** with **Create missing terms** on. WooCommerce writes a subcategory as `Clothing > Hoodies`, so set the row's **Path separator** to `>`.
+
+5. **Preview and run.** The dry run shows each product and what was filtered out.
+
+</Steps>
+
+Each import is a fresh export, and it takes one image per product and no variations. [Import CSV, JSON, XML and Excel into EmDash](/guides/import-csv-json-xml-excel-into-emdash/) walks through the wizard.
+
+The free plugin can also read the REST API as a [URL source](/emdash/guides/url-sources/): an address such as `https://shop.example.com/wp-json/wc/v3/products?per_page=100`, a credential sent as the header `Authorization: Basic <base64 of key:secret>`, and **Pages** set to **From the Link header**. You then map the JSON yourself, and variations arrive as numbers only. A [schedule](/emdash/guides/schedules/) can repeat it.
+
+{/* TODO(capture): verify the free URL-source route above against the owner's store (Basic header, Link paging) before publishing; cut the paragraph if it fails. No screenshot. */}
+
+## Pro: read the store
+
+[Install Flux Importer Pro](/emdash/pro/install/), set `EMDASH_ENCRYPTION_KEY`, and activate your key under **Imports → Pro licence**. The source connects over HTTPS, so it works on Node, Cloudflare Workers and sandboxed sites.
+
+### Make a Read key
+
+In WooCommerce, open **Settings → Advanced → REST API**, add a key for a shop manager or administrator with **Read** permission, and copy the consumer key (`ck_…`) and consumer secret (`cs_…`). WooCommerce shows them once.
+
+### Add the source
+
+<Steps>
+
+1. On **Imports → Sources**, choose **Add a source** and the **WooCommerce** kind.
+2. Enter a **Name** and the **Store address**: the Site Address from the store's **Settings → General**, starting with `https://`.
+3. Paste the **Consumer key** and **Consumer secret**. The secret is stored encrypted.
+4. Keep **Read** on **Products** and **Statuses** on `publish`, or add `draft`, `pending` and `private`. Keep **Variations** on. **Meta keys** adds up to 50 `meta_data` values.
+5. **Save**, then **Fetch now**.
+
+</Steps>
+
+If your host drops the `Authorization` header, the fetch says so: turn on **Send the key in the address**. The secret then appears in the store's access logs.
+
+{/* TODO(capture): animation "connect": adding the WooCommerce source and Fetch now. Mask the store address unless approved; consumer key and secret never visible. Alt: "Adding a WooCommerce source in EmDash with a Read key, then fetching the products" */}
+
+{/* TODO(capture): screenshot, light and dark: the Add a source dialog with WooCommerce chosen. Alt: "The Add a source dialog for a WooCommerce store: address, consumer key, a hidden secret, products, statuses and variations" */}
+
+### Import with the preset
+
+<Steps>
+
+1. Choose **New import**, open **Saved source** and **Use** the store. The records are JSON Lines.
+2. Under **Start from a preset**, choose **WooCommerce store** and **Use preset**.
+3. Pick **Products**. The preset keys on the WooCommerce ID, takes the slug from the store, and fills the title, content (HTML with its images), excerpt, featured image, SKU, price, categories, tags and published date. A variable product has no price of its own, so it stays empty.
+4. Save it as a template, check the dry run, and run.
+
+</Steps>
+
+{/* TODO(capture): animation "map": the preset applied on the Map step. Alt: "The WooCommerce preset filling the Map step, with SKU, price, categories and tags" */}
+
+{/* TODO(capture): animation "run": the dry run and the result. Alt: "A dry run of the WooCommerce products, then the import completing with its created count" */}
+
+**Publishing** starts off for a WooCommerce source, so products arrive as drafts. To publish, take the wizard's filter (`status = 'publish'`) with its unpublish rule, then turn publishing on.
+
+### Variations as entries of their own
+
+Make a **Variants** collection with a reference field to **Products**. In the Map step's **Child records** section, choose **Add child records from** `variations`, pick the collection, keep `_id` as the child key and link through the reference field. If the collection has pages, set a **Child slug**, such as the SKU. A variation has no name, so map `sku` to its title. A product can hold up to 1,000. The [docs page](/emdash/pro/woocommerce/) shows the template form, which can also build a title from the product's name and attributes.
+
+## Keep it in sync
+
+Make a schedule for the template and the source. Each run lists the products' modified times and reads again only what changed, with their variations, and everything at least once a day. A deleted product stays unless the template says what to do with [entries missing from the feed](/emdash/guides/missing-entries/). Any run can be [rolled back](/emdash/guides/rollback/). For runs that start when the store changes, see [updating EmDash from store webhooks](/guides/webhook-push-import-emdash/).
+
+## Limits and gotchas
+
+- **Time.** A fetch may take up to 240 seconds. At 400 ms a request that covers the variations of about 600 variable products. A fetch that runs out says how far it got.
+- **On Cloudflare Workers**, a fetch makes about one request per 100 products, plus one per page of variations for each variable product. The Free plan's 50 requests cover about 4,500 simple products, or about 45 variable ones. A fetch is also limited to 32 MiB.
+- **Changes made straight in the database**, by other code, don't move a product's modified date, so they arrive with the daily full read.
+- **Only https.** The key is never sent over `http` on a live site, and redirects aren't followed.
+
+## Questions
+
+<GuideFAQ />
+
+Every setting and error is on the [WooCommerce docs page](/emdash/pro/woocommerce/), and plans on [Pricing](/pricing/). For the same store on another WordPress site, see [Copy WooCommerce products into WordPress posts](/guides/import-woocommerce-products-into-wordpress/).
+
+<GuideCTA platform="emdash" plan="pro" />
