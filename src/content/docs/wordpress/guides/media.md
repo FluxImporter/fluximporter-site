@@ -56,7 +56,7 @@ An **Image** mapping takes images only. SVG and HTML are never imported. Anythin
 
 - A file can be as large as the site's upload limit. A `Content-Length` over it is refused before the download, and a download that grows past it is stopped: `media_too_large`.
 - The server has 10 seconds to answer and 30 seconds to send the file, after at most 5 redirects.
-- Downloads use the same [allowed hosts](/wordpress/guides/url-sources/#allowed-hosts) as URL sources (`media_blocked`), and never send a credential.
+- Downloads use the same [allowed hosts](/wordpress/guides/url-sources/#allowed-hosts) as URL sources (`media_blocked`), and never send a URL source's credential. A file from a source that needs its own sign-in is downloaded with the source's header. Other plugins can see that header through WordPress's HTTP hooks. See [Files that need the source's sign-in](/emdash/reference/template-format/#files-that-need-the-sources-sign-in).
 - Downloads run inside the import's step. When too little of the step's time is left, the record waits for the next step, which reuses what was already stored.
 
 ## When a download fails

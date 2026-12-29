@@ -130,7 +130,7 @@ A header's value is 1 to 4,096 printable ASCII characters or tabs, with no line 
 
 Then pick the credential by name in the source's **Credential** list (in **Add a source** or **Edit**, or the wizard's **From a URL** tab).
 
-The credential is sent only to the source's own origin. If the server redirects to another host, the header is removed before the redirect is followed. Media downloads never send a credential.
+The credential is sent only to the source's own origin. If the server redirects to another host, the header is removed before the redirect is followed. Media downloads never send this credential. Some sources sign the downloads of their own files: see [Files that need the source's sign-in](/emdash/reference/template-format/#files-that-need-the-sources-sign-in).
 
 ### Replace or delete a credential
 

@@ -69,7 +69,7 @@ A file can be as large as EmDash's upload limit, [`maxUploadSize`](https://docs.
 
 Each download gets 10 seconds to start answering and 30 seconds in all. When a batch is running out of time, the importer stops before the next download and the next batch carries on from that record. On Workers a batch downloads about 10 files at most.
 
-Downloads go through the same address checks as [URL sources](/emdash/guides/url-sources/#allowed-hosts): private and local addresses are refused. They never send a credential.
+Downloads go through the same address checks as [URL sources](/emdash/guides/url-sources/#allowed-hosts): private and local addresses are refused. They never send a URL source's credential. A file from a source that needs its own sign-in is downloaded with the source's header: see [Files that need the source's sign-in](/emdash/reference/template-format/#files-that-need-the-sources-sign-in).
 
 ## When a download fails
 

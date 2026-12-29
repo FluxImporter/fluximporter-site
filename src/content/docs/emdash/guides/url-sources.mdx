@@ -139,7 +139,7 @@ Credentials saved before version 0.9.0 are headers.
 
 Some headers can't carry a credential, because the request needs them for itself: `Host`, `Cookie`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Keep-Alive`, `Proxy-Connection`, `Proxy-Authenticate`, `Proxy-Authorization`, `TE`, `Trailer`, `Upgrade`, `If-None-Match` and `If-Modified-Since`.
 
-The credential is sent only to the source's own origin. If the server redirects to another host, the header is removed before the redirect is followed. Media downloads never send a credential.
+The credential is sent only to the source's own origin. If the server redirects to another host, the header is removed before the redirect is followed. Media downloads never send this credential. Some sources sign the downloads of their own files: see [Files that need the source's sign-in](/emdash/reference/template-format/#files-that-need-the-sources-sign-in).
 
 ### Replace or delete a credential
 
