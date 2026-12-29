@@ -81,8 +81,7 @@ export const PRO = {
 		{ text: "One licence for both platforms: a site's domain uses one seat, whichever platforms activate it" },
 		{ text: "MySQL and PostgreSQL connectors", status: "planned" },
 		{
-			text: "Integrations for Google Sheets, S3 and R2, GraphQL, Contentful, Sanity, Strapi, Ghost, Airtable, Notion, RSS and Atom, and Google Merchant",
-			status: "planned",
+			text: "Sources for Google Sheets, Airtable, Notion, S3 and R2, GraphQL, WordPress, Contentful, Sanity, Strapi, Ghost, Shopify and WooCommerce, with OAuth sign-in and presets for RSS, Atom and Google Merchant feeds",
 		},
 		{
 			text: "Flux Relay: a small service you run next to a database or file server, which makes the connection and serves the result over HTTPS for your site to import",

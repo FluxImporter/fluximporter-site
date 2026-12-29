@@ -119,13 +119,13 @@ docker run -d --name relay --restart unless-stopped \
 Its log says it is serving, then fetches each connection and pins the SFTP server's host key:
 
 ```text
-Flux Relay 1.0.0 serving 2 connection(s) on http://0.0.0.0:8080
+Flux Relay 1.1.0 serving 2 connection(s) on http://0.0.0.0:8080
 courses: fetched query.jsonl (2203 bytes)
 tea-stock: pinned the SFTP host key SHA256:gbXfFkfu6Usuei6af55v4RL08XKFPB1N8NiP4r6htsg
 tea-stock: fetched tea-stock-2026-12-21.csv (605 bytes)
 ```
 
-Check it from outside, through the proxy: `https://relay.example.com/health` answers `{"status":"ok","version":"1.0.0"}` without a token, and `https://relay.example.com/v1/sources/courses` answers `401` until you send one. Every option, the API and the errors are in the [Flux Relay reference](/emdash/pro/relay/).
+Check it from outside, through the proxy: `https://relay.example.com/health` answers `{"status":"ok","version":"1.1.0"}` without a token, and `https://relay.example.com/v1/sources/courses` answers `401` until you send one. Every option, the API and the errors are in the [Flux Relay reference](/emdash/pro/relay/).
 
 ## Add Relay as a source in EmDash
 

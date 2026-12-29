@@ -161,7 +161,7 @@ Every route except `/health` needs `Authorization: Bearer <token>`. A missing or
 
 | Route | Answer |
 | --- | --- |
-| `GET /health` | No token. `200` with `{ "status": "ok", "version": "1.0.0" }`. While the licence is inactive, `503 LICENCE_INACTIVE`. |
+| `GET /health` | No token. `200` with `{ "status": "ok", "version": "1.1.0" }`. While the licence is inactive, `503 LICENCE_INACTIVE`. |
 | `GET /v1/sources/<name>` | The connection's last staged file, at once, with `200` and its bytes. |
 | `HEAD /v1/sources/<name>` | The same status and headers, without the body. |
 | `POST /v1/sources/<name>/refresh` | Starts a fetch now, with no body. `202` with `{ "status": "started" }`, or `{ "status": "running" }` when one is already running. |

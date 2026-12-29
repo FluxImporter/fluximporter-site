@@ -37,7 +37,7 @@ export const WORDPRESS_SLUG = "flux-importer";
 export const WORDPRESS_ORG_URL: string | null = "https://wordpress.org/plugins/flux-importer/";
 
 /** The free WordPress plugin's current version (its readme's Stable tag). Update it with each release. */
-export const WORDPRESS_VERSION = "v1.0.0";
+export const WORDPRESS_VERSION = "v1.1.0";
 
 /** Where the free WordPress plugin can be downloaded now: its GitHub release (a zip to upload in WordPress). */
 export const WORDPRESS_RELEASE_URL = `${WORDPRESS_GITHUB_URL}/releases/tag/${WORDPRESS_VERSION}`;
