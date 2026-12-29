@@ -62,7 +62,7 @@ A scheduled run first asks how many records there are and when the newest change
 
 ## Limits
 
-A fetch has 120 seconds, and the size limit is the site's [size limit](/emdash/pro/sources/#time-limits). It makes about one request per 100 records, plus a few, so about 3,800 products fit in one fetch on Workers Free. Use the Paid plan for more.
+A fetch has 120 seconds, and the size limit is the site's [size limit](/emdash/pro/sources/#time-limits). It makes about one request per 100 records, plus a few, so about 3,800 products without categories, gallery images or variant attributes fit in one fetch on Workers Free; with them, fewer do. Use the Paid plan for more.
 
 ## Outbound hosts
 

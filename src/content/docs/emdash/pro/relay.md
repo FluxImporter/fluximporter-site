@@ -10,7 +10,7 @@ tableOfContents:
 
 Pro has no direct connectors on Cloudflare Workers, so Relay does that part: it runs the [connectors](/emdash/pro/connectors/) with their own settings, keeps each connection's latest file, and serves it with a Bearer token. The site imports it as an ordinary [URL source](/emdash/guides/url-sources/), and WordPress sites can read it the same way. For a worked example on Workers, see [Import from a private database or file server into EmDash on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/).
 
-Relay is under the Flux Importer Pro licence and needs a key, but **a Relay instance doesn't use one of your licence's production sites**. MySQL, MariaDB and PostgreSQL connections need Relay 1.1.0 or later. Oracle connections need the Relay release that ships with Flux Importer Pro 1.2.0.
+Relay is under the Flux Importer Pro licence and needs a key, but **a Relay instance doesn't use one of your licence's production sites**. MySQL, MariaDB and PostgreSQL connections need Relay 1.1.0 or later. Oracle connections need a Relay release that reads Oracle.
 
 ## Run it
 
@@ -149,7 +149,7 @@ The `sqlserver`, `mysql`, `postgres` and `oracle` connections take the settings,
 
 A `watermark` works as on a site ([The watermark](/emdash/pro/connectors/#the-watermark)): before each fetch Relay checks the row count and the column's highest value, and when both are unchanged, and the query has already run a tick after they were first seen, it keeps the staged file and moves `Flux-Fetched-At`. Relay has no forced fetch: `POST …/refresh` runs the check as a scheduled fetch does. When a connection serves stale rows, change one of its settings that doesn't change the result, such as `pageSize`, and restart Relay: the next fetch then runs the query.
 
-Relay passes a PostgreSQL connection's settings itself, so `PG*` environment variables in its container don't change it. Relay is tested against MySQL 8.4, MariaDB 11.4, PostgreSQL 16 SQL Server 2022 and Oracle Database Free 23.
+Relay passes a PostgreSQL connection's settings itself, so `PG*` environment variables in its container don't change it. Relay is tested against MySQL 8.4, MariaDB 11.4, PostgreSQL 16, SQL Server 2022 and Oracle Database Free 23.
 
 For **Oracle**, `database` is the service name, and `port` defaults to `2484` with `encrypt` on (Oracle's TLS listener) and `1521` with it off. The query has no semicolon at the end. For a private or self-signed CA, mount its PEM file into the container and set `NODE_EXTRA_CA_CERTS`, which adds it for every TLS connection Relay makes. Run Relay with `TZ=UTC`, and select any column that can hold a year before 100 with `TO_CHAR`: Oracle's years 0001 to 0099 otherwise read as 1901 to 1999. See [Oracle](/emdash/pro/oracle/#dates).
 

@@ -63,10 +63,11 @@ The size limit is the site's `maxSourceBytes`, 50 MiB by default.
 | WordPress (REST API) | 4,200 posts |
 | WooCommerce | 4,500 simple products, or 45 variable ones |
 | Shopify | 240 simple products on a first or daily full read |
-| Odoo, Akeneo | 3,800 products (Akeneo: products and product models) |
+| Odoo | 3,800 products without categories, gallery images or variant attributes |
+| Akeneo | 3,800 products and product models |
 | Webflow | 4,600 items |
 | Drupal | 2,200 items |
-| HubSpot | 900 blog posts, 48 pages of HubDB rows or 480 CRM records |
+| HubSpot | 900 blog posts, 48 pages of HubDB rows or 490 CRM records |
 
 For more, use the Paid plan.
 
@@ -97,7 +98,7 @@ Flux Importer Pro runs as the importer's own plugin, which declares `network:req
 | `graph.microsoft.com`, and the download host it names | OneDrive and SharePoint |
 | The token URL you enter | [Other OAuth 2.0 providers](/emdash/pro/oauth/) |
 
-A host you type, and a download address a service names, go through the same check as a [URL source](/emdash/guides/url-sources/): public addresses only, and private ones only in development with `allowPrivateNetwork`. No source follows a redirect.
+A host you type, and a download address a service names, go through the same check as a [URL source](/emdash/guides/url-sources/): public addresses only, and private ones only in development with `allowPrivateNetwork`. Google Drive follows one redirect for a download, without the token. No other source follows a redirect.
 
 Images and files are downloaded by the importer's own media fetch, from hosts such as Airtable's, Notion's, Contentful's, Sanity's and Shopify's file servers, or your CMS or store's uploads.
 

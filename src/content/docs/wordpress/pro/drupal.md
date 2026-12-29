@@ -37,7 +37,7 @@ With a sign-in, an `http` address works only on a `local` or `development` site.
 
 ## Records
 
-`_id`, `_type`, `_locale`, `_createdAt`, `_updatedAt`, `status`, then every attribute and relationship. Formatted text is HTML, `path` is the full address, images and files are imported, terms and referenced nodes come with `<field>_names`, and paragraphs are objects. Drafts and unpublished targets are left out.
+`_id`, `_type`, `_locale`, `_createdAt`, `_updatedAt`, `status`, then every attribute and relationship. Formatted text is HTML, `path` is the full address, images and files are imported, terms and referenced nodes come with `<field>_names`, and paragraphs are objects. Drafts and unpublished targets are left out. A target the sign-in can't read stays as its UUID.
 
 The **Drupal content** preset maps title, body, excerpt, featured image, tags, author and old address. Its tags read `field_tags`, so name it in an **Include** you type. For translations, make a source per language and link on `_id`.
 

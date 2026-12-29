@@ -37,7 +37,7 @@ A file whose size, modified time and MD5 checksum are unchanged isn't downloaded
 
 ## Limits
 
-The site's upload limit, and 120 seconds for the fetch, in steps that fit your host's time limit. A download resumes across steps; if the file changes meanwhile, it starts over once. A redirect goes through the free plugin's address check, which uses no proxy.
+The site's upload limit, and 120 seconds for the fetch, in steps that fit your host's time limit. A download resumes across steps; if the file changes meanwhile, it starts over once. If Google redirects a download, the address it names is asked without the token and must be public.
 
 ## Errors
 

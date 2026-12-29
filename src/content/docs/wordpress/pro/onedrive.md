@@ -23,6 +23,8 @@ Register your own app in Microsoft Entra, and add one [credential](/wordpress/pr
 | **OAuth sign-in** | Authorisation URL `https://login.microsoftonline.com/<tenant>/oauth2/v2.0/authorize`, token URL `https://login.microsoftonline.com/<tenant>/oauth2/v2.0/token`, scope `offline_access Files.Read`. Add the site's [redirect URL](/wordpress/pro/oauth/#the-redirect-url) to the app. |
 | **OAuth client credentials** (unattended) | The same token URL, scope `https://graph.microsoft.com/.default`, application permission `Files.Read.All` |
 
+For files in another person's drive or a SharePoint library, set the sign-in credential's **Scope** to `offline_access Files.Read.All` instead, have an administrator consent (below), and connect again.
+
 `<tenant>` is your tenant ID. For a sign-in, `common` works too, or `consumers` for personal accounts.
 
 ## Tenant administrator consent

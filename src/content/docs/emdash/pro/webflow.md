@@ -32,7 +32,7 @@ A token belongs to one data region. Pick **EU** for a site hosted in the EU: the
 
 ## Published items only
 
-Drafts that were never published aren't read, and an item with draft changes is read as it is published. An item you archived may still be listed until the site is published again. The preset marks it as a draft, but EmDash doesn't hold it back.
+Drafts that were never published aren't read, and an item with draft changes is read as it is published. An item you archived may still be listed by Webflow's published-items list. The preset marks it as a draft, but EmDash doesn't hold it back.
 
 ## What each record holds
 

@@ -40,7 +40,7 @@ A HubDB table allowed for public access needs no key: give the **Portal ID** (yo
 | Service key or private app token | Stored encrypted as a credential. |
 | Portal ID | HubDB without a key. |
 | HubDB table | Chosen or typed. |
-| CRM object type | Products, companies, or a custom object. Contacts aren't offered: they are personal data with no place on a public site. |
+| CRM object type | Products, companies, or a custom object. Contacts aren't offered: they are personal data with no place on a public site. You can still type `contacts`, which needs the `crm.objects.contacts.read` scope; whatever you map from them can end up public. |
 | CRM properties | Optional, up to 100 names separated by commas. |
 
 ## Records

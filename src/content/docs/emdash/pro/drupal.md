@@ -53,7 +53,7 @@ A file an anonymous visitor can't read, such as one on an unpublished item or a 
 | Taxonomy terms and referenced nodes | Their UUIDs, and names in `<field>_names` |
 | Paragraphs | A list of objects, for a `children` map |
 
-Drafts, and unpublished terms, media and paragraphs they point at, are left out.
+Drafts, and unpublished terms, media and paragraphs they point at, are left out. A target the sign-in can't read stays as its UUID.
 
 ## Mapping
 

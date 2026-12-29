@@ -84,7 +84,7 @@ The host and port you enter, over TCP, from the site's server. Private and loopb
 | Code | What to do |
 | --- | --- |
 | `AUTH_FAILED` | Check the user and password. |
-| `CONNECT_FAILED` | Check the host and port. With **Encrypt** on, check that the server has a TLS listener (often 2484). A server that requires native network encryption must also allow TLS. |
+| `CONNECT_FAILED` | Check the host and port. With **Encrypt** on, check that the server has a TLS listener (often 2484). A server that requires native network encryption refuses these connections unless it allows TLS without it. |
 | `QUERY_FAILED` | Read the `ORA-` message; `CAST` or `TO_CHAR` an unsupported type. |
 | `BAD_CONFIG` | Fix the setting named, such as a semicolon at the end of the query. |
 | `TIMEOUT`, `TOO_LARGE` | Narrow the query. |
