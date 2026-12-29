@@ -17,7 +17,7 @@ faq:
   - q: How do I send an API key with the request?
     a: Store it as a credential on the Sources tab, with the header the API expects, such as X-Api-Key or Authorization, and pick that credential on the source. It is sent with every page, only to the source's own host, and never shown again after you save it.
   - q: What if my API needs OAuth?
-    a: Flux Importer sends a fixed header, so a long-lived API key or token works. It doesn't run an OAuth sign-in or refresh a token by itself. OAuth support is planned.
+    a: The free importer sends a fixed header, so a long-lived API key or token works. With Flux Importer Pro 1.1.0, a URL source can use an OAuth 2.0 credential instead, signed in once in your browser or with client credentials, and the importer refreshes its token.
   - q: Why does the Source step say 20+ records when the API has more?
     a: The Source step reads the first page only, to show you a sample. The dry run, the import and every scheduled run fetch all the pages. Fetch now on the Sources tab also reads the first page only, to check the address and the key.
   - q: What happens when the API has more pages than I expected?
@@ -174,7 +174,7 @@ To keep the collection in step with the API, put the template and source on a [s
 ## Limits and gotchas
 
 - **Never put the key in the address.** A source's address is stored as plain text and shown in full when you edit it. If your API only takes a key in the query string, it ends up there; use a header when the API offers one.
-- **No OAuth sign-in.** The importer sends a fixed header. A token that expires needs replacing by hand: **Replace** on the credential keeps its name, so the sources that use it pick up the new value. OAuth is planned.
+- **OAuth needs Pro.** The free importer sends a fixed header. A token that expires needs replacing by hand: **Replace** on the credential keeps its name, so the sources that use it pick up the new value. With [Flux Importer Pro](/emdash/pro/) 1.1.0, an OAuth 2.0 credential signs in and refreshes its token itself.
 - **The saved source starts as CSV.** Choosing the source again on the wizard's **Saved source** tab assumes CSV, and the read fails until you set **Format** to JSON again.
 - **Fetch now reads the first page only.** It checks the address and the key. A source without its key shows the API's own answer, such as "HTTP 401 · UNAUTHORIZED".
 - **One feed, all or nothing.** A failure on any page fails the whole fetch, and nothing from it is staged. With **Most pages** at 2, the sample API failed with `TOO_MANY_PAGES` and imported nothing.
