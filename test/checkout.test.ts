@@ -48,8 +48,8 @@ describe("checkoutConfig", () => {
 		expect(checkoutConfig({ PUBLIC_CHECKOUT: "on", PUBLIC_PADDLE_CLIENT_TOKEN: "test_abc" }).mode).toBe("off");
 	});
 
-	it("offers WordPress Pro 1.0.0, the release on the licence service", () => {
-		expect(WORDPRESS_PRO_VERSION).toBe("1.0.0");
+	it("offers WordPress Pro 1.1.0, the release on the licence service", () => {
+		expect(WORDPRESS_PRO_VERSION).toBe("1.1.0");
 	});
 });
 

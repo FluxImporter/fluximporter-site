@@ -26,12 +26,17 @@ export interface Integration {
 	emdash?: string;
 	wordpress?: string;
 	note?: string;
+	/** False for a sign-in or a preset rather than a source, so running text doesn't call it one. */
+	source?: false;
 }
 
 /**
  * In the free plugin on each platform: on EmDash, on Node and Cloudflare Workers alike.
  */
 const FREE = { emdash: "Node and Workers", wordpress: "Yes" };
+
+/** A Pro source read over HTTPS: the site connects itself, on every platform, without Flux Relay. */
+const PRO_HTTPS = { emdash: "Node and Workers", wordpress: "Yes" };
 
 // TODO(owner): verify Hyperdrive usage from EmDash plugins before naming it for any database
 // connector here or on /pricing/.
@@ -130,69 +135,133 @@ export const INTEGRATIONS: Integration[] = [
 		note: "Runs next to a database or file server and serves it over HTTPS. Uses no licence seat",
 	},
 
-	// Planned.
+	// Pro, from 1.1.0: services, CMSs, stores and feed presets, run by the site itself on every platform.
 	{
 		slug: "google-sheets",
 		name: "Google Sheets",
 		category: "Spreadsheets",
-		status: "Planned",
+		status: "Available",
 		plan: "Pro",
-		note: "A published sheet already imports as a CSV URL with the free plugin. Pro adds a sheet picker, automatic mapping and sign-in",
+		...PRO_HTTPS,
+		note: "A published sheet already imports as a CSV URL with the free plugin. Pro reads private sheets with a service account or a Google sign-in, with a tab picker",
 	},
-	{ slug: "s3-r2", name: "S3 / R2 file pickup", category: "Cloud storage", status: "Planned", plan: "Pro" },
+	{
+		slug: "s3-r2",
+		name: "S3 / R2 file pickup",
+		shortName: "S3 / R2",
+		category: "Cloud storage",
+		status: "Available",
+		plan: "Pro",
+		...PRO_HTTPS,
+		note: "The newest file matching a key or pattern, from AWS S3, Cloudflare R2 or another S3-compatible store",
+	},
 	// Keeps the old "REST and GraphQL" slug, so enquiries made from that row still say where from.
 	{
 		slug: "rest-graphql",
 		name: "GraphQL APIs",
+		shortName: "GraphQL",
 		category: "APIs",
-		status: "Planned",
+		status: "Available",
 		plan: "Pro",
+		...PRO_HTTPS,
+		note: "A query's records, paged by Relay cursor or offset",
 	},
-	{ slug: "api-oauth", name: "OAuth for APIs", category: "APIs", status: "Planned", plan: "Pro" },
+	{
+		slug: "api-oauth",
+		name: "OAuth for APIs",
+		category: "APIs",
+		status: "Available",
+		plan: "Pro",
+		source: false,
+		...PRO_HTTPS,
+		note: "OAuth 2.0 credentials for URL, GraphQL, Google Sheets and Shopify sources, with your own OAuth client",
+	},
 	{ slug: "mysql-mariadb", name: "MySQL / MariaDB", category: "Databases", status: "Planned", plan: "Pro" },
 	{ slug: "postgresql", name: "PostgreSQL", category: "Databases", status: "Planned", plan: "Pro" },
 	{
-		slug: "webhooks",
-		name: "Webhooks (push ingestion)",
-		category: "APIs",
-		status: "Planned",
-		plan: "Pro",
-	},
-	{
 		slug: "cms-presets",
 		name: "Contentful, Sanity, Strapi and Ghost",
+		shortName: "Contentful, Sanity, Strapi, Ghost",
 		category: "CMS migration",
-		status: "Planned",
+		status: "Available",
 		plan: "Pro",
-		note: "Migration presets",
+		...PRO_HTTPS,
+		note: "A source and a migration preset for each",
 	},
 	{
 		slug: "wordpress-sync",
 		name: "WordPress REST / WXR",
+		shortName: "WordPress",
 		category: "CMS migration",
-		status: "Planned",
+		status: "Available",
 		plan: "Pro",
-		note: "Recurring sync from a WordPress site",
+		...PRO_HTTPS,
+		note: "Recurring sync from a WordPress site's REST API, or an import from its export file",
 	},
-	{ slug: "airtable", name: "Airtable", category: "Productivity", status: "Planned", plan: "Pro" },
-	{ slug: "notion", name: "Notion", category: "Productivity", status: "Planned", plan: "Pro" },
-	{ slug: "shopify", name: "Shopify", category: "E-commerce", status: "Planned", plan: "Pro" },
-	{ slug: "woocommerce", name: "WooCommerce", category: "E-commerce", status: "Planned", plan: "Pro" },
+	{
+		slug: "airtable",
+		name: "Airtable",
+		category: "Productivity",
+		status: "Available",
+		plan: "Pro",
+		...PRO_HTTPS,
+		note: "A table or view",
+	},
+	{
+		slug: "notion",
+		name: "Notion",
+		category: "Productivity",
+		status: "Available",
+		plan: "Pro",
+		...PRO_HTTPS,
+		note: "A data source, with its pages' content if you choose",
+	},
+	{
+		slug: "shopify",
+		name: "Shopify",
+		category: "E-commerce",
+		status: "Available",
+		plan: "Pro",
+		...PRO_HTTPS,
+		note: "Products, collections, blog articles or pages. Push updates for products and collections",
+	},
+	{
+		slug: "woocommerce",
+		name: "WooCommerce",
+		category: "E-commerce",
+		status: "Available",
+		plan: "Pro",
+		...PRO_HTTPS,
+		note: "Products with their variations, or product categories. Push updates for products",
+	},
 	{
 		slug: "rss-atom",
 		name: "RSS / Atom",
 		category: "Feeds",
-		status: "Planned",
+		status: "Available",
 		plan: "Pro",
+		source: false,
+		...PRO_HTTPS,
 		note: "An RSS feed is XML, so a basic import already works with the free plugin's URL sources. Pro adds a preset that maps the feed's fields",
 	},
 	{
 		slug: "google-merchant",
 		name: "Google Merchant feed",
 		category: "E-commerce",
+		status: "Available",
+		plan: "Pro",
+		source: false,
+		...PRO_HTTPS,
+		note: "Preset",
+	},
+
+	// Planned.
+	{
+		slug: "webhooks",
+		name: "Webhooks (push ingestion)",
+		category: "APIs",
 		status: "Planned",
 		plan: "Pro",
-		note: "Preset",
 	},
 
 	// Vote: not planned yet; requests decide.

@@ -22,15 +22,15 @@ function list(names: string[]): string {
 
 /**
  * What Pro adds on a platform, from the Pro rows marked Available. Infrastructure (Flux Relay) is
- * not a source: on EmDash it is named for Workers sites; on WordPress, sources that
+ * not a source, nor is a sign-in or a preset: on EmDash it is named for what needs it on Workers; on WordPress, sources that
  * run "Via Flux Relay" are named apart from the direct ones.
  */
 export function proAdds(platform: Platform): string {
-	const rows = INTEGRATIONS.filter((i) => i.plan === "Pro" && i.status === "Available" && i.category !== "Infrastructure");
+	const rows = INTEGRATIONS.filter((i) => i.plan === "Pro" && i.status === "Available" && i.category !== "Infrastructure" && i.source !== false);
 	const label = (i: (typeof rows)[number]) => i.shortName ?? i.name;
 	const hasRelay = INTEGRATIONS.some((i) => i.slug === "flux-relay" && i.plan === "Pro" && i.status === "Available");
 	if (platform === "emdash") {
-		const relay = hasRelay ? ", with Flux Relay for sites on Cloudflare Workers" : "";
+		const relay = hasRelay ? ", with Flux Relay for FTP, SFTP and database sources on Cloudflare Workers" : "";
 		return `Pro adds ${list(rows.map(label))} sources to Flux Importer for EmDash${relay}.`;
 	}
 	const viaRelay = (i: (typeof rows)[number]) => /^via flux relay/i.test(i.wordpress ?? "");

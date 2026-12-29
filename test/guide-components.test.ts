@@ -24,10 +24,10 @@ describe("the guide CTA's data", () => {
 
 	it("generates what Pro adds from the Pro rows marked Available", () => {
 		expect(proAdds("emdash")).toBe(
-			"Pro adds FTP, FTPS, SFTP and SQL Server sources to Flux Importer for EmDash, with Flux Relay for sites on Cloudflare Workers.",
+			"Pro adds FTP, FTPS, SFTP, SQL Server, Google Sheets, S3 / R2, GraphQL, Contentful, Sanity, Strapi, Ghost, WordPress, Airtable, Notion, Shopify and WooCommerce sources to Flux Importer for EmDash, with Flux Relay for FTP, SFTP and database sources on Cloudflare Workers.",
 		);
 		expect(proAdds("wordpress")).toBe(
-			"Pro adds FTP, FTPS and SFTP sources to Flux Importer for WordPress, and SQL Server through Flux Relay.",
+			"Pro adds FTP, FTPS, SFTP, Google Sheets, S3 / R2, GraphQL, Contentful, Sanity, Strapi, Ghost, WordPress, Airtable, Notion, Shopify and WooCommerce sources to Flux Importer for WordPress, and SQL Server through Flux Relay.",
 		);
 	});
 
