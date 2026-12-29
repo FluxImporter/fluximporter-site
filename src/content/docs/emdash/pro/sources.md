@@ -1,14 +1,14 @@
 ---
 title: Pro sources on Node and Workers
 description: What the Flux Importer Pro API sources for EmDash share - how to add one, Cloudflare Workers limits, timeouts, change detection, outbound hosts and error codes.
-lede: Google Sheets, Airtable, S3 and R2, GraphQL, Notion, Contentful, Sanity, Strapi, Ghost, WordPress, WooCommerce and Shopify sources run on your own site, on Node and on Cloudflare Workers. This page is what they share.
+lede: Google Sheets, Airtable, S3 and R2, GraphQL, Notion, Contentful, Sanity, Strapi, Ghost, WordPress, WooCommerce, Shopify, Odoo, Akeneo, Webflow, Drupal, HubSpot, Google Drive, Dropbox and OneDrive sources run on your own site, on Node and on Cloudflare Workers. This page is what they share.
 sidebar:
   label: Node, Workers and limits
 tableOfContents:
   maxHeadingLevel: 2
 ---
 
-These sources need Flux Importer Pro 1.1.0 or later. They use only HTTPS, so they run on your own site on Node and on Workers, without [Flux Relay](/emdash/pro/relay/). Each one checks the [licence](/emdash/pro/licence/) before it connects.
+These sources need Flux Importer Pro 1.1.0 or later; Odoo, Akeneo, Webflow, Drupal, HubSpot and the three drives need 1.2.0. They use only HTTPS, so they run on your own site on Node and on Workers, without [Flux Relay](/emdash/pro/relay/). Each one checks the [licence](/emdash/pro/licence/) before it connects.
 
 | Source | What it reads |
 | --- | --- |
@@ -21,12 +21,18 @@ These sources need Flux Importer Pro 1.1.0 or later. They use only HTTPS, so the
 | [WordPress](/emdash/pro/wordpress/) | One post type, from the REST API or an export file |
 | [WooCommerce](/emdash/pro/woocommerce/) | Products or product categories |
 | [Shopify](/emdash/pro/shopify/) | Products, collections, blog articles or pages |
+| [Odoo](/emdash/pro/odoo/) | Published products, blog posts or events |
+| [Akeneo](/emdash/pro/akeneo/) | Products and product models, or categories |
+| [Webflow](/emdash/pro/webflow/) | The published items of a CMS collection |
+| [Drupal](/emdash/pro/drupal/) | Published content, terms or media of one type |
+| [HubSpot](/emdash/pro/hubspot/) | Blog posts, a HubDB table or CRM records |
+| [Google Drive](/emdash/pro/google-drive/), [Dropbox](/emdash/pro/dropbox/), [OneDrive](/emdash/pro/onedrive/) | The newest file that matches a path or pattern |
 
 ## Add a source
 
 On the **Sources** tab, choose **Add a source**, pick a **Kind**, fill in its settings and save. Passwords, tokens and keys are stored as [credentials](/emdash/guides/url-sources/#header-or-secret), encrypted with `EMDASH_ENCRYPTION_KEY`, and are never shown again. Where a setting is a list to pick from, fill in the fields above it first.
 
-Every source but S3 and R2 gives the importer JSON Lines, one record per line, and the wizard sets that format. S3 gives the file as it is, in the format you choose.
+Every source but S3 and R2 and the three drives gives the importer JSON Lines, one record per line, and the wizard sets that format. S3 and the drives give the file as it is, in the format you choose.
 
 ## Changes and schedules
 
@@ -36,15 +42,15 @@ Records that are gone from the source follow the template's [missing entries](/e
 
 ## Time limits
 
-A request has 15 seconds to connect. A whole fetch has 120 seconds, or 240 seconds for Notion, WordPress, WooCommerce and Shopify. Waits for a service's rate limit count too. A fetch that runs out fails with `TIMEOUT`, and nothing partial is imported.
+A request has 15 seconds to connect. A whole fetch has 120 seconds, or 240 seconds for Notion, WordPress, WooCommerce, Shopify and Webflow. Waits for a service's rate limit count too. A fetch that runs out fails with `TIMEOUT`, and nothing partial is imported.
 
 The size limit is the site's `maxSourceBytes`, 50 MiB by default.
 
 ## On Cloudflare Workers
 
-**Size.** A Worker has 128 MB of memory, so every source but S3 and R2 is capped at 32 MiB, or the site's limit when that is lower. A larger result fails with `TOO_LARGE`. S3 and R2 stream the file to storage and keep the site's limit.
+**Size.** A Worker has 128 MB of memory, so every source but S3 and R2 and the drives is capped at 32 MiB, or the site's limit when that is lower. A larger result fails with `TOO_LARGE`. S3 and R2 and the drives stream the file to storage and keep the site's limit.
 
-**Requests.** The Free plan allows 50 subrequests per fetch and the Paid plan 10,000. Media downloads happen later, in the import, and don't count. For a host you type (S3, GraphQL, Strapi, Ghost, WordPress, WooCommerce), looking up its address takes 2 of them. Checking the licence, at most once every 7 days, takes 1, and refreshing a sign-in's token up to 3. A fetch past the limit fails with `CONNECT_FAILED`.
+**Requests.** The Free plan allows 50 subrequests per fetch and the Paid plan 10,000. Media downloads happen later, in the import, and don't count. For a host you type (S3, GraphQL, Strapi, Ghost, WordPress, WooCommerce, Odoo, Akeneo, Drupal), looking up its address takes 2 of them. Checking the licence, at most once every 7 days, takes 1, and refreshing a sign-in's token up to 3. A fetch past the limit fails with `CONNECT_FAILED`.
 
 | Source | About this much fits in one fetch on the Free plan |
 | --- | --- |
@@ -57,6 +63,10 @@ The size limit is the site's `maxSourceBytes`, 50 MiB by default.
 | WordPress (REST API) | 4,200 posts |
 | WooCommerce | 4,500 simple products, or 45 variable ones |
 | Shopify | 240 simple products on a first or daily full read |
+| Odoo, Akeneo | 3,800 products (Akeneo: products and product models) |
+| Webflow | 4,600 items |
+| Drupal | 2,200 items |
+| HubSpot | 900 blog posts, 48 pages of HubDB rows or 480 CRM records |
 
 For more, use the Paid plan.
 
@@ -79,9 +89,15 @@ Flux Importer Pro runs as the importer's own plugin, which declares `network:req
 | `<project ID>.api.sanity.io` | Sanity |
 | `<shop>.myshopify.com` | Shopify, and Shopify credentials |
 | The S3 endpoint, GraphQL URL, Strapi URL, Ghost admin URL, WordPress site or WooCommerce store you enter | That source |
+| The Odoo, Akeneo or Drupal address you enter | That source, and its media |
+| `api.webflow.com`, `api.eu.webflow.com` | Webflow, one by region |
+| `api.hubapi.com` | HubSpot |
+| `www.googleapis.com`, `oauth2.googleapis.com`, and a redirect Google names | Google Drive |
+| `api.dropboxapi.com`, `content.dropboxapi.com` | Dropbox |
+| `graph.microsoft.com`, and the download host it names | OneDrive and SharePoint |
 | The token URL you enter | [Other OAuth 2.0 providers](/emdash/pro/oauth/) |
 
-A host you type goes through the same check as a [URL source](/emdash/guides/url-sources/): public addresses only, and private ones only in development with `allowPrivateNetwork`. No source follows a redirect.
+A host you type, and a download address a service names, go through the same check as a [URL source](/emdash/guides/url-sources/): public addresses only, and private ones only in development with `allowPrivateNetwork`. No source follows a redirect.
 
 Images and files are downloaded by the importer's own media fetch, from hosts such as Airtable's, Notion's, Contentful's, Sanity's and Shopify's file servers, or your CMS or store's uploads.
 

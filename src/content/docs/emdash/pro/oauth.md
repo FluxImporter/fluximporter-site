@@ -16,6 +16,9 @@ OAuth credentials need Flux Importer Pro 1.1.0 or later with an active [licence]
 | [GraphQL](/emdash/pro/graphql/) | Client credentials (other providers), or a sign-in (Google or other) |
 | [Google Sheets](/emdash/pro/google-sheets/) | A Google sign-in |
 | [Shopify](/emdash/pro/shopify/) | A Shopify client credential or sign-in |
+| [Dropbox](/emdash/pro/dropbox/) | A sign-in (other providers) |
+| [OneDrive](/emdash/pro/onedrive/) | A sign-in or client credentials (other providers) |
+| [Drupal](/emdash/pro/drupal/) | Client credentials (other providers) |
 
 A source sends the token as `Authorization: Bearer <token>` (Shopify: `X-Shopify-Access-Token`). Airtable and Notion use their own tokens, not OAuth.
 

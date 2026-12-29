@@ -1,6 +1,6 @@
 ---
 title: Databases through Flux Relay
-description: Import SQL Server, MySQL, MariaDB or PostgreSQL query results into WordPress with Flux Importer Pro and Flux Relay - when to use it, setting up the source, the public HTTPS address Relay needs, how it fetches, and every error.
+description: Import SQL Server, MySQL, MariaDB, PostgreSQL or Oracle query results into WordPress with Flux Importer Pro and Flux Relay - when to use it, setting up the source, the public HTTPS address Relay needs, how it fetches, and every error.
 lede: Flux Relay runs your query next to the database and serves its rows as JSON Lines over HTTPS. Flux Importer Pro checks Relay and saves a URL source that reads them, so the WordPress site opens no database connection.
 sidebar:
   label: Databases through Flux Relay
@@ -8,11 +8,12 @@ tableOfContents:
   maxHeadingLevel: 2
 ---
 
-[Flux Relay](/emdash/pro/relay/) is a small service, shipped as a Docker image, that you run near your database. It runs each connection's query when it starts and then every few minutes, keeps the latest result as a file, and serves it at `https://<relay>/v1/sources/<connection>` to callers with one of its tokens. Relay is the same for WordPress and EmDash: run it as [Run it](/emdash/pro/relay/#run-it) and [A configuration file](/emdash/pro/relay/#a-configuration-file) describe, with a `sqlserver`, `mysql` or `postgres` connection. A Relay instance never uses a licence seat.
+[Flux Relay](/emdash/pro/relay/) is a small service, shipped as a Docker image, that you run near your database. It runs each connection's query when it starts and then every few minutes, keeps the latest result as a file, and serves it at `https://<relay>/v1/sources/<connection>` to callers with one of its tokens. Relay is the same for WordPress and EmDash: run it as [Run it](/emdash/pro/relay/#run-it) and [A configuration file](/emdash/pro/relay/#a-configuration-file) describe, with a `sqlserver`, `mysql`, `postgres` or `oracle` connection. A Relay instance never uses a licence seat.
 
 ## When to use it
 
 - **SQL Server**: always. WordPress reads SQL Server only through Relay.
+- **Oracle**: always. See [Oracle](/wordpress/pro/oracle/) for its connection, TLS port and dates.
 - **MySQL, MariaDB and PostgreSQL** connect [directly](/wordpress/pro/connectors/#mysql-and-mariadb) from the site's PHP. Use Relay instead when:
   - the site's PHP has no extension for the database (`pgsql` or `pdo_pgsql` for PostgreSQL, `mysqli` for MySQL), and the source fails with `DRIVER_MISSING`;
   - the query doesn't finish within the site's [one step](/wordpress/pro/connectors/#one-step-per-fetch), 20 seconds by default. Relay has no step limit, and the site then only downloads its last result, in resumable steps;
@@ -29,7 +30,7 @@ MySQL, MariaDB and PostgreSQL connections need Flux Importer Pro 1.1.0 and Relay
 ## Add the source
 
 1. Open **Flux Importer → Imports**, then **Sources**, and choose **Add a source**.
-2. Under **Kind**, choose **Database through Flux Relay (SQL Server, MySQL, PostgreSQL)**.
+2. Under **Kind**, choose **Database through Flux Relay (SQL Server, MySQL, PostgreSQL, Oracle)**.
 3. Enter a **Name** for the source.
 4. **Relay address**: where Flux Relay answers, a public `https://` address such as `https://relay.example.com`. You can also paste the connection's full address, `https://relay.example.com/v1/sources/stock`; any other path is refused. As the field's help says, this server (`localhost`) or a private network works only on a site whose environment type is `local` or `development`, and there plain `http://` works for Relay on this server.
 5. **Connection name**: the database connection's name in Relay's configuration, 1 to 64 characters of `a-z`, `0-9`, `_` and `-`, starting with a letter or digit. Leave it empty when the address ends in `/v1/sources/<name>`.
@@ -50,7 +51,7 @@ Because it is a URL source, everything about URL sources applies: the conditiona
 
 When Relay's tokens change, give the saved source the new one from the same form, so Relay checks it first:
 
-1. Choose **Add a source**, then **Database through Flux Relay (SQL Server, MySQL, PostgreSQL)**.
+1. Choose **Add a source**, then **Database through Flux Relay (SQL Server, MySQL, PostgreSQL, Oracle)**.
 2. Enter the saved source's **Name**, **Relay address** and **Connection name**, and the new **Token**.
 3. Tick **Replace the token of a saved source**, and choose **Save**.
 

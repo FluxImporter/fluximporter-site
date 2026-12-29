@@ -1,7 +1,7 @@
 ---
 title: Flux Relay
 description: Run Flux Relay next to your file server or database so an EmDash site on Workers imports from it over HTTPS - docker run, the configuration reference, TLS, the API, the licence and SFTP host keys.
-lede: Flux Relay is a small service you run next to a file server or database. It makes the FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB or PostgreSQL connection on a schedule and serves the result over HTTPS, and your site imports it as a URL source.
+lede: Flux Relay is a small service you run next to a file server or database. It makes the FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB, PostgreSQL or Oracle connection on a schedule and serves the result over HTTPS, and your site imports it as a URL source.
 sidebar:
   label: Flux Relay
 tableOfContents:
@@ -10,7 +10,7 @@ tableOfContents:
 
 Pro has no direct connectors on Cloudflare Workers, so Relay does that part: it runs the [connectors](/emdash/pro/connectors/) with their own settings, keeps each connection's latest file, and serves it with a Bearer token. The site imports it as an ordinary [URL source](/emdash/guides/url-sources/), and WordPress sites can read it the same way. For a worked example on Workers, see [Import from a private database or file server into EmDash on Cloudflare Workers](/guides/import-private-database-file-server-into-emdash-on-cloudflare-workers/).
 
-Relay is under the Flux Importer Pro licence and needs a key, but **a Relay instance doesn't use one of your licence's production sites**. MySQL, MariaDB and PostgreSQL connections need Relay 1.1.0 or later.
+Relay is under the Flux Importer Pro licence and needs a key, but **a Relay instance doesn't use one of your licence's production sites**. MySQL, MariaDB and PostgreSQL connections need Relay 1.1.0 or later. Oracle connections need the Relay release that ships with Flux Importer Pro 1.2.0.
 
 ## Run it
 
@@ -124,7 +124,7 @@ openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
 
 Each key of `connections` is the connection's name, used in its URL: 1 to 64 characters of `a-z`, `0-9`, `_` and `-`, starting with a letter or a digit. Each value is a connector's configuration from [Connectors](/emdash/pro/connectors/), with these differences:
 
-- `kind` is `ftp`, `ftps`, `sftp`, `sqlserver`, `mysql` (MySQL and MariaDB) or `postgres`.
+- `kind` is `ftp`, `ftps`, `sftp`, `sqlserver`, `mysql` (MySQL and MariaDB), `postgres` or `oracle`.
 - The other settings are JSON keys with the connector's setting names in camel case: `host`, `port`, `user`, `path`, `database`, `query`, `encrypt`, `trustServerCertificate`, `pageSize`, `ca`, `watermark` and `hostKey`.
 - The secrets (`password`, `privateKey`, `passphrase`) sit next to them, written as in [Secrets](#secrets).
 - A connection may set its own `refreshMinutes`, which overrides the top-level one.
@@ -133,7 +133,7 @@ FTP and FTPS run in passive mode only. Connector hosts may be private or loopbac
 
 ### Databases
 
-The `sqlserver`, `mysql` and `postgres` connections take the settings, defaults and TLS rules of their [connectors](/emdash/pro/connectors/#sql-server), and stage the query's rows as JSON Lines, written exactly as on a site that connects directly. Give each one a [login that can only read](/emdash/pro/connectors/#a-login-that-can-only-read), allowed from Relay's address. A query has 15 seconds to connect and log in and 120 seconds in all, and MySQL, MariaDB and PostgreSQL are given the time left as the server's own limit.
+The `sqlserver`, `mysql`, `postgres` and `oracle` connections take the settings, defaults and TLS rules of their [connectors](/emdash/pro/connectors/#sql-server) ([Oracle](/emdash/pro/oracle/)), and stage the query's rows as JSON Lines, written exactly as on a site that connects directly. Give each one a [login that can only read](/emdash/pro/connectors/#a-login-that-can-only-read), allowed from Relay's address. A query has 15 seconds to connect and log in and 120 seconds in all, and MySQL, MariaDB and PostgreSQL are given the time left as the server's own limit. Oracle has no such limit: Relay limits each round trip to the time left, on its own side only.
 
 ```json
 "catalogue": {
@@ -149,7 +149,9 @@ The `sqlserver`, `mysql` and `postgres` connections take the settings, defaults 
 
 A `watermark` works as on a site ([The watermark](/emdash/pro/connectors/#the-watermark)): before each fetch Relay checks the row count and the column's highest value, and when both are unchanged, and the query has already run a tick after they were first seen, it keeps the staged file and moves `Flux-Fetched-At`. Relay has no forced fetch: `POST …/refresh` runs the check as a scheduled fetch does. When a connection serves stale rows, change one of its settings that doesn't change the result, such as `pageSize`, and restart Relay: the next fetch then runs the query.
 
-Relay passes a PostgreSQL connection's settings itself, so `PG*` environment variables in its container don't change it. Relay is tested against MySQL 8.4, MariaDB 11.4, PostgreSQL 16 and SQL Server 2022.
+Relay passes a PostgreSQL connection's settings itself, so `PG*` environment variables in its container don't change it. Relay is tested against MySQL 8.4, MariaDB 11.4, PostgreSQL 16 SQL Server 2022 and Oracle Database Free 23.
+
+For **Oracle**, `database` is the service name, and `port` defaults to `2484` with `encrypt` on (Oracle's TLS listener) and `1521` with it off. The query has no semicolon at the end. For a private or self-signed CA, mount its PEM file into the container and set `NODE_EXTRA_CA_CERTS`, which adds it for every TLS connection Relay makes. Run Relay with `TZ=UTC`, and select any column that can hold a year before 100 with `TO_CHAR`: Oracle's years 0001 to 0099 otherwise read as 1901 to 1999. See [Oracle](/emdash/pro/oracle/#dates).
 
 ### Secrets
 

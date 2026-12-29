@@ -18,6 +18,9 @@ Nothing goes through a Flux Importer server. Your site talks to the provider dir
 | [GraphQL](/wordpress/pro/graphql/) | The same as a URL source |
 | [Google Sheets](/wordpress/pro/google-sheets/) | Sign-in (Google) |
 | [Shopify](/wordpress/pro/shopify/) | Client credentials (Shopify) or sign-in (Shopify) |
+| [Dropbox](/wordpress/pro/dropbox/) | A sign-in (other providers) |
+| [OneDrive](/wordpress/pro/onedrive/) | A sign-in or client credentials (other providers) |
+| [Drupal](/wordpress/pro/drupal/) | Client credentials (other providers) |
 
 Notion's public connections and Airtable's OAuth integrations aren't supported. Use their tokens.
 

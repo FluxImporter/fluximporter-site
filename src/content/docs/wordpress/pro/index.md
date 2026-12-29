@@ -21,7 +21,7 @@ Most Pro sources need Flux Importer 1.1.0 or later; FTP, FTPS, SFTP, the databas
 | [FTP, FTPS and SFTP](/wordpress/pro/connectors/) | The newest matching file on a server |
 | [S3 and R2](/wordpress/pro/s3/) | The newest matching object in a bucket |
 | [MySQL, MariaDB and PostgreSQL](/wordpress/pro/databases/) | A query, directly |
-| [Flux Relay](/wordpress/pro/relay/) | SQL Server, MySQL, MariaDB or PostgreSQL through a service next to the database |
+| [Flux Relay](/wordpress/pro/relay/) | SQL Server, MySQL, MariaDB, PostgreSQL or Oracle through a service next to the database |
 | [Google Sheets](/wordpress/pro/google-sheets/) | A tab of a spreadsheet |
 | [Airtable](/wordpress/pro/airtable/) | A table or view |
 | [Notion](/wordpress/pro/notion/) | A data source |
@@ -30,6 +30,13 @@ Most Pro sources need Flux Importer 1.1.0 or later; FTP, FTPS, SFTP, the databas
 | [WordPress](/wordpress/pro/wordpress/) | Another site's posts, live or from an export file |
 | [Shopify](/wordpress/pro/shopify/) | Products, collections, articles or pages |
 | [WooCommerce](/wordpress/pro/woocommerce/) | Products or product categories |
+| [Oracle](/wordpress/pro/oracle/) | A query, through Flux Relay |
+| [Odoo](/wordpress/pro/odoo/) | Published products, blog posts or events |
+| [Akeneo](/wordpress/pro/akeneo/) | Products and product models, or categories |
+| [HubSpot](/wordpress/pro/hubspot/) | Blog posts, a HubDB table or CRM records |
+| [Webflow](/wordpress/pro/webflow/) | The published items of a CMS collection |
+| [Drupal](/wordpress/pro/drupal/), [Drupal 7](/wordpress/pro/drupal-7/) | Content, terms or media; Drupal 7 through MySQL |
+| [Google Drive](/wordpress/pro/google-drive/), [Dropbox](/wordpress/pro/dropbox/), [OneDrive](/wordpress/pro/onedrive/) | The newest matching file |
 
 Pro also adds [OAuth sign-ins](/wordpress/pro/oauth/), [push updates](/wordpress/pro/push/) from Shopify and WooCommerce, and [presets](/wordpress/pro/feeds/) for RSS, Atom and Google Merchant feeds. A Relay instance doesn't use a licence seat.
 
@@ -41,7 +48,7 @@ Every source connects from your server, to the service's API or to the address y
 
 ## How it differs from Pro on EmDash
 
-- **SQL Server** runs through Flux Relay on WordPress; EmDash on Node connects to it directly.
+- **SQL Server and Oracle** run through Flux Relay on WordPress; EmDash on Node connects to them directly.
 - **Push** has its own screen, **Flux Importer → Push**.
 - **FTP and FTPS** offer **Passive mode**, on by default, which you can turn off for a server that needs active mode; EmDash connects in passive mode only.
 - **The licence** is activated on the **Licence** screen under **Flux Importer**, and **updates** come through WordPress's own Updates screen.
