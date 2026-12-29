@@ -207,8 +207,8 @@ export default defineConfig({
 					items: [
 						{ label: "Overview", link: "/wordpress/pro/" },
 						{ label: "Install and licence", link: "/wordpress/pro/install/" },
-						{ label: "FTP, FTPS and SFTP", link: "/wordpress/pro/connectors/" },
-						{ label: "SQL Server through Flux Relay", link: "/wordpress/pro/relay/" },
+						{ label: "FTP, SFTP and databases", link: "/wordpress/pro/connectors/" },
+						{ label: "Databases through Flux Relay", link: "/wordpress/pro/relay/" },
 					],
 				},
 				{
