@@ -5,7 +5,7 @@ lede: Write a SELECT once, map its columns to an EmDash collection, and let a sc
 platform: emdash
 plan: pro
 published: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sidebar:
   label: SQL Server into EmDash
   order: 9
@@ -17,9 +17,9 @@ faq:
   - q: Does it work with Windows authentication?
     a: No. The connector logs in with SQL Server authentication, a login and a password. Create a SQL Server login that can only read the tables the query uses.
   - q: Can I import from MySQL or PostgreSQL the same way?
-    a: Not yet. Pro connects to SQL Server, and to FTP, FTPS and SFTP servers. MySQL and PostgreSQL are planned. A database that can export a CSV or JSON file to a server or a URL can be imported with the other sources already.
+    a: Yes. Flux Importer Pro has MySQL or MariaDB and PostgreSQL sources with much the same settings as SQL Server, and the same steps from source to schedule. On Node they connect directly, and on Cloudflare Workers they go through Flux Relay. Like SQL Server, they can skip unchanged runs with a watermark column. The Flux Importer Pro docs, linked below, give their settings.
   - q: Does it run the whole query on every scheduled run?
-    a: Yes. The query runs each time. Rows that haven't changed since the last run are counted as unchanged and aren't written again, so an hourly schedule on a quiet table changes nothing.
+    a: By default, yes. Rows that haven't changed since the last run are counted as unchanged and aren't written again, so an hourly schedule on a quiet table changes nothing. To skip the query itself while nothing changed, set a watermark column, such as an updated_at that every write sets. A forced run still reads everything.
   - q: Why does a price arrive as text, such as "150.00"?
     a: decimal, numeric and money values come as strings with their exact value, so no precision is lost. Set the field's mapping type to Number and the entry stores a number. Name matching does this for you when the target field is a number field.
 ---
@@ -182,6 +182,8 @@ Run it again with nothing changed in the database, and the run counts **10 uncha
 ## Questions
 
 <GuideFAQ />
+
+MySQL, MariaDB and PostgreSQL have their own sections in [Flux Importer Pro connectors](/emdash/pro/connectors/#mysql-and-mariadb): their settings, TLS, a read-only login and the watermark.
 
 For files on a server, see [Import files from SFTP or FTP into EmDash on a schedule](/guides/import-sftp-ftp-files-into-emdash/). The same database on WordPress is in [Import a SQL Server database into WordPress](/guides/import-sql-server-into-wordpress/).
 

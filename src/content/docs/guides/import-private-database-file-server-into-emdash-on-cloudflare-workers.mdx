@@ -1,11 +1,11 @@
 ---
 title: Import from a private database or file server into EmDash on Cloudflare Workers
 description: Flux Importer Pro has no direct connectors on Cloudflare Workers. Run Flux Relay next to your SQL Server database or SFTP server, and import its data on a schedule as an ordinary URL source.
-lede: On Cloudflare Workers, Pro has no direct SQL Server or SFTP connector, and the importer won't fetch from a private address. Flux Relay runs next to the server, makes the connection on a schedule, and serves the result over HTTPS for the site to import.
+lede: On Cloudflare Workers, Pro has no direct database or SFTP connector, and the importer won't fetch from a private address. Flux Relay runs next to the server, makes the connection on a schedule, and serves the result over HTTPS for the site to import.
 platform: emdash
 plan: pro
 published: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sidebar:
   label: Private servers on Workers
   order: 10
@@ -15,7 +15,7 @@ faq:
   - q: Do I need Flux Importer Pro on the Workers site?
     a: No. The site reads Relay with the free importer's URL source and a credential. Relay is the Pro part. It needs a Flux Importer Pro licence key, but a Relay instance doesn't use one of your licence's sites.
   - q: Which servers can Relay connect to?
-    a: SQL Server, and FTP, FTPS and SFTP servers, with the same settings as the Pro connectors on Node. One Relay can serve several connections, each at its own address. MySQL and PostgreSQL are planned.
+    a: SQL Server, MySQL, MariaDB and PostgreSQL databases, and FTP, FTPS and SFTP servers, with the same settings as the Pro connectors on Node. One Relay can serve several connections, each at its own address. MySQL, MariaDB and PostgreSQL need Relay 1.1.0 or later.
   - q: Why can't the Worker reach my server through a private address?
     a: The importer refuses private and loopback addresses for URL sources in production, to protect your own network. Relay needs a public host name with a valid certificate, served by Relay itself or by a reverse proxy or tunnel in front of it.
   - q: How fresh is the data?

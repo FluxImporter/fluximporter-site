@@ -26,9 +26,15 @@ A new entry still gets every mapped field. The list can name a field (`post_titl
 
 ## Keep changes made in the admin
 
+Without this option, each run that imports writes the feed's value over a change someone made in WordPress, even when the source didn't change: an edited title, a new featured image or a status goes back to what the feed says. Flux Importer for EmDash does the same.
+
 **Never overwrite fields edited in the admin** protects editors' work. When someone changed a field in the admin after the last import wrote it, the import leaves that field alone and writes the others. The record's log says: "Not updated: the value was changed outside the import since the import last wrote it".
 
-After each write, the importer keeps a fingerprint of each field as the entry holds it. A field whose value no longer matches its fingerprint counts as edited. The protection covers every mapped field, the slug, the taxonomies and the featured image. It lifts on its own when the feed's value and the entry's value are the same again, or when a run without this option writes the field. A field the importer has never written counts as edited, so an entry imported before you turned this on keeps all its fields until the feed and the entry agree.
+After each write, the importer keeps a fingerprint of each field as the entry holds it. A field whose value no longer matches its fingerprint counts as edited. The protection covers every mapped field, the slug, the taxonomies and the featured image. It lifts on its own when the feed's value and the entry's value are the same again, or when a run without this option writes the field. A field the importer has never written, such as a slug the source left blank or a field you added to the template later, is written like any other while nobody has saved the post since the last import. Once someone has, it counts as edited, and stays so even when later runs write other fields, until the feed and the post agree, or a run without this option writes it. Users and terms keep no saved time, so there such a field counts as edited. Fields WordPress can't read back, such as one a destination plugin writes, are written when the feed's value changes, and a change made there isn't reported.
+
+A plugin that changes a field after the import wrote it counts as an editor too. Without this option the next run writes the feed's value back and the plugin may change it again, on every run. Tick this option, or leave the field out of **Update only these fields**.
+
+A published date the feed didn't change leaves an editor's schedule alone. A publication time (**Publish at**) or a **Date** (`post_date`) mapping is different: like any field, it writes the feed's time over an editor's schedule on the next run unless this option keeps it, and a time that has passed publishes the post. On WordPress a post's date is its schedule, so when the feed changes the published date, an import that publishes the post writes the feed's date, and publishes the post if that date has passed, unless this option keeps the editor's date. Flux Importer for EmDash keeps a schedule apart from the published date.
 
 ## Filter rows
 
