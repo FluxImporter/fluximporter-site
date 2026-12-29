@@ -51,7 +51,7 @@ If the site's host changes, for example after a move to a new domain, the next P
 The site doesn't ask the licence service on every import.
 
 - **When.** The first time a Pro source fetches, and again once 7 days have passed since the last check (`checkAgainAfter`). Between checks it uses the stored answer. **Check now** on the licence page asks at once. A new key, or a changed host, is checked at once too.
-- **Where.** Flux Importer Pro's own sources (FTP, FTPS, SFTP, SQL Server, MySQL, MariaDB, PostgreSQL) only. URL sources, uploads and everything in the free importer never look at the licence.
+- **Where.** Flux Importer Pro's own features: its sources and their pickers, OAuth sign-in (including a URL source that uses an OAuth credential), creating a template from a preset, and [push](/emdash/pro/push/#the-licence), which uses the last stored answer. Everything else in the free importer never looks at the licence.
 - **Offline: 30 days.** When the licence service can't be reached (a network error, a timeout, a redirect, `429`, a `5xx`, or an answer that isn't the service's own, such as a proxy's error page), a stored "ok" keeps working for 30 days after the last successful check. The site retries on each later use. On day 31 without a successful check, Pro sources stop with a clear message until one succeeds.
 - **Answers are final.** When the service itself says no, the site stops at once and forgets its stored "ok": an unknown key (`LICENCE_NOT_FOUND`), a site that isn't activated, or a revoked licence.
 
@@ -60,7 +60,7 @@ The site doesn't ask the licence service on every import.
 | Status | What happens |
 | --- | --- |
 | Active | Everything works. A renewal payment being retried (past due) counts as active. |
-| Lapsed | The subscription ended. **Sites already activated keep working**, and the page says so. New activations are refused (`LICENCE_LAPSED`), and updates stop: versions of Pro released after "Updates until" don't download. Versions released before it still do, so a reinstall from your lockfile keeps working. |
+| Lapsed | The subscription ended. **Sites already activated keep working**, and the page says so, except that [push changes](/emdash/pro/push/#the-licence) no longer bring a run forward. New activations are refused (`LICENCE_LAPSED`), and updates stop: versions of Pro released after "Updates until" don't download. Versions released before it still do, so a reinstall from your lockfile keeps working. |
 | Revoked | The licence was refunded or charged back, a refunded renewal included. Pro sources stop at the site's next check. |
 
 Updates, new Relay images and support follow "Updates until", the end of the paid period. It doesn't affect whether code you've installed runs.

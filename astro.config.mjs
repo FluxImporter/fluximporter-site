@@ -138,6 +138,40 @@ export default defineConfig({
 						{ label: "Licence", link: "/emdash/pro/licence/" },
 						{ label: "Connectors", link: "/emdash/pro/connectors/" },
 						{ label: "Flux Relay", link: "/emdash/pro/relay/" },
+						{ label: "Node, Workers and limits", link: "/emdash/pro/sources/" },
+						{ label: "OAuth 2.0 sign-in", link: "/emdash/pro/oauth/" },
+						{
+							label: "Data sources",
+							collapsed: true,
+							items: [
+								{ label: "Google Sheets", link: "/emdash/pro/google-sheets/" },
+								{ label: "Airtable", link: "/emdash/pro/airtable/" },
+								{ label: "S3 and R2", link: "/emdash/pro/s3/" },
+								{ label: "GraphQL", link: "/emdash/pro/graphql/" },
+								{ label: "Notion", link: "/emdash/pro/notion/" },
+								{ label: "Feed presets", link: "/emdash/pro/feeds/" },
+							],
+						},
+						{
+							label: "CMS migrations",
+							collapsed: true,
+							items: [
+								{ label: "WordPress", link: "/emdash/pro/wordpress/" },
+								{ label: "Contentful", link: "/emdash/pro/contentful/" },
+								{ label: "Sanity", link: "/emdash/pro/sanity/" },
+								{ label: "Strapi", link: "/emdash/pro/strapi/" },
+								{ label: "Ghost", link: "/emdash/pro/ghost/" },
+							],
+						},
+						{
+							label: "Stores",
+							collapsed: true,
+							items: [
+								{ label: "Shopify", link: "/emdash/pro/shopify/" },
+								{ label: "WooCommerce", link: "/emdash/pro/woocommerce/" },
+								{ label: "Push changes", link: "/emdash/pro/push/" },
+							],
+						},
 					],
 				},
 				{
