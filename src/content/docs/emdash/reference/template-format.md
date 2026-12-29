@@ -221,6 +221,33 @@ The value is the URL of an image or file to download, upload to the media librar
 "photo": { "type": "image", "from": "image_url", "alt": { "expr": "name & ' photo'" } }
 ```
 
+#### Files that need the source's sign-in
+
+Some sources serve their files only to a signed-in client. Such a source gives each file as an attachment object, not as a URL in text, and marks it with `auth`. This needs Flux Importer 0.12.0 or later on EmDash, or 1.1.0 or later on WordPress.
+
+```json
+{ "id": "a1b2c3", "url": "https://pim.example.com/files/a1b2c3", "filename": "lamp.jpg", "auth": "source" }
+```
+
+An `image` or `file` mapping takes an attachment object, or the first item of a list of them. The `id` (1 to 200 characters) and a `url` are required, `filename` is optional, and the file is stored and reused under its `id`.
+
+| Where | Name | Value | Meaning |
+| --- | --- | --- | --- |
+| Attachment object | `auth` | `"source"` | The file's URL needs the source's credentials. Any other value is ignored, and the file is downloaded without them. |
+| `<img>` in HTML | `data-flux-attachment-auth` | `source` | The same, for an image that also has `data-flux-attachment-id`. Without the id it does nothing. The `data-flux-*` attributes are removed from what is stored. |
+
+For such a file, the importer asks the job's source for an `Authorization` header for the URL's host, and sends it with the download:
+
+- The header goes only to the origin (scheme, host and port) of the file's URL. A redirect to another origin drops it for the rest of that download.
+- It is never stored, logged or shown.
+- The source is asked at most once per origin in each step of an import, and once more if the server answers `401`.
+- A dry run downloads nothing, and a file that is already in the media library is reused without a request.
+- A source without this support, a URL source and an uploaded file send no header, so a file that needs one fails.
+
+A refused file's error says where to look. After `401`: "This file needs the source's credentials: check the source's sign-in, and that Flux Importer Pro is active." After `403`: "The source doesn't allow this file: check that the source's account can read it, and that Flux Importer Pro is active."
+
+On WordPress, other plugins can see this header. WordPress's HTTP hooks (`http_api_debug`, `pre_http_request`, `http_request_args`) and debugging plugins such as Query Monitor receive the request's arguments, headers included, as they already do for a URL source's credential header. Flux Importer can't hide a request's headers from code that runs in the same WordPress, so only install plugins you trust.
+
 ### `portableText`
 
 Converts HTML, Markdown or plain text to Portable Text. A template maps at most 3 `portableText` fields.
